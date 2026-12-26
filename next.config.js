@@ -7,6 +7,28 @@ const nextConfig = {
   ...(process.env.VERCEL ?
     {}
   : { outputFileTracingRoot: path.join(__dirname, "../") }),
+  webpack(config, { webpack }) {
+    const activityShim = path.resolve(
+      __dirname,
+      "src/lib/appShellActivityShim.js",
+    );
+    config.plugins = config.plugins || [];
+    config.plugins.push(
+      new webpack.NormalModuleReplacementPlugin(
+        /appShellActivity(\.js)?$/,
+        (resource) => {
+          if (
+            resource.context &&
+            resource.context.includes("@astryxdesign") &&
+            resource.context.includes("core")
+          ) {
+            resource.request = activityShim;
+          }
+        },
+      ),
+    );
+    return config;
+  },
   experimental: {
     optimizePackageImports: ["lucide-react"],
     // SRI disabled: production was blocking webpack chunks when HTML integrity
