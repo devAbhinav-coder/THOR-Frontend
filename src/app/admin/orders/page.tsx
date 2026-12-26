@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   useInfiniteQuery,
   useMutation,
@@ -164,10 +164,21 @@ export default function AdminOrdersPage() {
     NEXT_STATUS_MAP[status] || [];
 
   const router = useRouter();
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
-  const [statusFilter, setStatusFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState(
+    () => searchParams.get("status") || "",
+  );
+
+  useEffect(() => {
+    const param = searchParams.get("status");
+    if (param !== null && param !== statusFilter) {
+      setStatusFilter(param);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
   const [channelFilter, setChannelFilter] = useState<OrderChannelFilter>("all");
   const [missingManualCostFilter, setMissingManualCostFilter] = useState(false);
   const [viewMode, setViewMode] = useState<"table" | "grid">("table");
@@ -255,6 +266,44 @@ export default function AdminOrdersPage() {
     },
   });
 
+  const {
+    data: attention = null,
+    refetch: refetchAttention,
+  } = useQuery({
+    queryKey: ["admin-orders-attention"],
+    queryFn: async () => {
+      const res = await adminApi.getOrderAttentionSummary();
+      return res.data as {
+        rtoActive: number;
+        rtoReceived: number;
+        ndr: number;
+        lostOrDamaged: number;
+        refundPending: number;
+        totalAttention: number;
+      };
+    },
+    refetchInterval: 60_000,
+  });
+
+  const syncAllMutation = useMutation({
+    mutationFn: () => adminApi.syncAllDelhiveryOrders(),
+    onSuccess: (res) => {
+      const data = res.data as { synced?: number };
+      const count = data?.synced ?? 0;
+      toast.success(
+        count > 0 ?
+          `Synced ${count} active Delhivery shipment${count === 1 ? "" : "s"}`
+        : "All active Delhivery shipments are already up to date",
+      );
+      void Promise.all([refetchOrders(), refetchAnalytics(), refetchAttention()]);
+    },
+    onError: (err: unknown) => {
+      toast.error(
+        (err as { message?: string })?.message || "Delhivery sync failed",
+      );
+    },
+  });
+
   const isRefreshing = (isRefetching && !isLoadingMore) || isFetchingAnalytics;
 
   const deleteMutation = useMutation({
@@ -338,7 +387,7 @@ export default function AdminOrdersPage() {
   };
 
   const handleRefreshList = () => {
-    void Promise.all([refetchOrders(), refetchAnalytics()]);
+    void Promise.all([refetchOrders(), refetchAnalytics(), refetchAttention()]);
   };
 
   useEffect(() => {
@@ -409,7 +458,9 @@ export default function AdminOrdersPage() {
   const statusOptions = [
     { value: "", label: "All Statuses" },
     { value: "rto", label: "RTO (Returning / Returned)" },
+    { value: "rto_received", label: "RTO Received (Inspect)" },
     { value: "ndr", label: "NDR / Delivery Failed" },
+    { value: "refund_pending", label: "Refund Pending (Prepaid)" },
     { value: "exception", label: "All Courier Exceptions" },
     ...ORDER_STATUSES.map((s) => ({
       value: s,
@@ -436,6 +487,15 @@ export default function AdminOrdersPage() {
         description="Fulfil, track, and update status - click any row for the full order."
         actions={
           <HStack gap={2} wrap="wrap" vAlign="center">
+            <Button
+              label="Sync Delhivery"
+              variant="secondary"
+              size="sm"
+              icon={<Icon icon={Truck as IconType} size="sm" />}
+              isDisabled={syncAllMutation.isPending}
+              isLoading={syncAllMutation.isPending}
+              onClick={() => syncAllMutation.mutate()}
+            />
             <Button
               label="Refresh"
               variant="secondary"
@@ -542,6 +602,70 @@ export default function AdminOrdersPage() {
             );
           })}
         </div>
+
+        {attention && attention.totalAttention > 0 ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5">
+            <Text type="supporting" weight="semibold" color="primary">
+              Needs attention:
+            </Text>
+            {attention.rtoActive > 0 ? (
+              <Button
+                label={`RTO returning (${attention.rtoActive})`}
+                size="sm"
+                variant={statusFilter === "rto" ? "primary" : "secondary"}
+                onClick={() =>
+                  setStatusFilter(statusFilter === "rto" ? "" : "rto")
+                }
+              />
+            ) : null}
+            {attention.rtoReceived > 0 ? (
+              <Button
+                label={`RTO inspect (${attention.rtoReceived})`}
+                size="sm"
+                variant={statusFilter === "rto_received" ? "primary" : "secondary"}
+                onClick={() =>
+                  setStatusFilter(
+                    statusFilter === "rto_received" ? "" : "rto_received",
+                  )
+                }
+              />
+            ) : null}
+            {attention.ndr > 0 ? (
+              <Button
+                label={`NDR failed (${attention.ndr})`}
+                size="sm"
+                variant={statusFilter === "ndr" ? "primary" : "secondary"}
+                onClick={() =>
+                  setStatusFilter(statusFilter === "ndr" ? "" : "ndr")
+                }
+              />
+            ) : null}
+            {attention.refundPending > 0 ? (
+              <Button
+                label={`Refund pending (${attention.refundPending})`}
+                size="sm"
+                variant={statusFilter === "refund_pending" ? "primary" : "destructive"}
+                onClick={() =>
+                  setStatusFilter(
+                    statusFilter === "refund_pending" ? "" : "refund_pending",
+                  )
+                }
+              />
+            ) : null}
+            {attention.lostOrDamaged > 0 ? (
+              <Button
+                label={`Lost / damaged (${attention.lostOrDamaged})`}
+                size="sm"
+                variant={statusFilter === "exception" ? "primary" : "secondary"}
+                onClick={() =>
+                  setStatusFilter(
+                    statusFilter === "exception" ? "" : "exception",
+                  )
+                }
+              />
+            ) : null}
+          </div>
+        ) : null}
       </VStack>
 
       {/* Order analytics: volume trend + status mix */}
@@ -586,7 +710,7 @@ export default function AdminOrdersPage() {
                     type="search"
                     value={search}
                     onChange={setSearch}
-                    placeholder="Search order #, name or email…"
+                    placeholder="Search order #, AWB, phone, name or email…"
                     isLoading={search.trim() !== debouncedSearch}
                     startIcon={<Icon icon={Search as IconType} size="sm" />}
                     width="100%"
@@ -717,9 +841,23 @@ export default function AdminOrdersPage() {
                           </TableRow>
                         ))
                       : orders.map((order) => {
-                          const nextStatuses = getNextStatuses(order.status);
-                          const menuItems: DropdownMenuOption[] = nextStatuses.map(
-                            (st) => ({
+                          const orderInRto = isOrderInRto(order);
+                          const nextStatuses = getNextStatuses(order.status).filter(
+                            (st) => !(orderInRto && st === "delivered"),
+                          );
+                          const menuItems: DropdownMenuOption[] = orderInRto ?
+                            [
+                              {
+                                id: "manage-rto",
+                                label: "Manage RTO",
+                                icon: <Icon icon={AlertCircle as IconType} size="xsm" />,
+                                onClick: () =>
+                                  router.push(
+                                    `/admin/orders/${encodeURIComponent(order._id)}#rto`,
+                                  ),
+                              },
+                            ]
+                          : nextStatuses.map((st) => ({
                               id: st,
                               label: (
                                 <span style={{ textTransform: "capitalize" }}>
@@ -728,8 +866,7 @@ export default function AdminOrdersPage() {
                               ),
                               icon: <Icon icon={STATUS_META[st]?.icon || (Clock as IconType)} size="xsm" />,
                               onClick: () => updateStatus(order._id, st),
-                            }),
-                          );
+                            }));
                           const chBadge = orderChannelBadge(order);
                           const attr = formatMarketingAttributionSummary(
                             order.marketingAttribution,

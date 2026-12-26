@@ -11,6 +11,7 @@ import {
   getMaxRefundableInr,
   getNonRefundableFeesInr,
 } from "@/lib/orderRefundPolicy";
+import { isOrderInRto, isOrderLostOrDamaged } from "@/lib/orderLifecycle";
 import AdminOrderModalShell, {
   modalInputClass,
   modalLabelClass,
@@ -37,36 +38,54 @@ export default function AdminOrderRefundModal({
 }) {
   const [method, setMethod] = useState<OfflineMethod>("bank_transfer");
   const [notes, setNotes] = useState("");
+  const [includeFees, setIncludeFees] = useState(false);
+  const [amountInput, setAmountInput] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const isRazorpay = order.paymentMethod === "razorpay";
+  const nonRefundable = getNonRefundableFeesInr(order);
+  const maxRefundable = getMaxRefundableInr(order);
+  const isFaultRefund = isOrderLostOrDamaged(order) || (order.status === "cancelled" && !order.returnStatus);
+  const maxAllowed = includeFees ? order.total : maxRefundable;
+  const parsedAmount = Number(amountInput);
+  const effectiveAmount =
+    Number.isFinite(parsedAmount) && parsedAmount > 0 ?
+      Math.round(parsedAmount * 100) / 100
+    : 0;
+  const bank = order.returnRequest?.userBankDetails;
 
   useEffect(() => {
     if (!open) return;
     setNotes("");
+    const defaultInclude = isOrderLostOrDamaged(order);
+    setIncludeFees(defaultInclude);
+    const initialAmt = defaultInclude ? order.total : getMaxRefundableInr(order);
+    setAmountInput(initialAmt > 0 ? String(Math.round(initialAmt * 100) / 100) : "");
     const requested = order.returnRequest?.refundMethod;
     if (requested === "upi") setMethod("upi_manual");
     else if (requested === "bank" || requested === "bank_transfer")
       setMethod("bank_transfer");
     else setMethod("bank_transfer");
-  }, [open, order._id, order.returnRequest?.refundMethod]);
-
-  const isRazorpay = order.paymentMethod === "razorpay";
-  const nonRefundable = getNonRefundableFeesInr(order);
-  const maxRefundable = getMaxRefundableInr(order);
-  const bank = order.returnRequest?.userBankDetails;
+  }, [open, order]);
 
   const submit = async () => {
-    if (maxRefundable <= 0) {
+    if (!Number.isFinite(effectiveAmount) || effectiveAmount <= 0) {
+      toast.error("Enter a valid refund amount greater than 0.");
+      return;
+    }
+    if (effectiveAmount > maxAllowed + 0.01) {
       toast.error(
-        "Nothing eligible to refund (non-refundable fees may equal order total).",
+        `Refund cannot exceed ${formatPrice(maxAllowed)}${!includeFees && nonRefundable > 0 ? " (enable Include shipping/fees for a full refund)" : ""}.`,
       );
       return;
     }
     setBusy(true);
     try {
       await adminApi.processRefund(order._id, {
-        amount: maxRefundable,
+        amount: effectiveAmount,
         refundMethod: isRazorpay ? "razorpay_auto" : method,
-        notes,
+        notes: notes.trim() || undefined,
+        ...(includeFees ? { includeNonRefundableFees: true } : {}),
       });
       toast.success("Refund processed");
       const res = await adminApi.getOrderDetails(order._id);
@@ -108,36 +127,63 @@ export default function AdminOrderRefundModal({
             loading={busy}
             onClick={() => void submit()}
           >
-            Refund {formatPrice(maxRefundable)}
+            Refund {formatPrice(effectiveAmount || maxAllowed)}
           </Button>
         </>
       }
     >
       <div className='space-y-5'>
-        <div className='rounded-2xl border border-gray-200 bg-gray-50/80 p-4'>
+        <div className='rounded-2xl border border-gray-200 bg-gray-50/80 p-4 space-y-3'>
           <div className='flex items-end justify-between gap-3'>
             <div>
               <p className='text-xs font-bold text-gray-400'>
-                Eligible refund
+                Max allowed ({includeFees ? "full total" : "minus fees"})
               </p>
               <p className='text-2xl font-bold text-gray-900 tabular-nums mt-0.5'>
-                {formatPrice(maxRefundable)}
+                {formatPrice(maxAllowed)}
               </p>
             </div>
             <p className='text-xs text-gray-500 text-right'>
               Order total {formatPrice(order.total)}
             </p>
           </div>
-          {nonRefundable > 0 ?
-            <p className='mt-3 text-xs text-amber-900 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5 leading-snug'>
-              Retained (non-refundable): shipping{" "}
-              {formatPrice(order.shippingCharge || 0)}
-              {(order.codFee || 0) > 0 ?
-                ` + COD fee ${formatPrice(order.codFee || 0)}`
-              : ""}
-              .
-            </p>
-          : null}
+          <div>
+            <label className={modalLabelClass} htmlFor='refund-amount-input'>
+              Refund amount (₹)
+            </label>
+            <input
+              id='refund-amount-input'
+              type='number'
+              min={1}
+              max={maxAllowed}
+              step='0.01'
+              value={amountInput}
+              onChange={(e) => setAmountInput(e.target.value)}
+              className={cn(modalInputClass, "border-gray-200 tabular-nums font-semibold")}
+            />
+          </div>
+          {nonRefundable > 0 ? (
+            <label className='flex items-start gap-2 text-xs text-amber-950 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-2 cursor-pointer leading-snug'>
+              <input
+                type='checkbox'
+                checked={includeFees}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setIncludeFees(checked);
+                  const nextMax = checked ? order.total : maxRefundable;
+                  setAmountInput(String(Math.round(nextMax * 100) / 100));
+                }}
+                className='mt-0.5 accent-amber-600'
+              />
+              <span>
+                Include shipping / COD fees ({formatPrice(nonRefundable)}) —{" "}
+                <b>full {formatPrice(order.total)}</b> refund
+                {isFaultRefund || isOrderInRto(order) ?
+                  " (recommended for lost/damaged/seller-fault)"
+                : " (normally retained on customer returns)"}
+              </span>
+            </label>
+          ) : null}
         </div>
 
         {isRazorpay ?

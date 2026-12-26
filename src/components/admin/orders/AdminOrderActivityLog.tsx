@@ -13,7 +13,7 @@ type Entry =
       at: string;
       status: string;
       note?: string;
-      actor?: "customer" | "admin";
+      actor?: "customer" | "admin" | "system";
     }
   | {
       kind: "comm";

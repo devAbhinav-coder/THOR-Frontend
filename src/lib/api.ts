@@ -1475,9 +1475,26 @@ export const adminApi = {
       api.get("/admin/orders/b2b/pending-tax-invoice", { params }),
       schemas.adminB2bPendingInvoiceList,
     ),
+  getOrderAttentionSummary: () =>
+    unwrapAxios(
+      "admin.orderAttentionSummary",
+      api.get("/admin/orders/attention-summary"),
+      schemas.successData,
+    ),
+  syncAllDelhiveryOrders: () =>
+    unwrapAxios(
+      "admin.delhiverySyncAll",
+      api.post("/admin/orders/delhivery/sync-all"),
+      schemas.successData,
+    ),
   processRefund: (
     id: string,
-    payload: { refundMethod?: string; amount: number; notes?: string },
+    payload: {
+      refundMethod?: string;
+      amount: number;
+      notes?: string;
+      includeNonRefundableFees?: boolean;
+    },
   ) =>
     unwrapAxios(
       "admin.processRefund",

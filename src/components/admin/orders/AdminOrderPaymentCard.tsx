@@ -8,6 +8,7 @@ import {
   getMaxRefundableInr,
   getNonRefundableFeesInr,
 } from "@/lib/orderRefundPolicy";
+import { isOrderInRto, isOrderLostOrDamaged } from "@/lib/orderLifecycle";
 import AdminOrderSectionCard, { MicroLabel } from "./AdminOrderSectionCard";
 import AdminCopyButton from "./AdminCopyButton";
 import { PaymentStatusBadge, paymentMethodLabel } from "./AdminOrderStatusBadge";
@@ -123,7 +124,7 @@ export default function AdminOrderPaymentCard({
         </div>
       )}
 
-      {nonRefundable > 0 && !refund ?
+      {nonRefundable > 0 && !refund && !isOrderInRto(order) && !isOrderLostOrDamaged(order) && order.status !== "cancelled" ?
         <p className='rounded-xl bg-amber-50/80 border border-amber-100 px-3 py-2 text-xs text-amber-900 leading-snug'>
           <span className='font-semibold'>Return refunds:</span> max{" "}
           <span className='tabular-nums font-bold'>{formatPrice(maxRefundable)}</span>{" "}
@@ -132,6 +133,25 @@ export default function AdminOrderPaymentCard({
           retained).
         </p>
       : null}
+
+      {!refund &&
+      order.paymentStatus === "paid" &&
+      (isOrderInRto(order) || isOrderLostOrDamaged(order) || order.status === "cancelled") ? (
+        <p className='rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-900 leading-snug'>
+          <span className='font-semibold'>Refund pending:</span> prepaid{" "}
+          <span className='tabular-nums font-bold'>{formatPrice(order.total)}</span>{" "}
+          {isOrderLostOrDamaged(order) ?
+            "for a lost/damaged parcel. Full refund including shipping is available in the refund modal."
+          : "for a cancelled / RTO order. Process refund or re-dispatch."}
+        </p>
+      ) : null}
+
+      {!refund && order.paymentMethod === "cod" && isOrderInRto(order) ? (
+        <p className='rounded-xl bg-sky-50 border border-sky-200 px-3 py-2 text-xs text-sky-900 leading-snug'>
+          <span className='font-semibold'>COD RTO:</span> no cash was collected
+          from the customer — no refund needed.
+        </p>
+      ) : null}
 
       {refund ?
         <div className='rounded-xl border border-gray-200 px-3.5 py-2.5 text-xs space-y-1'>

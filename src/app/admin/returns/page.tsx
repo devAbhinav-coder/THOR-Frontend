@@ -388,6 +388,20 @@ export default function AdminReturnsPage() {
               onClick={downloadCsv}
             />
             <Button
+              label="RTO orders"
+              variant="secondary"
+              size="sm"
+              href="/admin/orders?status=rto"
+              as={Link}
+            />
+            <Button
+              label="Refund pending"
+              variant="secondary"
+              size="sm"
+              href="/admin/orders?status=refund_pending"
+              as={Link}
+            />
+            <Button
               label="All orders"
               variant="secondary"
               size="sm"

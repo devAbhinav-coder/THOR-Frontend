@@ -7,6 +7,7 @@ import { adminApi } from "@/lib/api";
 import type { Order } from "@/types";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { isOrderInRto } from "@/lib/orderLifecycle";
 import AdminOrderModalShell, {
   modalInputClass,
   modalLabelClass,
@@ -121,6 +122,14 @@ export default function AdminOrderTrackingModal({
       }
     >
       <div className='space-y-4'>
+        {isOrderInRto(order) ? (
+          <div className='rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-900 leading-snug'>
+            <b>RTO active:</b> This shipment is returning to origin. To send a
+            replacement parcel with a new AWB, use{" "}
+            <b>Re-dispatch (fresh AWB)</b> on the RTO card instead of
+            overwriting this AWB.
+          </div>
+        ) : null}
         <div>
           <label className={modalLabelClass} htmlFor='trk-carrier'>
             Courier

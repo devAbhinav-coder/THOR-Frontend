@@ -3,11 +3,14 @@
 import type { LucideIcon } from "lucide-react";
 import {
   AlertCircle,
+  AlertTriangle,
   CheckCircle2,
   Clock,
   Package,
   PackageCheck,
+  PackageX,
   RefreshCw,
+  RotateCcw,
   Truck,
   Undo2,
   Wallet,
@@ -145,9 +148,117 @@ export const PAYMENT_STATUS_META: Record<PaymentStatus, StatusMeta> = {
   },
 };
 
+const EXTRA_LIFECYCLE_META: Record<string, StatusMeta> = {
+  out_for_delivery: {
+    label: "Out for delivery",
+    icon: Truck,
+    badgeVariant: "blue",
+    pill: "bg-sky-100 text-sky-900 ring-sky-200",
+    dot: "bg-sky-500",
+    soft: "bg-sky-50 text-sky-900",
+  },
+  delivery_failed: {
+    label: "Delivery failed (NDR)",
+    icon: AlertTriangle,
+    badgeVariant: "warning",
+    pill: "bg-amber-100 text-amber-900 ring-amber-200",
+    dot: "bg-amber-500",
+    soft: "bg-amber-50 text-amber-900",
+  },
+  rto_initiated: {
+    label: "RTO initiated",
+    icon: RotateCcw,
+    badgeVariant: "error",
+    pill: "bg-red-100 text-red-900 ring-red-200",
+    dot: "bg-red-500",
+    soft: "bg-red-50 text-red-900",
+  },
+  rto_in_transit: {
+    label: "RTO in transit",
+    icon: RotateCcw,
+    badgeVariant: "error",
+    pill: "bg-red-100 text-red-900 ring-red-200",
+    dot: "bg-red-500",
+    soft: "bg-red-50 text-red-900",
+  },
+  rto_received: {
+    label: "RTO received",
+    icon: PackageX,
+    badgeVariant: "error",
+    pill: "bg-red-100 text-red-900 ring-red-200",
+    dot: "bg-red-600",
+    soft: "bg-red-50 text-red-900",
+  },
+  shipment_lost: {
+    label: "Lost in transit",
+    icon: PackageX,
+    badgeVariant: "error",
+    pill: "bg-red-100 text-red-900 ring-red-200",
+    dot: "bg-red-600",
+    soft: "bg-red-50 text-red-900",
+  },
+  shipment_damaged: {
+    label: "Damaged in transit",
+    icon: PackageX,
+    badgeVariant: "error",
+    pill: "bg-red-100 text-red-900 ring-red-200",
+    dot: "bg-red-600",
+    soft: "bg-red-50 text-red-900",
+  },
+  redispatched: {
+    label: "Re-dispatched",
+    icon: RefreshCw,
+    badgeVariant: "purple",
+    pill: "bg-violet-100 text-violet-900 ring-violet-200",
+    dot: "bg-violet-500",
+    soft: "bg-violet-50 text-violet-900",
+  },
+  return_requested: {
+    label: "Return requested",
+    icon: RotateCcw,
+    badgeVariant: "warning",
+    pill: "bg-amber-100 text-amber-900 ring-amber-200",
+    dot: "bg-amber-500",
+    soft: "bg-amber-50 text-amber-900",
+  },
+  return_approved: {
+    label: "Return approved",
+    icon: CheckCircle2,
+    badgeVariant: "info",
+    pill: "bg-sky-100 text-sky-900 ring-sky-200",
+    dot: "bg-sky-500",
+    soft: "bg-sky-50 text-sky-900",
+  },
+  return_rejected: {
+    label: "Return rejected",
+    icon: XCircle,
+    badgeVariant: "error",
+    pill: "bg-red-100 text-red-900 ring-red-200",
+    dot: "bg-red-500",
+    soft: "bg-red-50 text-red-900",
+  },
+  return_picked_up: {
+    label: "Return picked up",
+    icon: Truck,
+    badgeVariant: "blue",
+    pill: "bg-indigo-100 text-indigo-900 ring-indigo-200",
+    dot: "bg-indigo-500",
+    soft: "bg-indigo-50 text-indigo-900",
+  },
+  return_received: {
+    label: "Return received",
+    icon: PackageCheck,
+    badgeVariant: "success",
+    pill: "bg-emerald-100 text-emerald-900 ring-emerald-200",
+    dot: "bg-emerald-500",
+    soft: "bg-emerald-50 text-emerald-900",
+  },
+};
+
 export function orderStatusMeta(status: string): StatusMeta {
   return (
-    ORDER_STATUS_META[status as OrderStatus] ?? {
+    ORDER_STATUS_META[status as OrderStatus] ??
+    EXTRA_LIFECYCLE_META[status] ?? {
       label: status.replace(/_/g, " "),
       icon: Clock,
       badgeVariant: "neutral",
