@@ -387,7 +387,6 @@ export default function Navbar({ initialNavCategories = [] }: NavbarProps) {
 
   return (
     <>
-      <BrowserNotificationPrompt />
       <div
         className={navMobileFlowSpacerClass(
           navAutoHideEnabled,
@@ -405,6 +404,7 @@ export default function Navbar({ initialNavCategories = [] }: NavbarProps) {
         )}
         data-store-sticky-nav
       >
+        <BrowserNotificationPrompt />
         <header
           className={navShellClass({
             variant: navShellVariant,

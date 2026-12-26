@@ -475,9 +475,19 @@ export default function AdminLayout({
   return (
     <Theme theme={neutralTheme} mode="light">
       <LinkProvider component={Link}>
-        <BrowserNotificationPrompt />
-        <div style={{ height: "100dvh", overflow: "hidden" }}>
-          <AppShell
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            height: "100dvh",
+            overflow: "hidden",
+          }}
+        >
+          <div style={{ flexShrink: 0 }}>
+            <BrowserNotificationPrompt />
+          </div>
+          <div style={{ flex: "1 1 auto", minHeight: 0, overflow: "hidden" }}>
+            <AppShell
             variant="elevated"
             height="fill"
             contentPadding={0}
@@ -504,7 +514,8 @@ export default function AdminLayout({
             >
               {children}
             </div>
-          </AppShell>
+            </AppShell>
+          </div>
         </div>
       </LinkProvider>
     </Theme>
