@@ -159,7 +159,7 @@ function ImageMarkerView({
                 />
               </div>
               <div className='flex flex-col justify-center p-6 bg-gray-900 text-white min-h-[160px]'>
-                <p className='text-xs uppercase tracking-widest text-white/50 mb-2'>
+                <p className='text-xs text-white/50 mb-2'>
                   Split layout
                 </p>
                 <p className='text-sm italic leading-relaxed'>

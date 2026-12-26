@@ -122,7 +122,7 @@ export default function AdminOrderMenu({
               return (
                 <p
                   key={it.key}
-                  className='px-2.5 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400'
+                  className='px-2.5 pt-2 pb-1 text-xs font-bold text-gray-400'
                 >
                   {it.label}
                 </p>
@@ -152,13 +152,13 @@ export default function AdminOrderMenu({
                 <span className='min-w-0 flex-1'>
                   <span className='block truncate'>{it.label}</span>
                   {it.hint ?
-                    <span className='block text-[11px] text-gray-500 font-normal leading-snug'>
+                    <span className='block text-xs text-gray-500 font-normal leading-snug'>
                       {it.hint}
                     </span>
                   : null}
                 </span>
                 {it.active ?
-                  <span className='text-[10px] font-bold uppercase tracking-wider text-gray-400'>
+                  <span className='text-xs font-bold text-gray-400'>
                     Current
                   </span>
                 : null}

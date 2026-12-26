@@ -156,7 +156,7 @@ export default function AdminOrderTrackingModal({
                   setErrors((p) => ({ ...p, shippingCarrier: undefined }));
                 }}
                 className={cn(
-                  "px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-colors",
+                  "px-2 py-0.5 rounded-md text-xs font-semibold border transition-colors",
                   carrier === c ?
                     "border-brand-300 bg-brand-50 text-brand-800"
                   : "border-gray-200 text-gray-600 hover:bg-gray-50",
@@ -185,7 +185,7 @@ export default function AdminOrderTrackingModal({
             placeholder='e.g. 1234567890'
             className={cn(
               modalInputClass,
-              "font-mono tracking-wide",
+              "font-mono ",
               errors.trackingNumber ?
                 "border-red-300 bg-red-50/40"
               : "border-gray-200",
@@ -213,7 +213,7 @@ export default function AdminOrderTrackingModal({
               errors.trackingUrl ? "border-red-300 bg-red-50/40" : "border-gray-200",
             )}
           />
-          <p className='text-[11px] text-gray-500 mt-1'>
+          <p className='text-xs text-gray-500 mt-1'>
             Leave blank to auto-build a link from the courier name.
           </p>
           {errors.trackingUrl ?

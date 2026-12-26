@@ -12,15 +12,32 @@ import {
   ArrowUpRight,
   Bell,
   BellRing,
-  Loader2,
-  AlertTriangle,
   CheckCircle2,
   MessageCircle,
 } from "lucide-react";
-import { adminApi } from "@/lib/api";
 import toast from "react-hot-toast";
+import { AlertDialog } from "@astryxdesign/core/AlertDialog";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { HStack, VStack } from "@astryxdesign/core/Layout";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { Text } from "@astryxdesign/core/Text";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { adminApi } from "@/lib/api";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { AdminAiEmailDraftButton } from "@/components/admin/ai";
+import {
+  AstryxAnimatedItem,
+  AstryxPageFrame,
+  AstryxSection,
+} from "@/components/admin/astryx";
 import { BRAND_TAGLINE } from "@/lib/brandSeo";
 
 type Audience = "users" | "admins" | "all";
@@ -49,21 +66,27 @@ const audienceMeta: Record<
   { icon: ReactElement; label: string; hint: string }
 > = {
   users: {
-    icon: <Users className='h-4 w-4' />,
+    icon: <Icon icon={Users as IconType} size="sm" />,
     label: "Registered customers",
     hint: "Active accounts with role “user”",
   },
   admins: {
-    icon: <ShieldCheck className='h-4 w-4' />,
+    icon: <Icon icon={ShieldCheck as IconType} size="sm" />,
     label: "Admins only",
     hint: "Internal team accounts",
   },
   all: {
-    icon: <Globe2 className='h-4 w-4' />,
+    icon: <Icon icon={Globe2 as IconType} size="sm" />,
     label: "Everyone active",
     hint: "All active users + admins",
   },
 };
+
+const AUDIENCE_OPTIONS = [
+  { value: "users", label: "Registered customers" },
+  { value: "admins", label: "Admins only" },
+  { value: "all", label: "Everyone (active)" },
+];
 
 type PreviewStats = {
   accountUsers: number;
@@ -90,6 +113,7 @@ export default function AdminEmailsPage() {
   const [isSending, setIsSending] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [stats, setStats] = useState<PreviewStats | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const previewSubject =
     subject.trim() || "Your email subject will appear here";
@@ -130,6 +154,39 @@ export default function AdminEmailsPage() {
     );
   };
 
+  const executeSendCampaign = async () => {
+    setIsSending(true);
+    try {
+      const res = await adminApi.sendMarketingEmail({
+        subject: subject.trim(),
+        messageHtml: messageHtml.trim(),
+        audience,
+        ctaText: ctaText.trim() || undefined,
+        ctaLink: ctaLink.trim() || undefined,
+        channels,
+        includeOfflineLeads: includeOfflineLeads && channels.includes("email"),
+      });
+      toast.success(res.message || "Campaign queued successfully");
+      setSubject("");
+      setMessageHtml("");
+      setCtaText("Shop Now");
+      setCtaLink("/shop");
+      setConfirmOpen(false);
+      void loadPreview();
+    } catch (err: unknown) {
+      toast.error(
+        (err as { message?: string }).message || "Failed to queue campaign",
+      );
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const emailCount = stats?.estimatedEmailRecipients ?? 0;
+  const notifCount = stats?.estimatedNotificationRecipients ?? 0;
+  const waCount = stats?.estimatedWhatsAppRecipients ?? 0;
+  const totalReach = Math.max(emailCount, notifCount, waCount);
+
   const sendCampaign = async () => {
     if (!subject.trim() || !messageHtml.trim()) {
       toast.error("Subject and message are required");
@@ -161,422 +218,481 @@ export default function AdminEmailsPage() {
       return;
     }
 
-    const emailCount = stats?.estimatedEmailRecipients ?? 0;
-    const notifCount = stats?.estimatedNotificationRecipients ?? 0;
-    const waCount = stats?.estimatedWhatsAppRecipients ?? 0;
-    const totalReach = Math.max(emailCount, notifCount, waCount);
-
     if (totalReach > 500) {
-      const ok = window.confirm(
-        `You are about to reach ~${totalReach.toLocaleString()} recipient(s). Campaigns are queued in the background (emails are sent slowly to protect deliverability). Continue?`,
-      );
-      if (!ok) return;
+      setConfirmOpen(true);
+      return;
     }
 
-    setIsSending(true);
-    try {
-      const res = await adminApi.sendMarketingEmail({
-        subject: subject.trim(),
-        messageHtml: messageHtml.trim(),
-        audience,
-        ctaText: ctaText.trim() || undefined,
-        ctaLink: ctaLink.trim() || undefined,
-        channels,
-        includeOfflineLeads: includeOfflineLeads && channels.includes("email"),
-      });
-      toast.success(res.message || "Campaign queued successfully");
-      setSubject("");
-      setMessageHtml("");
-      setCtaText("Shop Now");
-      setCtaLink("/shop");
-      void loadPreview();
-    } catch (err: unknown) {
-      toast.error(
-        (err as { message?: string }).message || "Failed to queue campaign",
-      );
-    } finally {
-      setIsSending(false);
-    }
+    await executeSendCampaign();
   };
 
+  const channelCards = [
+    {
+      id: "email" as const,
+      label: "Email",
+      sub: "Branded HTML via Resend",
+      icon: Mail,
+    },
+    {
+      id: "whatsapp" as const,
+      label: "WhatsApp",
+      sub: "Meta template broadcast",
+      icon: MessageCircle,
+    },
+    {
+      id: "in_app" as const,
+      label: "In-app",
+      sub: "Bell icon in dashboard",
+      icon: Bell,
+    },
+    {
+      id: "push" as const,
+      label: "Browser push",
+      sub: "Web push (if allowed)",
+      icon: BellRing,
+    },
+  ] as const;
+
   return (
-    <div className='p-4 sm:p-6 xl:p-8 space-y-6 max-w-6xl mx-auto'>
+    <AstryxPageFrame>
       <AdminPageHeader
-        title='Marketing campaigns'
-        description='Professional broadcasts - email (Resend), WhatsApp (Meta), in-app alerts, and browser push. Queued in the background so large sends never freeze the admin panel.'
+        title="Marketing campaigns"
+        description="Professional broadcasts - email (Resend), WhatsApp (Meta), in-app alerts, and browser push. Queued in the background so large sends never freeze the admin panel."
         actions={
-          <Link
-            href='/admin/storefront'
-            className='inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-800 hover:border-brand-300 hover:bg-brand-50/50 transition-colors'
-          >
-            Storefront
-            <ArrowUpRight className='h-4 w-4 text-brand-600' />
-          </Link>
+          <Button
+            label="Storefront"
+            variant="secondary"
+            as={Link}
+            href="/admin/storefront"
+            endContent={<Icon icon={ArrowUpRight as IconType} size="sm" />}
+          />
         }
       />
 
       {stats &&
-        !stats.delivery.resendConfigured &&
-        channels.includes("email") && (
-          <div className='rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 flex gap-3 text-sm text-amber-900'>
-            <AlertTriangle className='h-5 w-5 shrink-0 text-amber-600' />
-            <p>
-              <strong>Email not configured:</strong> set{" "}
-              <code className='text-xs bg-white/80 px-1 rounded'>
-                RESEND_API_KEY
-              </code>{" "}
-              on the server. In-app and browser push still work for logged-in
-              users who allowed notifications.
-            </p>
-          </div>
-        )}
-
-      <div className='grid grid-cols-1 xl:grid-cols-5 gap-5 lg:gap-6'>
-        <div className='xl:col-span-3 bg-white rounded-2xl border border-gray-100 p-5 space-y-5'>
-          <div>
-            <p className='text-xs font-bold text-gray-400 uppercase tracking-widest mb-3'>
-              Delivery channels
-            </p>
-            <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2'>
-              {(
-                [
-                  {
-                    id: "email" as const,
-                    label: "Email",
-                    sub: "Branded HTML via Resend",
-                    icon: Mail,
-                  },
-                  {
-                    id: "whatsapp" as const,
-                    label: "WhatsApp",
-                    sub: "Meta template broadcast",
-                    icon: MessageCircle,
-                  },
-                  {
-                    id: "in_app" as const,
-                    label: "In-app",
-                    sub: "Bell icon in dashboard",
-                    icon: Bell,
-                  },
-                  {
-                    id: "push" as const,
-                    label: "Browser push",
-                    sub: "Web push (if allowed)",
-                    icon: BellRing,
-                  },
-                ] as const
-              ).map((ch) => {
-                const on = channels.includes(ch.id);
-                const Icon = ch.icon;
-                return (
-                  <button
-                    key={ch.id}
-                    type='button'
-                    onClick={() => toggleChannel(ch.id)}
-                    className={[
-                      "rounded-xl border p-3 text-left transition-all",
-                      on ?
-                        "border-brand-400 bg-brand-50 ring-2 ring-brand-200"
-                      : "border-gray-200 hover:border-gray-300 bg-gray-50/50",
-                    ].join(" ")}
-                  >
-                    <Icon
-                      className={`h-5 w-5 ${on ? "text-brand-600" : "text-gray-400"}`}
-                    />
-                    <p className='text-sm font-semibold text-gray-900 mt-2'>
-                      {ch.label}
-                    </p>
-                    <p className='text-[11px] text-gray-500 mt-0.5'>{ch.sub}</p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <p className='text-xs font-bold text-gray-400 uppercase tracking-widest'>
-            Compose
-          </p>
-
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
-            <div>
-              <label className='text-xs font-semibold text-gray-500 uppercase tracking-wider'>
-                Subject
-              </label>
-              <input
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                placeholder='Email subject / notification title'
-                className='mt-1 h-10 w-full px-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-300'
-              />
-            </div>
-            <div>
-              <label className='text-xs font-semibold text-gray-500 uppercase tracking-wider'>
-                Audience
-              </label>
-              <select
-                value={audience}
-                onChange={(e) => setAudience(e.target.value as Audience)}
-                className='mt-1 h-10 w-full px-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-300'
-              >
-                <option value='users'>Registered customers</option>
-                <option value='admins'>Admins only</option>
-                <option value='all'>Everyone (active)</option>
-              </select>
-              <p className='text-[11px] text-gray-400 mt-1'>
-                {audienceMeta[audience].hint}
-              </p>
-            </div>
-          </div>
-
-          {channels.includes("email") && audience !== "admins" && (
-            <label className='flex items-start gap-3 rounded-xl border border-gray-100 bg-gray-50/80 px-3 py-2.5 cursor-pointer'>
-              <input
-                type='checkbox'
-                checked={includeOfflineLeads}
-                onChange={(e) => setIncludeOfflineLeads(e.target.checked)}
-                className='mt-1 rounded border-gray-300'
-              />
-              <span className='text-sm text-gray-700'>
-                Also email <strong>offline POS leads</strong> (emails from
-                walk-in orders without a full account yet).
-              </span>
-            </label>
-          )}
-
-          <div>
-            <label className='text-xs font-semibold text-gray-500 uppercase tracking-wider'>
-              Message
-            </label>
-            <p className='text-[11px] text-violet-800/90 mt-1 mb-1.5 leading-snug'>
-              Write your details for the AI here - then click{" "}
-              <strong>AI Draft from Your Notes</strong> below to automatically
-              generate a professional draft.
-            </p>
-            <textarea
-              value={messageHtml}
-              onChange={(e) => setMessageHtml(e.target.value)}
-              rows={8}
-              placeholder='Write your campaign message. Line breaks are preserved in email and notifications.'
-              className='mt-1 w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-300'
-            />
-            <div className='mt-3 flex flex-wrap items-center justify-end gap-2'>
-              <AdminAiEmailDraftButton
-                adminBrief={messageHtml ?? ""}
-                subjectHint={subject}
-                audience={audience}
-                estimatedRecipients={stats?.estimatedEmailRecipients}
-                ctaText={ctaText}
-                ctaLink={ctaLink}
-                onDraft={(sub, html) => {
-                  setSubject(sub);
-                  setMessageHtml(html);
-                }}
-              />
-            </div>
-          </div>
-
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
-            <div>
-              <label className='text-xs font-semibold text-gray-500 uppercase tracking-wider'>
-                Button text (optional)
-              </label>
-              <input
-                value={ctaText}
-                onChange={(e) => setCtaText(e.target.value)}
-                placeholder='e.g. Shop Now'
-                className='mt-1 h-10 w-full px-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-300'
-              />
-            </div>
-            <div>
-              <label className='text-xs font-semibold text-gray-500 uppercase tracking-wider'>
-                Button link
-              </label>
-              <input
-                value={ctaLink}
-                onChange={(e) => setCtaLink(e.target.value)}
-                placeholder='/shop or https://...'
-                className='mt-1 h-10 w-full px-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-300'
-              />
-              <p className='text-[11px] text-gray-400 mt-1'>
-                Use /shop or full https:// URL
-              </p>
-            </div>
-          </div>
-
-          <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1'>
-            <div className='text-xs text-gray-500 inline-flex items-center gap-1.5'>
-              {audienceMeta[audience].icon}
-              {audienceMeta[audience].label}
-            </div>
-            <button
-              type='button'
-              onClick={sendCampaign}
-              disabled={isSending || channels.length === 0}
-              className='inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold disabled:opacity-60'
-            >
-              {isSending ?
-                <Loader2 className='h-4 w-4 animate-spin' />
-              : <Send className='h-4 w-4' />}
-              {isSending ? "Queueing…" : "Send campaign"}
-            </button>
-          </div>
-        </div>
-
-        <div className='xl:col-span-2 space-y-5'>
-          <div className='bg-white rounded-2xl border border-gray-100 p-5'>
-            <div className='flex items-center justify-between gap-2 mb-4'>
-              <h3 className='font-semibold text-gray-900'>Reach estimate</h3>
-              {previewLoading && (
-                <Loader2 className='h-4 w-4 animate-spin text-gray-400' />
-              )}
-            </div>
-            {stats ?
-              <div className='space-y-3 text-sm'>
-                <div className='flex justify-between gap-2'>
-                  <span className='text-gray-500'>Active accounts</span>
-                  <span className='font-semibold tabular-nums'>
-                    {stats.accountUsers.toLocaleString()}
-                  </span>
-                </div>
-                {channels.includes("email") &&
-                  includeOfflineLeads &&
-                  audience !== "admins" && (
-                    <div className='flex justify-between gap-2'>
-                      <span className='text-gray-500'>
-                        Offline leads (email only)
-                      </span>
-                      <span className='font-semibold tabular-nums'>
-                        +{stats.offlineLeadEmails.toLocaleString()}
-                      </span>
-                    </div>
-                  )}
-                {channels.includes("email") && (
-                  <div className='flex justify-between gap-2 pt-2 border-t border-gray-100'>
-                    <span className='text-gray-700 font-medium'>
-                      Emails queued
-                    </span>
-                    <span className='font-bold text-brand-700 tabular-nums'>
-                      ~{stats.estimatedEmailRecipients.toLocaleString()}
-                    </span>
-                  </div>
-                )}
-                {(channels.includes("in_app") || channels.includes("push")) && (
-                  <div className='flex justify-between gap-2'>
-                    <span className='text-gray-700 font-medium'>
-                      In-app / push
-                    </span>
-                    <span className='font-bold text-navy-800 tabular-nums'>
-                      ~{stats.estimatedNotificationRecipients.toLocaleString()}
-                    </span>
-                  </div>
-                )}
-                {channels.includes("whatsapp") && (
-                  <div className='flex justify-between gap-2 pt-2 border-t border-gray-100'>
-                    <span className='text-gray-700 font-medium'>
-                      WhatsApp queued
-                    </span>
-                    <span className='font-bold text-emerald-700 tabular-nums'>
-                      ~
-                      {(
-                        stats.estimatedWhatsAppRecipients ?? 0
-                      ).toLocaleString()}
-                    </span>
-                  </div>
-                )}
-                <div className='rounded-xl bg-gray-50 border border-gray-100 p-3 text-xs text-gray-600 leading-relaxed space-y-1'>
-                  <p className='inline-flex items-center gap-1 text-emerald-700 font-medium'>
-                    <CheckCircle2 className='h-3.5 w-3.5' />
-                    Background queue{" "}
-                    {stats.delivery.redisEnabled ? "(Redis)" : "(inline)"}
-                  </p>
-                  <p>
-                    Emails send ~10 per batch with 1–2s spacing (safe for Resend
-                    limits). 100 emails ≈ few minutes; 10,000+ runs for hours
-                    without blocking admin.
-                  </p>
-                  <p>
-                    Browser push only reaches users who allowed notifications on
-                    the site.
-                  </p>
-                </div>
-              </div>
-            : <p className='text-sm text-gray-400'>
-                Select a channel to see reach.
-              </p>
+      !stats.delivery.resendConfigured &&
+      channels.includes("email") ? (
+        <AstryxAnimatedItem index={1}>
+          <Banner
+            status="warning"
+            title="Email not configured:"
+            description={
+              <>
+                set <Text type="code">RESEND_API_KEY</Text> on the server.
+                In-app and browser push still work for logged-in users who
+                allowed notifications.
+              </>
             }
-          </div>
+          />
+        </AstryxAnimatedItem>
+      ) : null}
 
-          <div className='bg-white rounded-2xl border border-gray-100 p-5'>
-            <div className='flex items-center gap-2 mb-4'>
-              <Sparkles className='h-4 w-4 text-brand-600' />
-              <h3 className='font-semibold text-gray-900'>Live preview</h3>
+      <div className="astryx-grid-asymmetric-2-1">
+        <AstryxSection title="Compose" icon={Mail} index={2}>
+          <VStack gap={5}>
+            <VStack gap={3}>
+              <Text type="label" color="secondary">
+                Delivery channels
+              </Text>
+              <div className="astryx-grid-4">
+                {channelCards.map((ch) => {
+                  const on = channels.includes(ch.id);
+                  return (
+                    <Card
+                      key={ch.id}
+                      variant={on ? "default" : "muted"}
+                      padding={3}
+                      className="astryx-interactive-card"
+                      onClick={() => toggleChannel(ch.id)}
+                      style={{
+                        cursor: "pointer",
+                        borderColor: on
+                          ? "var(--color-border-emphasized)"
+                          : undefined,
+                        boxShadow: on
+                          ? "0 0 0 1px var(--color-text-primary)"
+                          : undefined,
+                      }}
+                    >
+                      <VStack gap={2}>
+                        <HStack hAlign="between" vAlign="center">
+                          <span
+                            style={{
+                              color: on
+                                ? "var(--color-text-primary)"
+                                : "var(--color-text-secondary)",
+                            }}
+                          >
+                            <Icon icon={ch.icon as IconType} size="sm" />
+                          </span>
+                          {on ? <Badge variant="success" label="On" /> : null}
+                        </HStack>
+                        <VStack gap={0.5}>
+                          <Text type="body" weight="semibold" color="primary">
+                            {ch.label}
+                          </Text>
+                          <Text type="supporting" color="secondary">
+                            {ch.sub}
+                          </Text>
+                        </VStack>
+                      </VStack>
+                    </Card>
+                  );
+                })}
+              </div>
+            </VStack>
+
+            <Divider />
+
+            <div className="astryx-grid-2">
+              <TextInput
+                label="Subject"
+                value={subject}
+                onChange={setSubject}
+                placeholder="Email subject / notification title"
+                width="100%"
+              />
+              <VStack gap={1}>
+                <Selector
+                  label="Audience"
+                  options={AUDIENCE_OPTIONS}
+                  value={audience}
+                  onChange={(val) => setAudience(val as Audience)}
+                  width="100%"
+                />
+                <Text type="supporting" color="secondary">
+                  {audienceMeta[audience].hint}
+                </Text>
+              </VStack>
             </div>
-            <div className='rounded-2xl border border-gray-200 overflow-hidden bg-[#f3f4f6] p-3'>
-              <div className='max-w-xl mx-auto bg-white rounded-xl overflow-hidden border border-gray-200 shadow-sm'>
-                <div className='px-4 py-3 bg-[linear-gradient(135deg,#0f172a,#1f2937)] text-white'>
-                  <div className='flex items-center justify-between gap-2'>
+
+            {channels.includes("email") && audience !== "admins" ? (
+              <Card variant="muted" padding={3}>
+                <CheckboxInput
+                  label="Also email offline POS leads (emails from walk-in orders without a full account yet)."
+                  value={includeOfflineLeads}
+                  onChange={setIncludeOfflineLeads}
+                />
+              </Card>
+            ) : null}
+
+            <VStack gap={2}>
+              <TextArea
+                label="Message"
+                description="Write your details for the AI here - then click AI Draft from Your Notes below to automatically generate a professional draft."
+                value={messageHtml}
+                onChange={setMessageHtml}
+                rows={8}
+                placeholder="Write your campaign message. Line breaks are preserved in email and notifications."
+                width="100%"
+              />
+              <HStack hAlign="end" gap={2} wrap="wrap">
+                <AdminAiEmailDraftButton
+                  adminBrief={messageHtml ?? ""}
+                  subjectHint={subject}
+                  audience={audience}
+                  estimatedRecipients={stats?.estimatedEmailRecipients}
+                  ctaText={ctaText}
+                  ctaLink={ctaLink}
+                  onDraft={(sub, html) => {
+                    setSubject(sub);
+                    setMessageHtml(html);
+                  }}
+                />
+              </HStack>
+            </VStack>
+
+            <div className="astryx-grid-2">
+              <TextInput
+                label="Button text (optional)"
+                value={ctaText}
+                onChange={setCtaText}
+                placeholder="e.g. Shop Now"
+                width="100%"
+              />
+              <VStack gap={1}>
+                <TextInput
+                  label="Button link"
+                  value={ctaLink}
+                  onChange={setCtaLink}
+                  placeholder="/shop or https://..."
+                  width="100%"
+                />
+                <Text type="supporting" color="secondary">
+                  Use /shop or full https:// URL
+                </Text>
+              </VStack>
+            </div>
+
+            <Divider />
+
+            <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
+              <HStack gap={2} vAlign="center" style={{ color: "var(--color-text-secondary)" }}>
+                {audienceMeta[audience].icon}
+                <Text type="supporting" color="secondary">
+                  {audienceMeta[audience].label}
+                </Text>
+              </HStack>
+              <Button
+                label={isSending ? "Queueing…" : "Send campaign"}
+                variant="primary"
+                isLoading={isSending}
+                isDisabled={isSending || channels.length === 0}
+                icon={<Icon icon={Send as IconType} size="sm" />}
+                onClick={() => void sendCampaign()}
+              />
+            </HStack>
+          </VStack>
+        </AstryxSection>
+
+        <VStack gap={5}>
+          <AstryxSection
+            title="Reach estimate"
+            actions={previewLoading ? <Spinner size="sm" /> : undefined}
+            index={3}
+          >
+            {stats ? (
+              <VStack gap={3}>
+                <HStack hAlign="between" vAlign="center" gap={2}>
+                  <Text type="body" color="secondary">
+                    Active accounts
+                  </Text>
+                  <Text
+                    type="body"
+                    weight="semibold"
+                    color="primary"
+                    hasTabularNumbers
+                  >
+                    {stats.accountUsers.toLocaleString()}
+                  </Text>
+                </HStack>
+
+                {channels.includes("email") &&
+                includeOfflineLeads &&
+                audience !== "admins" ? (
+                  <HStack hAlign="between" vAlign="center" gap={2}>
+                    <Text type="body" color="secondary">
+                      Offline leads (email only)
+                    </Text>
+                    <Text
+                      type="body"
+                      weight="semibold"
+                      color="primary"
+                      hasTabularNumbers
+                    >
+                      +{stats.offlineLeadEmails.toLocaleString()}
+                    </Text>
+                  </HStack>
+                ) : null}
+
+                {channels.includes("email") ? (
+                  <>
+                    <Divider />
+                    <HStack hAlign="between" vAlign="center" gap={2}>
+                      <Text type="body" weight="medium" color="primary">
+                        Emails queued
+                      </Text>
+                      <Text
+                        type="body"
+                        weight="semibold"
+                        color="primary"
+                        hasTabularNumbers
+                      >
+                        ~{stats.estimatedEmailRecipients.toLocaleString()}
+                      </Text>
+                    </HStack>
+                  </>
+                ) : null}
+
+                {channels.includes("in_app") || channels.includes("push") ? (
+                  <HStack hAlign="between" vAlign="center" gap={2}>
+                    <Text type="body" weight="medium" color="primary">
+                      In-app / push
+                    </Text>
+                    <Text
+                      type="body"
+                      weight="semibold"
+                      color="primary"
+                      hasTabularNumbers
+                    >
+                      ~{stats.estimatedNotificationRecipients.toLocaleString()}
+                    </Text>
+                  </HStack>
+                ) : null}
+
+                {channels.includes("whatsapp") ? (
+                  <>
+                    <Divider />
+                    <HStack hAlign="between" vAlign="center" gap={2}>
+                      <Text type="body" weight="medium" color="primary">
+                        WhatsApp queued
+                      </Text>
+                      <Text
+                        type="body"
+                        weight="semibold"
+                        hasTabularNumbers
+                        style={{ color: "var(--color-text-success)" }}
+                      >
+                        ~
+                        {(
+                          stats.estimatedWhatsAppRecipients ?? 0
+                        ).toLocaleString()}
+                      </Text>
+                    </HStack>
+                  </>
+                ) : null}
+
+                <Card variant="muted" padding={3}>
+                  <VStack gap={1.5}>
+                    <HStack
+                      gap={1.5}
+                      vAlign="center"
+                      style={{ color: "var(--color-text-success)" }}
+                    >
+                      <Icon icon={CheckCircle2 as IconType} size="sm" />
+                      <Text
+                        type="supporting"
+                        weight="medium"
+                        style={{ color: "var(--color-text-success)" }}
+                      >
+                        Background queue{" "}
+                        {stats.delivery.redisEnabled ? "(Redis)" : "(inline)"}
+                      </Text>
+                    </HStack>
+                    <Text type="supporting" color="secondary">
+                      Emails send ~10 per batch with 1–2s spacing (safe for
+                      Resend limits). 100 emails ≈ few minutes; 10,000+ runs for
+                      hours without blocking admin.
+                    </Text>
+                    <Text type="supporting" color="secondary">
+                      Browser push only reaches users who allowed notifications
+                      on the site.
+                    </Text>
+                  </VStack>
+                </Card>
+              </VStack>
+            ) : (
+              <Text type="body" color="secondary">
+                Select a channel to see reach.
+              </Text>
+            )}
+          </AstryxSection>
+
+          <AstryxSection title="Live preview" icon={Sparkles} index={4}>
+            <Card variant="muted" padding={3}>
+              <Card
+                padding={0}
+                style={{ overflow: "hidden", backgroundColor: "#ffffff" }}
+              >
+                <div
+                  style={{
+                    padding: "12px 16px",
+                    background: "linear-gradient(135deg,#0f172a,#1f2937)",
+                    color: "#ffffff",
+                  }}
+                >
+                  <HStack hAlign="between" vAlign="center" gap={2}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src='/logo.png'
-                      alt='The House of Rani'
-                      className='h-9 w-auto max-w-[140px] object-contain shrink-0'
+                      src="/logo.png"
+                      alt="The House of Rani"
+                      style={{
+                        height: 36,
+                        width: "auto",
+                        maxWidth: 140,
+                        objectFit: "contain",
+                        flexShrink: 0,
+                      }}
                     />
-                    <span className='text-[11px] italic leading-snug text-white/85 font-serif max-w-[200px] text-right'>
+                    <span
+                      style={{
+                        fontSize: 12,
+                        fontStyle: "italic",
+                        lineHeight: 1.35,
+                        color: "rgba(255,255,255,0.85)",
+                        maxWidth: 200,
+                        textAlign: "right",
+                      }}
+                    >
                       {BRAND_TAGLINE}
                     </span>
-                  </div>
+                  </HStack>
                 </div>
-                <div className='px-4 py-4'>
-                  <p className='text-[11px] uppercase tracking-widest text-gray-400'>
-                    The House of Rani
-                  </p>
-                  <p className='text-lg font-bold text-gray-900 leading-snug mt-1'>
-                    {previewSubject}
-                  </p>
-                  <p className='text-sm text-gray-600 mt-3 whitespace-pre-line leading-relaxed'>
-                    {previewBody}
-                  </p>
-                  <button
-                    type='button'
-                    className='mt-4 inline-flex items-center justify-center px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-semibold'
-                  >
-                    {ctaText.trim() || "Shop Now"}
-                  </button>
-                  <p className='text-[11px] text-gray-400 mt-2 break-all'>
-                    {ctaLink.trim() || "/shop"}
-                  </p>
+                <div style={{ padding: 16 }}>
+                  <VStack gap={2}>
+                    <Text type="supporting" color="secondary">
+                      The House of Rani
+                    </Text>
+                    <Text type="large" weight="semibold" color="primary">
+                      {previewSubject}
+                    </Text>
+                    <Text
+                      type="body"
+                      color="secondary"
+                      style={{ whiteSpace: "pre-line", lineHeight: 1.6 }}
+                    >
+                      {previewBody}
+                    </Text>
+                    <div style={{ paddingTop: 8 }}>
+                      <Button
+                        label={ctaText.trim() || "Shop Now"}
+                        variant="primary"
+                        size="sm"
+                      />
+                    </div>
+                    <Text
+                      type="supporting"
+                      color="secondary"
+                      style={{ wordBreak: "break-all" }}
+                    >
+                      {ctaLink.trim() || "/shop"}
+                    </Text>
+                  </VStack>
                 </div>
-              </div>
-            </div>
-          </div>
+              </Card>
+            </Card>
+          </AstryxSection>
 
-          <div className='bg-white rounded-2xl border border-gray-100 p-5'>
-            <div className='flex items-center gap-2 mb-4'>
-              <Sparkles className='h-4 w-4 text-brand-600' />
-              <h3 className='font-semibold text-gray-900'>Quick presets</h3>
-            </div>
-            <div className='space-y-2'>
+          <AstryxSection title="Quick presets" icon={Sparkles} index={5}>
+            <VStack gap={2}>
               {presetMessages.map((p) => (
-                <button
+                <Card
                   key={p.title}
-                  type='button'
+                  variant="muted"
+                  padding={3}
+                  className="astryx-interactive-card"
+                  style={{ cursor: "pointer" }}
                   onClick={() => {
                     setSubject(p.subject);
                     setMessageHtml(p.body);
                   }}
-                  className='w-full text-left rounded-xl border border-gray-200 hover:border-brand-300 hover:bg-brand-50 px-3 py-2 transition-colors'
                 >
-                  <p className='text-sm font-semibold text-gray-900'>
-                    {p.title}
-                  </p>
-                  <p className='text-xs text-gray-500 mt-0.5 line-clamp-2'>
-                    {p.subject}
-                  </p>
-                </button>
+                  <VStack gap={0.5}>
+                    <Text type="body" weight="semibold" color="primary">
+                      {p.title}
+                    </Text>
+                    <Text type="supporting" color="secondary">
+                      {p.subject}
+                    </Text>
+                  </VStack>
+                </Card>
               ))}
-            </div>
-          </div>
-        </div>
+            </VStack>
+          </AstryxSection>
+        </VStack>
       </div>
-    </div>
+
+      <AlertDialog
+        isOpen={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="Confirm large broadcast"
+        description={`You are about to reach ~${totalReach.toLocaleString()} recipient(s). Campaigns are queued in the background (emails are sent slowly to protect deliverability). Continue?`}
+        cancelLabel="Cancel"
+        actionLabel="Send campaign"
+        actionVariant="primary"
+        isActionLoading={isSending}
+        onAction={() => void executeSendCampaign()}
+      />
+    </AstryxPageFrame>
   );
 }

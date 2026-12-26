@@ -401,7 +401,7 @@ function ColorNameCombobox({
                 onCommit(color);
               }}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-medium transition-colors",
+                "inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-xs font-medium transition-colors",
                 selected ?
                   "border-brand-400 bg-brand-50 text-brand-700"
                 : "border-gray-200 bg-white text-gray-700 hover:border-brand-300 hover:bg-brand-50/60",
@@ -418,7 +418,7 @@ function ColorNameCombobox({
           );
         })}
         {filtered.length === 0 ?
-          <p className='text-[10px] text-gray-400'>
+          <p className='text-xs text-gray-400'>
             No match - naya color name save ho jayega
           </p>
         : null}
@@ -498,7 +498,7 @@ export default function ProductColorVariantEditor({
       : null}
       <div className='flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between'>
         <div>
-          <h3 className='text-xs font-bold uppercase tracking-widest text-gray-400'>
+          <h3 className='text-xs font-bold text-gray-400'>
             Colors &amp; Sizes <span className='text-brand-500'>*</span>
           </h3>
           <p className='mt-1 max-w-xl text-xs leading-relaxed text-gray-500'>
@@ -534,7 +534,7 @@ export default function ProductColorVariantEditor({
             className='space-y-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm'
           >
             <div className='flex items-center justify-between gap-2'>
-              <span className='text-[11px] font-bold uppercase tracking-wider text-gray-400'>
+              <span className='text-xs font-bold text-gray-400'>
                 Color {groupIndex + 1}
               </span>
               {groups.length > 1 ?
@@ -553,7 +553,7 @@ export default function ProductColorVariantEditor({
 
             <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
               <div>
-                <label className='mb-1 block text-[10px] font-semibold uppercase tracking-wider text-gray-500'>
+                <label className='mb-1 block text-xs font-semibold text-gray-500'>
                   Color name
                 </label>
                 <ColorNameCombobox
@@ -586,7 +586,7 @@ export default function ProductColorVariantEditor({
                 />
               </div>
               <div>
-                <label className='mb-1 block text-[10px] font-semibold uppercase tracking-wider text-gray-500'>
+                <label className='mb-1 block text-xs font-semibold text-gray-500'>
                   Swatch
                 </label>
                 <div className='flex items-center gap-2'>
@@ -625,7 +625,7 @@ export default function ProductColorVariantEditor({
                   />
                 </div>
                 {isMulti ?
-                  <p className='mt-1 text-[10px] text-gray-400'>
+                  <p className='mt-1 text-xs text-gray-400'>
                     Multicolor / print - storefront pe rainbow swatch dikhega
                   </p>
                 : null}
@@ -633,7 +633,7 @@ export default function ProductColorVariantEditor({
             </div>
 
             <div>
-              <label className='mb-2 block text-[10px] font-semibold uppercase tracking-wider text-gray-500'>
+              <label className='mb-2 block text-xs font-semibold text-gray-500'>
                 Photos for this color
               </label>
               {groups.length > 1 && !group.color.trim() ?
@@ -672,7 +672,7 @@ export default function ProductColorVariantEditor({
                   }
                 />
                 {group.newFiles.length > 0 ?
-                  <p className='mt-1.5 text-[11px] font-medium text-emerald-600'>
+                  <p className='mt-1.5 text-xs font-medium text-emerald-600'>
                     {group.newFiles.length} new photo
                     {group.newFiles.length === 1 ? "" : "s"} ready - save to
                     upload
@@ -684,7 +684,7 @@ export default function ProductColorVariantEditor({
 
             <div className='space-y-2'>
               <div className='flex items-center justify-between'>
-                <label className='text-[10px] font-semibold uppercase tracking-wider text-gray-500'>
+                <label className='text-xs font-semibold text-gray-500'>
                   Sizes, prices &amp; stock
                 </label>
                 <button

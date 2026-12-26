@@ -118,16 +118,7 @@ function StepNode({ step, tone }: { step: Step; tone: Tone }) {
         step.state === "upcoming" && "bg-white text-gray-300 ring-gray-200",
       )}
     >
-      {step.state === "current" ?
-        <span
-          className={cn(
-            "absolute inset-0 rounded-full opacity-30 animate-ping",
-            TONE[tone].ping,
-          )}
-          aria-hidden
-        />
-      : null}
-      <Icon className='relative h-4 w-4' strokeWidth={2.25} />
+      <Icon className='relative h-4 w-4' strokeWidth={1.5} />
     </span>
   );
 }
@@ -155,7 +146,7 @@ function StepMeta({
         {step.label}
       </p>
       {when ?
-        <p className='mt-0.5 text-[11px] leading-tight text-gray-500 tabular-nums'>
+        <p className='mt-0.5 text-xs leading-tight text-gray-500 tabular-nums'>
           <span className='whitespace-nowrap'>{when.date}</span>
           {align === "center" ? <br /> : " · "}
           <span className='whitespace-nowrap'>{when.time}</span>
@@ -172,7 +163,7 @@ function StepMeta({
       : null}
       {step.detail ?
         <p
-          className='mt-1 text-[11px] leading-snug text-gray-500 line-clamp-2 break-words'
+          className='mt-1 text-xs leading-snug text-gray-500 line-clamp-2 break-words'
           title={step.detail}
         >
           {step.detail}
@@ -354,7 +345,7 @@ export default function AdminOrderLifecycleTimeline({ order }: { order: Order })
                 <span className='font-semibold text-gray-800 shrink-0'>
                   Courier scans
                 </span>
-                <span className='rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-gray-600 ring-1 ring-gray-200 shrink-0'>
+                <span className='rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-gray-600 ring-1 ring-gray-200 shrink-0'>
                   {scans.length}
                 </span>
                 {latestScan ?
@@ -385,7 +376,7 @@ export default function AdminOrderLifecycleTimeline({ order }: { order: Order })
                         : null}
                       </div>
                       {when ?
-                        <p className='shrink-0 text-right text-[11px] leading-tight text-gray-500 tabular-nums'>
+                        <p className='shrink-0 text-right text-xs leading-tight text-gray-500 tabular-nums'>
                           {when.date}
                           <br />
                           {when.time}
@@ -413,7 +404,7 @@ export default function AdminOrderLifecycleTimeline({ order }: { order: Order })
               {returnLabel ?
                 <span
                   className={cn(
-                    "rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset",
+                    "rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset",
                     order.returnStatus === "rejected" ?
                       "bg-red-50 text-red-800 ring-red-200"
                     : "bg-white text-amber-900 ring-amber-200",

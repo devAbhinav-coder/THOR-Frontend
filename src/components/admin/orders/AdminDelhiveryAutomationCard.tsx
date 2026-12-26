@@ -75,7 +75,7 @@ function parseDelhiveryKinkoRow(charges: unknown): DelhiveryKinkoRow | null {
 const inputClass =
   "mt-1 w-full h-10 px-3 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-300 focus:border-brand-300";
 const fieldLabel =
-  "text-[10px] font-bold text-gray-400 uppercase tracking-wider";
+  "text-xs font-bold text-gray-400";
 
 export default function AdminDelhiveryAutomationCard({
   order,
@@ -417,15 +417,15 @@ export default function AdminDelhiveryAutomationCard({
 
   const headerChip =
     postShip && isDelhiveryOrder && hasAwb ?
-      <span className='inline-flex items-center gap-1.5 rounded-full bg-indigo-50 text-indigo-800 ring-1 ring-inset ring-indigo-100 px-2.5 py-1 text-[11px] font-semibold'>
+      <span className='inline-flex items-center gap-1.5 rounded-full bg-indigo-50 text-indigo-800 ring-1 ring-inset ring-indigo-100 px-2.5 py-1 text-xs font-semibold'>
         <span className='h-1.5 w-1.5 rounded-full bg-indigo-500' />
         {d?.lastPackageStatus || "In transit"}
       </span>
     : d?.shipmentCreatedAt ?
-      <span className='inline-flex items-center gap-1.5 rounded-full bg-violet-50 text-violet-800 ring-1 ring-inset ring-violet-100 px-2.5 py-1 text-[11px] font-semibold'>
+      <span className='inline-flex items-center gap-1.5 rounded-full bg-violet-50 text-violet-800 ring-1 ring-inset ring-violet-100 px-2.5 py-1 text-xs font-semibold'>
         Manifested
       </span>
-    : <span className='inline-flex items-center rounded-full bg-gray-100 text-gray-700 px-2.5 py-1 text-[11px] font-semibold'>
+    : <span className='inline-flex items-center rounded-full bg-gray-100 text-gray-700 px-2.5 py-1 text-xs font-semibold'>
         Ready
       </span>;
 
@@ -488,7 +488,7 @@ export default function AdminDelhiveryAutomationCard({
                     </p>
                   : null}
                   {d?.lastTrackSyncAt ?
-                    <p className='text-[10px] text-gray-400 mt-1.5'>
+                    <p className='text-xs text-gray-400 mt-1.5'>
                       Last synced {formatDateTime(d.lastTrackSyncAt)}
                     </p>
                   : null}
@@ -540,7 +540,7 @@ export default function AdminDelhiveryAutomationCard({
             <div className='rounded-xl border border-gray-200 p-4 space-y-3'>
               <div>
                 <p className='text-sm font-semibold text-gray-900'>Shipping label</p>
-                <p className='text-[11px] text-gray-500 leading-snug mt-0.5'>
+                <p className='text-xs text-gray-500 leading-snug mt-0.5'>
                   Delhivery’s official packing slip (API PDF). 4×6 thermal by
                   default, or A4.
                 </p>
@@ -581,7 +581,7 @@ export default function AdminDelhiveryAutomationCard({
                 </Button>
               </div>
               <details className='group pt-2 border-t border-dashed border-gray-200'>
-                <summary className='cursor-pointer list-none text-[11px] font-semibold text-gray-600 flex items-center justify-between'>
+                <summary className='cursor-pointer list-none text-xs font-semibold text-gray-600 flex items-center justify-between'>
                   In-house packing slip (4×6 layout)
                   <span className='text-gray-400 group-open:rotate-180 transition-transform'>
                     ▾
@@ -621,7 +621,7 @@ export default function AdminDelhiveryAutomationCard({
                 inputMode='numeric'
                 maxLength={6}
                 placeholder='6-digit PIN'
-                className='h-10 px-3 border border-gray-200 rounded-xl text-sm font-mono w-[7.5rem] tracking-wider focus:outline-none focus:ring-2 focus:ring-brand-300'
+                className='h-10 px-3 border border-gray-200 rounded-xl text-sm font-mono w-[7.5rem] focus:outline-none focus:ring-2 focus:ring-brand-300'
                 value={freeformPin}
                 onChange={(e) =>
                   setFreeformPin(e.target.value.replace(/\D/g, "").slice(0, 6))
@@ -640,7 +640,7 @@ export default function AdminDelhiveryAutomationCard({
               {freePinResult ?
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset",
+                    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset",
                     freePinResult.serviceable ?
                       "bg-emerald-50 text-emerald-800 ring-emerald-100"
                     : "bg-red-50 text-red-800 ring-red-100",
@@ -755,7 +755,7 @@ export default function AdminDelhiveryAutomationCard({
                 emphasis
               />
             </div>
-            <p className='text-[10px] text-gray-500 mt-2 leading-relaxed'>
+            <p className='text-xs text-gray-500 mt-2 leading-relaxed'>
               Chargeable = max(per-box dead, volumetric) · volumetric = L×B×H÷5000
               kg. L+B+H ≥ 15 cm, weight ≥ 50 g.
               {boxCount > 1 ?
@@ -790,7 +790,7 @@ export default function AdminDelhiveryAutomationCard({
                 {estimate?.cgmRequested != null &&
                   kinkoRow?.charged_weight != null &&
                   estimate.cgmRequested !== kinkoRow.charged_weight && (
-                    <p className='text-[10px] text-gray-500 mt-1 max-w-xs'>
+                    <p className='text-xs text-gray-500 mt-1 max-w-xs'>
                       cgm sent {estimate.cgmRequested} g · Delhivery billed on{" "}
                       {kinkoRow.charged_weight} g.
                     </p>
@@ -832,7 +832,7 @@ export default function AdminDelhiveryAutomationCard({
                 {kinkoRow.tax_data &&
                 (typeof kinkoRow.tax_data.SGST === "number" ||
                   typeof kinkoRow.tax_data.CGST === "number") ?
-                  <div className='col-span-2 text-[10px] text-gray-600'>
+                  <div className='col-span-2 text-xs text-gray-600'>
                     Tax: SGST {kinkoRow.tax_data.SGST ?? 0} + CGST{" "}
                     {kinkoRow.tax_data.CGST ?? 0}
                     {typeof kinkoRow.tax_data.IGST === "number" &&
@@ -844,7 +844,7 @@ export default function AdminDelhiveryAutomationCard({
               </dl>
             : null}
 
-            <div className='mt-3 rounded-xl bg-sky-50 border border-sky-100 px-3 py-2 flex gap-2 text-[11px] text-sky-900'>
+            <div className='mt-3 rounded-xl bg-sky-50 border border-sky-100 px-3 py-2 flex gap-2 text-xs text-sky-900'>
               <Info className='h-3.5 w-3.5 shrink-0 mt-0.5' />
               Estimated cost may differ from final billing after physical
               measurement at pickup.
@@ -881,11 +881,11 @@ export default function AdminDelhiveryAutomationCard({
             : null}
 
             {estimate?.charges != null ?
-              <details className='mt-3 text-[11px]'>
+              <details className='mt-3 text-xs'>
                 <summary className='cursor-pointer font-semibold text-gray-500'>
                   Raw API response
                 </summary>
-                <pre className='mt-2 p-3 bg-gray-50 rounded-xl overflow-x-auto text-[10px] border border-gray-100 text-gray-600'>
+                <pre className='mt-2 p-3 bg-gray-50 rounded-xl overflow-x-auto text-xs border border-gray-100 text-gray-600'>
                   {JSON.stringify(estimate.charges, null, 2)}
                 </pre>
               </details>
@@ -920,7 +920,7 @@ function Tile({
         : "border-gray-100 bg-gray-50/80",
       )}
     >
-      <p className='text-[10px] font-bold uppercase tracking-wider text-gray-400'>
+      <p className='text-xs font-bold text-gray-400'>
         {label}
       </p>
       <p
@@ -932,7 +932,7 @@ function Tile({
         {value}
       </p>
       {sub ?
-        <p className='text-[10px] text-gray-500'>{sub}</p>
+        <p className='text-xs text-gray-500'>{sub}</p>
       : null}
     </div>
   );
@@ -963,7 +963,7 @@ function Step({
   return (
     <div className='rounded-xl border border-gray-200 p-4'>
       <div className='flex items-center gap-2 mb-3'>
-        <span className='h-6 w-6 rounded-full bg-navy-900 text-white text-[11px] font-bold flex items-center justify-center shrink-0'>
+        <span className='h-6 w-6 rounded-full bg-navy-900 text-white text-xs font-bold flex items-center justify-center shrink-0'>
           {n}
         </span>
         <Icon className='h-4 w-4 text-gray-500' aria-hidden />

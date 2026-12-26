@@ -19,10 +19,25 @@ import {
   AlertCircle,
   PieChart,
 } from "lucide-react";
+import { Card } from "@astryxdesign/core/Card";
+import { HStack, VStack, Stack } from "@astryxdesign/core/Layout";
+import { Text } from "@astryxdesign/core/Text";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { Banner } from "@astryxdesign/core/Banner";
+import { TabList, Tab } from "@astryxdesign/core/TabList";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { Center } from "@astryxdesign/core/Center";
 
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AdminErrorState from "@/components/admin/AdminErrorState";
-import { Button } from "@/components/ui/button";
+import {
+  AstryxPageFrame,
+  AstryxSection,
+  AstryxLoadingPage,
+  AstryxAnimatedItem,
+} from "@/components/admin/astryx";
 import RevenueCompositionDonut from "@/components/admin/RevenueCompositionDonut";
 import { RevenueTrendAreaChart } from "@/components/admin/charts/RevenueTrendAreaChart";
 import {
@@ -51,7 +66,7 @@ import ChannelSplitBar from "@/components/admin/analytics/ChannelSplitBar";
 import { MiniStat } from "@/components/admin/revenue/MiniStat";
 import { LeakCard } from "@/components/admin/revenue/LeakCard";
 
-type Tab = "overview" | "profitability" | "leakage";
+type TabId = "overview" | "profitability" | "leakage";
 
 export default function AdminRevenuePage() {
   const { analytics, isLoading, loadError, isRefreshing, load, refresh } =
@@ -67,13 +82,13 @@ export default function AdminRevenuePage() {
   const [invValuation, setInvValuation] =
     useState<InventoryValuationOverall | null>(null);
   const [yearOpex, setYearOpex] = useState(0);
-  const [activeTab, setActiveTab] = useState<Tab>("overview");
+  const [activeTab, setActiveTab] = useState<TabId>("overview");
 
   const years = useMemo(
     () =>
-      analytics ?
-        availableYearsFromAnalytics(analytics)
-      : [new Date().getFullYear()],
+      analytics
+        ? availableYearsFromAnalytics(analytics)
+        : [new Date().getFullYear()],
     [analytics],
   );
 
@@ -121,30 +136,22 @@ export default function AdminRevenuePage() {
   };
 
   if (isLoading && !analytics) {
-    return (
-      <div className='p-4 sm:p-6 xl:p-8 space-y-6 animate-pulse max-w-[1600px] mx-auto min-h-[calc(100dvh-4rem)] bg-[#FAF9F6]'>
-        <div className='h-8 w-64 bg-gray-200 rounded-lg' />
-        <div className='grid grid-cols-2 lg:grid-cols-4 gap-3'>
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className='h-28 bg-gray-200 rounded-2xl' />
-          ))}
-        </div>
-        <div className='h-96 bg-gray-100 rounded-2xl' />
-      </div>
-    );
+    return <AstryxLoadingPage statCards={4} rows={5} showTabs />;
   }
 
   if (!isLoading && loadError && !analytics) {
     return (
-      <div className='p-6 xl:p-8 max-w-3xl mx-auto min-h-[calc(100dvh-4rem)] bg-[#FAF9F6]'>
-        <AdminPageHeader
-          title='Revenue'
-          description='Financial and profit intelligence.'
-        />
-        <div className='mt-8'>
-          <AdminErrorState onRetry={() => load(false)} />
+      <AstryxPageFrame>
+        <div style={{ maxWidth: 720, marginInline: "auto", width: "100%" }}>
+          <VStack gap={5}>
+            <AdminPageHeader
+              title="Revenue"
+              description="Financial and profit intelligence."
+            />
+            <AdminErrorState onRetry={() => load(false)} />
+          </VStack>
         </div>
-      </div>
+      </AstryxPageFrame>
     );
   }
 
@@ -160,9 +167,8 @@ export default function AdminRevenuePage() {
   const gross = periodOverview?.grossRevenue ?? overview.totalRevenue;
   const refunded = periodOverview?.refunds ?? overview.refundedAmount ?? 0;
   const netLike = periodOverview?.netRevenue ?? Math.max(0, gross - refunded);
-  const finInput =
-    periodOverview ?
-      {
+  const finInput = periodOverview
+    ? {
         ...periodOverview,
         grossMarginPercent: periodOverview.grossMarginPercent,
         couponOrdersTotal: periodOverview.couponOrdersCount,
@@ -173,9 +179,7 @@ export default function AdminRevenuePage() {
     finInput,
     refunded,
     feesRetained,
-    period === "year" ? yearOpex
-    : period === "lifetime" ? yearOpex
-    : 0,
+    period === "year" ? yearOpex : period === "lifetime" ? yearOpex : 0,
     { usePeriodFields: !!periodOverview },
   );
 
@@ -205,64 +209,75 @@ export default function AdminRevenuePage() {
     periodData?.categoryProfit ?? analytics.categoryProfit ?? [];
 
   const chartSubtitle =
-    period === "month" ?
-      "Last 12 months · hover for gross, net, product revenue & profit"
-    : period === "year" ? `${year} monthly · gross vs net vs product revenue`
-    : "Lifetime trend (recent months) · gross vs net vs profit";
+    period === "month"
+      ? "Last 12 months · hover for gross, net, product revenue & profit"
+      : period === "year"
+        ? `${year} monthly · gross vs net vs product revenue`
+        : "Lifetime trend (recent months) · gross vs net vs profit";
 
   const refundRatePct =
-    (periodOverview?.orders ?? overview.totalOrders) > 0 ?
-      ((periodOverview?.refundedOrdersCount ??
-        overview.refundedOrdersCount ??
-        0) /
-        (periodOverview?.orders ?? overview.totalOrders)) *
-      100
-    : 0;
+    (periodOverview?.orders ?? overview.totalOrders) > 0
+      ? ((periodOverview?.refundedOrdersCount ??
+          overview.refundedOrdersCount ??
+          0) /
+          (periodOverview?.orders ?? overview.totalOrders)) *
+        100
+      : 0;
   const retainRatePct = gross > 0 ? (netLike / gross) * 100 : 0;
   const opexForPeriod =
     period === "year" && year === new Date().getFullYear() ? yearOpex : 0;
 
-  const tabs: { id: Tab; label: string; icon: any }[] = [
+  const tabs: { id: TabId; label: string; icon: typeof LineChart }[] = [
     { id: "overview", label: "Financial Overview", icon: LineChart },
     { id: "profitability", label: "Profitability", icon: Box },
     { id: "leakage", label: "Leakage & Stock", icon: AlertCircle },
   ];
 
   return (
-    <div className='min-h-[calc(100dvh-4rem)] bg-[#FAF9F6]'>
-      <div className='p-4 sm:p-6 xl:p-8 space-y-6 sm:space-y-8 max-w-[1600px] mx-auto pb-12'>
-        <AdminPageHeader
-          title='Revenue & profit'
-          badge='Finance'
-          description='Gross cash flow, net revenue after refunds, product profit. Live order data.'
-          actions={
-            <>
-              <Button
-                type='button'
-                variant='outline'
-                size='sm'
-                className='rounded-xl border-gray-200 bg-white shadow-sm hover:bg-gray-50 transition-colors'
-                onClick={handleRefresh}
-                disabled={isRefreshing || periodLoading}
-              >
+    <AstryxPageFrame gap={5}>
+      <AdminPageHeader
+        title="Revenue & profit"
+        badge="Finance"
+        description="Gross cash flow, net revenue after refunds, product profit. Live order data."
+        actions={
+          <>
+            <Button
+              label="Refresh"
+              variant="secondary"
+              size="sm"
+              icon={
                 <RefreshCw
-                  className={`h-4 w-4 mr-2 ${isRefreshing || periodLoading ? "animate-spin" : ""}`}
+                  size={14}
+                  strokeWidth={1.75}
+                  className={cn(
+                    (isRefreshing || periodLoading) && "animate-spin",
+                  )}
                 />
-                Refresh
-              </Button>
-              <Link
-                href='/admin/expenses'
-                className='inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-800 hover:border-brand-300 shadow-sm transition-all hover:scale-105'
-              >
-                Operating costs{" "}
-                <ArrowUpRight className='h-4 w-4 text-brand-600' />
-              </Link>
-            </>
-          }
-        />
+              }
+              onClick={handleRefresh}
+              isDisabled={isRefreshing || periodLoading}
+            />
+            <Button
+              label="Operating costs"
+              variant="secondary"
+              size="sm"
+              href="/admin/expenses"
+              as={Link}
+              endContent={<ArrowUpRight size={14} strokeWidth={1.75} />}
+            />
+          </>
+        }
+      />
 
-        <div className='flex flex-col gap-4'>
-          <div className='flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between'>
+      <AstryxAnimatedItem index={1}>
+        <VStack gap={3}>
+          <Stack
+            direction="horizontal"
+            gap={3}
+            vAlign="stretch"
+            hAlign="between"
+            wrap="wrap"
+          >
             <RevenuePeriodToolbar
               period={period}
               year={year}
@@ -271,337 +286,379 @@ export default function AdminRevenuePage() {
               onYearChange={setYear}
               periodLabel={periodData?.label}
             />
-            <div className='rounded-xl border border-gray-200/80 bg-white/80 px-4 py-2.5 shadow-sm flex items-center gap-2 text-sm text-gray-600 backdrop-blur-sm shrink-0'>
-              <CalendarRange className='h-4 w-4 text-brand-600 shrink-0' />
-              <span>
-                As of{" "}
-                <time dateTime={new Date().toISOString()}>{asOfLabel}</time>
-              </span>
-            </div>
-          </div>
+            <Card padding={3} className="astryx-section-card">
+              <HStack gap={2} vAlign="center" style={{ height: "100%" }}>
+                <span
+                  style={{
+                    color: "var(--color-text-secondary)",
+                    display: "inline-flex",
+                    flexShrink: 0,
+                  }}
+                >
+                  <Icon icon={CalendarRange as IconType} size="sm" />
+                </span>
+                <Text type="supporting" color="secondary">
+                  As of{" "}
+                  <time dateTime={new Date().toISOString()}>{asOfLabel}</time>
+                </Text>
+              </HStack>
+            </Card>
+          </Stack>
+
           <RevenueChannelFilter
             channel={channel}
             onChange={setChannel}
             disabled={periodLoading}
           />
-        </div>
+        </VStack>
+      </AstryxAnimatedItem>
 
-        {opexForPeriod > 0 && (
-          <div className='rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm animate-in slide-in-from-top-2'>
-            <p className='text-amber-900'>
-              <strong>{formatPrice(opexForPeriod)}</strong> operating costs
-              logged for {year} are deducted in the profit flow when viewing
-              this year.
-            </p>
-            <Link
-              href='/admin/expenses'
-              className='inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline shrink-0'
-            >
-              Manage costs <ArrowUpRight className='h-4 w-4' />
-            </Link>
-          </div>
-        )}
-
-        {/* Tab Navigation */}
-        <div className='sticky -top-2 sm:-top-2 z-40 bg-[#FAF9F6]/95 backdrop-blur-xl pt-2 pb-0 -mt-2 border-b border-gray-200/60 transition-all duration-300'>
-          <div className='flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-px'>
-            {tabs.map((tab) => {
-              const isActive = activeTab === tab.id;
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={cn(
-                    "flex items-center gap-2 px-5 py-3 rounded-t-2xl text-sm font-bold transition-all duration-300 border-b-2",
-                    isActive ?
-                      "bg-white text-navy-900 border-brand-600 shadow-[0_-4px_12px_-4px_rgba(0,0,0,0.05)]"
-                    : "text-gray-500 border-transparent hover:text-navy-700 hover:bg-white/60",
-                  )}
-                >
-                  <Icon
-                    className={cn(
-                      "h-4 w-4",
-                      isActive ? "text-brand-600" : "text-gray-400",
-                    )}
-                    strokeWidth={isActive ? 2.5 : 2}
-                  />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Tab Contents */}
-        <div className='animate-in fade-in slide-in-from-bottom-2 duration-500'>
-          {/* ===================== OVERVIEW TAB ===================== */}
-          {activeTab === "overview" && (
-            <div className='space-y-6 sm:space-y-8'>
-              {periodLoading && !periodData ?
-                <div className='h-48 rounded-[1.5rem] bg-gray-100 animate-pulse' />
-              : <FinancialOverviewPanel fin={fin} />}
-
-              <OfferImpactSummary
-                fin={fin}
-                popup={periodData?.offerAttribution?.popup}
-                periodLabel={periodData?.label}
+      {opexForPeriod > 0 && (
+        <AstryxAnimatedItem index={2}>
+          <Banner
+            status="warning"
+            container="card"
+            collapsible={false}
+            title={
+              <span>
+                <strong>{formatPrice(opexForPeriod)}</strong> operating costs logged for {year} are deducted in the profit flow when viewing this year.
+              </span>
+            }
+            endContent={
+              <Button
+                label="Manage costs"
+                variant="secondary"
+                size="sm"
+                href="/admin/expenses"
+                as={Link}
+                endContent={<ArrowUpRight size={13} strokeWidth={1.75} />}
               />
+            }
+          />
+        </AstryxAnimatedItem>
+      )}
 
-              <OfferAttributionPanel
-                attribution={periodData?.offerAttribution}
-                overview={periodOverview ?? undefined}
-                periodLabel={periodData?.label}
+      {/* Tab Navigation */}
+      <div
+        className="astryx-sticky-surface"
+        style={{
+          position: "sticky",
+          top: 0,
+          zIndex: 30,
+          backgroundColor: "var(--color-background-wash)",
+          paddingTop: "var(--spacing-1, 4px)",
+        }}
+      >
+        <TabList
+          value={activeTab}
+          onChange={(val) => setActiveTab(val as TabId)}
+          role="tablist"
+          hasDivider
+        >
+          {tabs.map((tab) => {
+            const IconComp = tab.icon;
+            return (
+              <Tab
+                key={tab.id}
+                value={tab.id}
+                label={tab.label}
+                panelId={`revenue-panel-${tab.id}`}
+                icon={<IconComp size={15} strokeWidth={1.75} />}
               />
+            );
+          })}
+        </TabList>
+      </div>
 
-              {periodData?.channelMix && channel === "all" && (
-                <div className='rounded-[1.5rem] border border-gray-200/80 bg-white p-5 sm:p-6 shadow-sm'>
-                  <h3 className='text-sm font-bold text-gray-900 mb-1'>
-                    Sales by channel
-                  </h3>
-                  <p className='text-xs text-gray-500 mb-4'>
-                    Website · stall/offline POS · B2B wholesale ·{" "}
-                    {periodData.label}
-                  </p>
-                  <ChannelSplitBar
-                    onlineRevenue={periodData.channelMix.onlineRevenue}
-                    offlineRevenue={periodData.channelMix.offlineRevenue}
-                    b2bRevenue={periodData.channelMix.b2bRevenue ?? 0}
-                    onlineCount={periodData.channelMix.onlineCount}
-                    offlineCount={periodData.channelMix.offlineCount}
-                    b2bCount={periodData.channelMix.b2bCount ?? 0}
-                  />
-                </div>
-              )}
+      {/* Tab Contents */}
+      {activeTab === "overview" && (
+        <div
+          id="revenue-panel-overview"
+          role="tabpanel"
+          className="astryx-panel-switch"
+        >
+          <VStack gap={5}>
+            {periodLoading && !periodData ? (
+              <Skeleton width="100%" height={192} radius={2} />
+            ) : (
+              <FinancialOverviewPanel fin={fin} />
+            )}
 
-              {channel !== "all" && periodData && (
-                <div className='rounded-xl border border-brand-200 bg-brand-50/70 px-4 py-3 text-sm text-brand-900'>
-                  Showing <strong>{periodData.label}</strong> only. Switch to{" "}
-                  <strong>All channels</strong> to compare online, offline, and
-                  B2B together.
-                </div>
-              )}
+            <OfferImpactSummary
+              fin={fin}
+              popup={periodData?.offerAttribution?.popup}
+              periodLabel={periodData?.label}
+            />
 
-              <RevenueInsightsPanel
-                fin={fin}
-                period={periodData}
-                analytics={analytics}
-              />
+            <OfferAttributionPanel
+              attribution={periodData?.offerAttribution}
+              overview={periodOverview ?? undefined}
+              periodLabel={periodData?.label}
+            />
 
-              <div className='grid grid-cols-1 xl:grid-cols-2 gap-6'>
-                <div className='rounded-[1.5rem] border border-gray-200/80 bg-white p-5 sm:p-6 shadow-sm hover:shadow-md transition-shadow duration-300'>
-                  <h3 className='font-serif font-bold text-gray-900 flex items-center gap-2 mb-1'>
-                    <LineChart className='w-5 h-5 text-brand-600' />
-                    Revenue vs profit
-                  </h3>
-                  <p className='text-xs text-gray-500 mb-4'>{chartSubtitle}</p>
-                  {periodLoading ?
-                    <div className='h-[300px] rounded-2xl bg-gray-100 animate-pulse' />
-                  : <RevenueVsProfitChart
-                      revenueByMonth={revenueByMonth}
-                      profitByMonth={profitByMonth}
-                      refundsByMonth={refundsByMonth}
-                      height={300}
-                    />
-                  }
-                </div>
-                <div className='rounded-[1.5rem] border border-gray-100 bg-white p-5 sm:p-6 shadow-sm hover:shadow-md transition-shadow duration-300'>
-                  <h3 className='font-serif font-bold text-gray-900 flex items-center gap-2 mb-1'>
-                    <PieChart className='w-5 h-5 text-brand-600' />
-                    Cash retained
-                  </h3>
-                  <p className='text-xs text-gray-500 mb-4'>
-                    {periodData?.label ?? "Selected period"} - gross minus
-                    refunds
-                  </p>
-                  <RevenueCompositionDonut
-                    gross={gross}
-                    refunded={refunded}
-                    netLike={netLike}
-                    size='lg'
-                  />
-                </div>
-              </div>
-
-              <div className='rounded-[1.5rem] border border-gray-200/80 bg-white p-5 sm:p-6 shadow-sm hover:shadow-md transition-shadow duration-300'>
-                <RevenueTrendAreaChart
-                  data={revenueByMonth}
-                  title='Gross revenue trend'
-                  subtitle={`${periodData?.label ?? "Period"} - monthly checkout totals`}
-                  height={300}
-                  smooth
+            {periodData?.channelMix && channel === "all" && (
+              <AstryxSection
+                title="Sales by channel"
+                subtitle={`Website · stall/offline POS · B2B wholesale · ${periodData.label}`}
+                index={3}
+              >
+                <ChannelSplitBar
+                  onlineRevenue={periodData.channelMix.onlineRevenue}
+                  offlineRevenue={periodData.channelMix.offlineRevenue}
+                  b2bRevenue={periodData.channelMix.b2bRevenue ?? 0}
+                  onlineCount={periodData.channelMix.onlineCount}
+                  offlineCount={periodData.channelMix.offlineCount}
+                  b2bCount={periodData.channelMix.b2bCount ?? 0}
                 />
-              </div>
+              </AstryxSection>
+            )}
+
+            {channel !== "all" && periodData && (
+              <Banner
+                status="info"
+                container="card"
+                collapsible={false}
+                title={
+                  <span>
+                    Showing <strong>{periodData.label}</strong> only. Switch to{" "}
+                    <strong>All channels</strong> to compare online, offline, and B2B together.
+                  </span>
+                }
+              />
+            )}
+
+            <RevenueInsightsPanel
+              fin={fin}
+              period={periodData}
+              analytics={analytics}
+            />
+
+            <div className="astryx-grid-2">
+              <AstryxSection
+                title="Revenue vs profit"
+                subtitle={chartSubtitle}
+                icon={LineChart as IconType}
+                index={4}
+              >
+                {periodLoading ? (
+                  <Skeleton width="100%" height={300} radius={2} />
+                ) : (
+                  <RevenueVsProfitChart
+                    revenueByMonth={revenueByMonth}
+                    profitByMonth={profitByMonth}
+                    refundsByMonth={refundsByMonth}
+                    height={300}
+                  />
+                )}
+              </AstryxSection>
+
+              <AstryxSection
+                title="Cash retained"
+                subtitle={`${periodData?.label ?? "Selected period"} - gross minus refunds`}
+                icon={PieChart as IconType}
+                index={5}
+              >
+                <RevenueCompositionDonut
+                  gross={gross}
+                  refunded={refunded}
+                  netLike={netLike}
+                  size="lg"
+                />
+              </AstryxSection>
             </div>
-          )}
 
-          {/* ===================== PROFITABILITY TAB ===================== */}
-          {activeTab === "profitability" && (
-            <div className='space-y-6 sm:space-y-8'>
-              <section className='rounded-[1.5rem] border border-gray-200/90 bg-white shadow-sm hover:shadow-md transition-shadow duration-300 overflow-hidden'>
-                <div className='px-5 sm:px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-white via-brand-50/30 to-white'>
-                  <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2'>
-                    <div>
-                      <h2 className='font-serif text-lg sm:text-xl font-bold text-gray-900 tracking-tight flex items-center gap-2'>
-                        <Box className='w-5 h-5 text-brand-600' />
-                        Product profit ledger
-                      </h2>
-                      <p className='text-xs text-gray-500 mt-1'>
-                        {periodData?.label ?? "Period"} - tap a row for SKU
-                        breakdown
-                      </p>
-                    </div>
-                    <span className='inline-flex items-center rounded-full bg-brand-100 text-brand-900 text-[11px] font-bold px-3 py-1'>
-                      {productsByProfit.length} SKUs ranked
-                    </span>
-                  </div>
-                </div>
-                <div className='p-4 sm:p-6'>
-                  {periodLoading ?
-                    <div className='h-40 bg-gray-100 rounded-xl animate-pulse' />
-                  : <ProductProfitTable products={productsByProfit} />}
-                </div>
-              </section>
+            <AstryxSection index={6}>
+              <RevenueTrendAreaChart
+                data={revenueByMonth}
+                title="Gross revenue trend"
+                subtitle={`${periodData?.label ?? "Period"} - monthly checkout totals`}
+                height={300}
+                smooth
+              />
+            </AstryxSection>
+          </VStack>
+        </div>
+      )}
 
-              <div className='grid grid-cols-1 xl:grid-cols-12 gap-6 xl:gap-8'>
-                <section className='xl:col-span-5 space-y-4'>
-                  <p className='text-xs font-semibold uppercase tracking-wider text-gray-400'>
+      {activeTab === "profitability" && (
+        <div
+          id="revenue-panel-profitability"
+          role="tabpanel"
+          className="astryx-panel-switch"
+        >
+          <VStack gap={5}>
+            <AstryxSection
+              title="Product profit ledger"
+              subtitle={`${periodData?.label ?? "Period"} - tap a row for SKU breakdown`}
+              icon={Box as IconType}
+              badge={
+                <Badge
+                  variant="neutral"
+                  label={`${productsByProfit.length} SKUs ranked`}
+                />
+              }
+              index={0}
+            >
+              {periodLoading ? (
+                <Skeleton width="100%" height={180} radius={2} />
+              ) : (
+                <ProductProfitTable products={productsByProfit} />
+              )}
+            </AstryxSection>
+
+            <div className="astryx-grid-asymmetric-1-2">
+              <AstryxAnimatedItem index={1}>
+                <VStack gap={3}>
+                  <Text type="supporting" color="secondary" weight="semibold">
                     {periodData?.label ?? "Period"} snapshot
-                  </p>
-                  <div className='grid grid-cols-2 gap-3'>
+                  </Text>
+                  <div className="astryx-grid-2" style={{ gap: "var(--spacing-3, 12px)" }}>
                     <MiniStat
-                      label='Gross revenue'
+                      label="Gross revenue"
                       value={formatPrice(fin.grossRevenue)}
-                      sub='Checkout totals'
+                      sub="Checkout totals"
                     />
                     <MiniStat
-                      label='Net revenue'
+                      label="Net revenue"
                       value={formatPrice(fin.netRevenue)}
-                      accent='navy'
-                      sub='After refunds'
+                      accent="navy"
+                      sub="After refunds"
                     />
                     <MiniStat
-                      label='Product revenue'
+                      label="Product revenue"
                       value={formatPrice(fin.productRevenue)}
-                      sub='Paid line items'
+                      sub="Paid line items"
                     />
                     <MiniStat
-                      label='Gross profit'
+                      label="Gross profit"
                       value={formatPrice(fin.grossProfit)}
-                      accent='emerald'
-                      sub='− COGS'
+                      accent="emerald"
+                      sub="− COGS"
                     />
                     <MiniStat
-                      label='Refunds'
+                      label="Refunds"
                       value={formatPrice(refunded)}
-                      accent='amber'
+                      accent="amber"
                     />
                     <MiniStat
-                      label='Margin'
+                      label="Margin"
                       value={`${fin.grossMarginPct.toFixed(1)}%`}
-                      sub='Gross profit ÷ product revenue'
+                      sub="Gross profit ÷ product revenue"
                     />
                   </div>
-                </section>
+                </VStack>
+              </AstryxAnimatedItem>
 
-                <section className='xl:col-span-7 space-y-4'>
-                  <p className='text-xs font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-1.5'>
-                    <Layers className='h-3.5 w-3.5' />
-                    Profit by category · {periodData?.label ?? "period"}
-                  </p>
-                  <p className='text-[11px] text-gray-500 -mt-2'>
-                    Catalog products only · grouped by category / subcategory
-                    (Premium prefixed) · offline manual lines excluded
-                  </p>
-                  <div className='rounded-[1.5rem] border border-gray-100 bg-white p-5 sm:p-6 shadow-sm hover:shadow-md transition-shadow duration-300 min-h-[200px]'>
-                    {categoryProfit.length === 0 ?
-                      <p className='text-sm text-gray-500 py-8 text-center'>
+              <VStack gap={4}>
+                <AstryxSection
+                  title={`Profit by category · ${periodData?.label ?? "period"}`}
+                  subtitle="Catalog products only · grouped by category / subcategory (Premium prefixed) · offline manual lines excluded"
+                  icon={Layers as IconType}
+                  index={2}
+                >
+                  {categoryProfit.length === 0 ? (
+                    <Center style={{ paddingBlock: "var(--spacing-8, 32px)" }}>
+                      <Text type="body" color="secondary">
                         No category profit data for this period.
-                      </p>
-                    : <CategoryProfitPanel rows={categoryProfit} />}
-                  </div>
+                      </Text>
+                    </Center>
+                  ) : (
+                    <CategoryProfitPanel rows={categoryProfit} />
+                  )}
+                </AstryxSection>
 
-                  <div className='grid grid-cols-2 sm:grid-cols-4 gap-3'>
+                <AstryxAnimatedItem index={3}>
+                  <div className="astryx-grid-4" style={{ gap: "var(--spacing-3, 12px)" }}>
                     <MiniStat
-                      label='Orders'
+                      label="Orders"
                       value={
                         (
                           periodOverview?.orders ?? overview.totalOrders
                         )?.toLocaleString() ?? "-"
                       }
-                      sub='In selected period'
+                      sub="In selected period"
                     />
                     <MiniStat
-                      label='AOV'
+                      label="AOV"
                       value={formatPrice(
-                        (periodOverview?.orders ?? 0) > 0 ?
-                          gross / (periodOverview?.orders ?? 1)
-                        : (overview.avgOrderValue ?? 0),
+                        (periodOverview?.orders ?? 0) > 0
+                          ? gross / (periodOverview?.orders ?? 1)
+                          : (overview.avgOrderValue ?? 0),
                       )}
                     />
                     <MiniStat
-                      label='Refund rate'
+                      label="Refund rate"
                       value={`${refundRatePct.toFixed(1)}%`}
-                      accent='amber'
+                      accent="amber"
                     />
                     <MiniStat
-                      label='Cash retention'
+                      label="Cash retention"
                       value={`${retainRatePct.toFixed(1)}%`}
-                      accent='emerald'
+                      accent="emerald"
                     />
                   </div>
-                </section>
-              </div>
+                </AstryxAnimatedItem>
+              </VStack>
             </div>
-          )}
+          </VStack>
+        </div>
+      )}
 
-          {/* ===================== LEAKAGE & STOCK TAB ===================== */}
-          {activeTab === "leakage" && (
-            <div className='grid grid-cols-1 lg:grid-cols-2 gap-6'>
-              <section className='rounded-[1.5rem] border border-gray-100 bg-white p-5 sm:p-6 shadow-sm hover:shadow-md transition-shadow duration-300 space-y-5'>
-                <h3 className='text-xs font-bold uppercase tracking-wider text-gray-400'>
-                  Revenue leakage & fees · {periodData?.label ?? "period"}
-                </h3>
-                <div className='grid grid-cols-2 gap-3'>
+      {activeTab === "leakage" && (
+        <div
+          id="revenue-panel-leakage"
+          role="tabpanel"
+          className="astryx-panel-switch"
+        >
+          <div className="astryx-grid-2">
+            <AstryxSection
+              title={`Revenue leakage & fees · ${periodData?.label ?? "period"}`}
+              icon={AlertCircle as IconType}
+              index={0}
+            >
+              <VStack gap={5}>
+                <div className="astryx-grid-2" style={{ gap: "var(--spacing-3, 12px)" }}>
                   <LeakCard
-                    label='Sale savings'
+                    label="Sale savings"
                     value={formatPrice(saleTotal)}
                     sub={`${saleOrders} orders · catalog price cut`}
-                    tone='amber'
+                    tone="amber"
                   />
                   <LeakCard
-                    label='Auto offers'
+                    label="Auto offers"
                     value={formatPrice(promoTotal)}
                     sub={`${promoOrders} orders`}
-                    tone='red'
+                    tone="red"
                   />
                   <LeakCard
-                    label='Coupon discounts'
+                    label="Coupon discounts"
                     value={formatPrice(couponTotal)}
                     sub={`${couponOrders} orders with codes`}
-                    tone='red'
+                    tone="red"
                   />
                   <LeakCard
-                    label='Shipping collected'
+                    label="Shipping collected"
                     value={formatPrice(shippingTotal)}
                   />
-                  <LeakCard label='COD fees' value={formatPrice(codTotal)} />
+                  <LeakCard label="COD fees" value={formatPrice(codTotal)} />
                   <LeakCard
-                    label='GST collected'
+                    label="GST collected"
                     value={formatPrice(taxTotal)}
-                    tone='emerald'
+                    tone="emerald"
                   />
-                  <LeakCard
-                    label='Fees kept on refunds'
-                    value={formatPrice(feesKept)}
-                    tone='emerald'
-                    className='col-span-2'
-                  />
+                  <div style={{ gridColumn: "1 / -1" }}>
+                    <LeakCard
+                      label="Fees kept on refunds"
+                      value={formatPrice(feesKept)}
+                      tone="emerald"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <p className='text-xs font-bold text-gray-700 mb-3'>
+
+                <VStack gap={3}>
+                  <Text type="supporting" weight="semibold" color="primary">
                     Payment mix · {periodData?.label ?? "period"}
-                  </p>
+                  </Text>
                   <PaymentMethodMixPanel
                     rows={
                       periodData?.paymentMethodMix ??
@@ -610,28 +667,38 @@ export default function AdminRevenuePage() {
                     }
                     grossTotal={gross}
                   />
-                </div>
-              </section>
+                </VStack>
+              </VStack>
+            </AstryxSection>
 
-              <section className='space-y-4'>
-                <h3 className='text-xs font-bold uppercase tracking-wider text-gray-400 px-1'>
+            <AstryxAnimatedItem index={1}>
+              <VStack gap={4}>
+                <Text type="supporting" color="secondary" weight="semibold">
                   Stock vs realized profit
-                </h3>
+                </Text>
                 <InventorySnapshotPanel
                   valuation={invValuation}
                   stockHealth={analytics.stockHealth}
                   compact
                 />
-                <p className='text-[11px] text-gray-500 leading-relaxed px-1 bg-white/50 backdrop-blur-sm p-3 rounded-xl border border-gray-200/50'>
-                  Inventory panel shows <strong>potential</strong> margin on
-                  unsold stock. Product ledger shows <strong>realized</strong>{" "}
-                  margin for the selected period.
-                </p>
-              </section>
-            </div>
-          )}
+                <Card variant="muted" padding={4}>
+                  <Text type="supporting" color="secondary" style={{ lineHeight: 1.5 }}>
+                    Inventory panel shows{" "}
+                    <strong style={{ color: "var(--color-text-primary)" }}>
+                      potential
+                    </strong>{" "}
+                    margin on unsold stock. Product ledger shows{" "}
+                    <strong style={{ color: "var(--color-text-primary)" }}>
+                      realized
+                    </strong>{" "}
+                    margin for the selected period.
+                  </Text>
+                </Card>
+              </VStack>
+            </AstryxAnimatedItem>
+          </div>
         </div>
-      </div>
-    </div>
+      )}
+    </AstryxPageFrame>
   );
 }

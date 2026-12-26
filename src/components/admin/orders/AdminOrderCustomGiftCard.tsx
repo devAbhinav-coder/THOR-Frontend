@@ -26,7 +26,7 @@ export default function AdminOrderCustomGiftCard({ order }: { order: Order }) {
       className='border-brand-200/80 bg-gradient-to-b from-brand-50/40 to-white'
       action={
         order.customRequestId ?
-          <span className='inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-white px-2 py-1 text-[11px] font-mono text-gray-800'>
+          <span className='inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-white px-2 py-1 text-xs font-mono text-gray-800'>
             {order.customRequestId}
             <AdminCopyButton value={order.customRequestId} label='Copy request ID' iconOnly />
           </span>
@@ -70,7 +70,7 @@ export default function AdminOrderCustomGiftCard({ order }: { order: Order }) {
                               className='object-cover'
                             />
                           </span>
-                          <span className='text-[11px] font-semibold text-brand-700 group-hover:underline inline-flex items-center gap-1'>
+                          <span className='text-xs font-semibold text-brand-700 group-hover:underline inline-flex items-center gap-1'>
                             Open full image <ExternalLink className='h-3 w-3' />
                           </span>
                         </a>

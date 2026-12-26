@@ -68,7 +68,7 @@ export default function BlogStoryOutline({
     <div className='space-y-5'>
       {sections.length > 0 && (
         <div className='rounded-xl bg-gray-50 border border-gray-100 p-4'>
-          <p className='text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-3'>
+          <p className='text-xs font-bold text-gray-500 mb-3'>
             Article sections
           </p>
           <ol className='space-y-2'>
@@ -77,7 +77,7 @@ export default function BlogStoryOutline({
                 key={i}
                 className='flex items-start gap-2 text-sm text-gray-700'
               >
-                <span className='text-[10px] font-bold text-brand-600 bg-brand-50 px-1.5 py-0.5 rounded shrink-0 mt-0.5'>
+                <span className='text-xs font-bold text-brand-600 bg-brand-50 px-1.5 py-0.5 rounded shrink-0 mt-0.5'>
                   {i + 1}
                 </span>
                 <span className='line-clamp-2'>{title}</span>
@@ -89,7 +89,7 @@ export default function BlogStoryOutline({
 
       {placed.length > 0 && (
         <div>
-          <p className='text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-2'>
+          <p className='text-xs font-bold text-gray-500 mb-2'>
             Images in story ({placed.length})
           </p>
           <div className='space-y-2'>
@@ -112,7 +112,7 @@ export default function BlogStoryOutline({
                   <p className='text-sm font-medium text-gray-800'>
                     Image #{index + 1}
                   </p>
-                  <p className='text-[10px] text-emerald-700'>
+                  <p className='text-xs text-emerald-700'>
                     Placed in article body
                   </p>
                 </div>
@@ -132,7 +132,7 @@ export default function BlogStoryOutline({
 
       {available.length > 0 && onInsertInStory && (
         <div>
-          <p className='text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-2'>
+          <p className='text-xs font-bold text-gray-500 mb-2'>
             Ready to insert ({available.length})
           </p>
           <div className='grid grid-cols-2 sm:grid-cols-3 gap-2'>
@@ -141,7 +141,7 @@ export default function BlogStoryOutline({
                 key={index}
                 type='button'
                 onClick={() => onInsertInStory(index)}
-                className='flex flex-col items-center gap-2 p-3 rounded-xl border border-gray-200 bg-white hover:border-brand-300 hover:bg-brand-50/50 transition-all group'
+                className='flex flex-col items-center gap-2 p-3 rounded-xl border border-gray-200 bg-white hover:border-brand-300 hover:bg-brand-50/50 transition-colors group'
               >
                 <div className='w-full aspect-square rounded-lg overflow-hidden bg-gray-100'>
                   {url ?
@@ -154,7 +154,7 @@ export default function BlogStoryOutline({
                   : <ImageIcon className='w-6 h-6 m-auto mt-[40%] text-gray-300' />
                   }
                 </div>
-                <span className='inline-flex items-center gap-1 text-[10px] font-bold uppercase text-brand-700'>
+                <span className='inline-flex items-center gap-1 text-xs font-bold text-brand-700'>
                   <AlignLeft className='w-3 h-3' />
                   Insert #{index + 1}
                 </span>

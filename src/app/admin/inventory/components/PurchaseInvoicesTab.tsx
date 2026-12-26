@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Plus,
@@ -10,7 +10,6 @@ import {
   CheckCircle,
   Clock,
   AlertCircle,
-  X as XIcon,
   Eye,
   Pencil,
   Search,
@@ -20,7 +19,6 @@ import {
 } from "lucide-react";
 import { inventoryApi } from "@/lib/api";
 import { formatDate, formatPrice } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import toast from "react-hot-toast";
 import OrderLineThumbnail from "@/components/orders/OrderLineThumbnail";
 import PurchaseInvoiceDocument from "./PurchaseInvoiceDocument";
@@ -34,6 +32,51 @@ import {
   type PurchaseInvoiceSummary,
   type PurchaseLineItem,
 } from "./purchaseInvoiceUtils";
+import {
+  AstryxFilterBar,
+  AstryxSection,
+  AstryxStatCard,
+} from "@/components/admin/astryx";
+import { AlertDialog } from "@astryxdesign/core/AlertDialog";
+import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { DateInput } from "@astryxdesign/core/DateInput";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { Divider } from "@astryxdesign/core/Divider";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import {
+  HStack,
+  Layout,
+  LayoutContent,
+  LayoutFooter,
+  VStack,
+} from "@astryxdesign/core/Layout";
+import { Pagination } from "@astryxdesign/core/Pagination";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from "@astryxdesign/core/Table";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+
+type IsoDate =
+  `${number}${number}${number}${number}-${number}${number}-${number}${number}`;
+
+function toIsoDate(value: string): IsoDate | undefined {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? (value as IsoDate) : undefined;
+}
 
 interface SearchResult {
   _id: string;
@@ -49,6 +92,29 @@ interface SearchResult {
   images: { url: string }[];
 }
 
+const GST_RATE_OPTIONS = GST_RATES.map((r) => ({
+  value: String(r),
+  label: `${r}%`,
+}));
+
+const SUPPLY_TYPE_OPTIONS = [
+  { value: "intra", label: "Intra-State (CGST + SGST)" },
+  { value: "inter", label: "Inter-State (IGST)" },
+];
+
+const PAYMENT_STATUS_OPTIONS = [
+  { value: "unpaid", label: "Unpaid" },
+  { value: "paid", label: "Paid" },
+  { value: "partial", label: "Partial" },
+];
+
+const PAYMENT_FILTER_OPTIONS = [
+  { value: "__all__", label: "All payments" },
+  { value: "unpaid", label: "Unpaid" },
+  { value: "partial", label: "Partial" },
+  { value: "paid", label: "Paid" },
+];
+
 function LineItemForm({
   line,
   onUpdate,
@@ -62,7 +128,6 @@ function LineItemForm({
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
-  const [selectedProd, setSelectedProd] = useState<SearchResult | null>(null);
 
   const search = async (val: string) => {
     setQuery(val);
@@ -91,64 +156,119 @@ function LineItemForm({
     );
     onUpdate("unitCost", variant.costPrice || variant.price || 0);
     if (prod.hsnCode) onUpdate("hsn", prod.hsnCode);
-    setSelectedProd(prod);
     setShowSearch(false);
   };
 
   return (
-    <div className='border border-gray-200 rounded-xl p-4 space-y-4 bg-gray-50/50 shadow-sm relative'>
-      <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
-        <div className='relative'>
-          <label className='text-[10px] font-bold text-gray-400 uppercase mb-1 block'>
-            Product
-          </label>
-          <div className='relative'>
-            <input
-              placeholder='Search catalog or type name…'
+    <Card
+      variant="muted"
+      padding={4}
+      style={{ position: "relative", overflow: "visible" }}
+    >
+      <VStack gap={4}>
+        <Grid columns={{ minWidth: 220, max: 2 }} gap={4}>
+          <div style={{ position: "relative" }}>
+            <TextInput
+              label="Product"
+              size="sm"
+              placeholder="Search catalog or type name…"
               value={line.productName}
-              onChange={(e) => {
-                onUpdate("productName", e.target.value);
+              startIcon={<Icon icon={Search as IconType} size="sm" />}
+              onChange={(val) => {
+                onUpdate("productName", val);
                 if (!showSearch) setShowSearch(true);
-                search(e.target.value);
+                void search(val);
               }}
               onFocus={() => setShowSearch(true)}
-              className='w-full h-9 pl-9 pr-3 rounded-lg border border-gray-200 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white'
             />
-            <Search className='absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400' />
-            {showSearch && (query.length >= 2 || results.length > 0) && (
-              <div className='absolute top-full left-0 right-0 z-20 mt-1 bg-white border border-gray-200 rounded-xl shadow-xl max-h-64 overflow-y-auto'>
-                {searching && (
-                  <div className='p-3 text-center text-xs text-gray-500 flex items-center justify-center gap-2'>
-                    <RefreshCw className='h-3 w-3 animate-spin' /> Searching…
+            {showSearch && (query.length >= 2 || results.length > 0) ? (
+              <div
+                style={{
+                  position: "absolute",
+                  top: "100%",
+                  left: 0,
+                  right: 0,
+                  zIndex: 25,
+                  marginTop: 4,
+                  backgroundColor: "var(--color-background-surface)",
+                  border: "1px solid var(--color-border-emphasized)",
+                  borderRadius: "var(--radius-card, 12px)",
+                  boxShadow: "var(--shadow-low)",
+                  maxHeight: 256,
+                  overflowY: "auto",
+                }}
+              >
+                {searching ? (
+                  <div style={{ padding: 12 }}>
+                    <HStack gap={2} hAlign="center" vAlign="center">
+                      <Spinner size="sm" shade="subtle" />
+                      <Text type="supporting" color="secondary">
+                        Searching…
+                      </Text>
+                    </HStack>
                   </div>
-                )}
-                {!searching && results.length === 0 && (
-                  <div className='p-3 text-center text-xs text-gray-500'>
-                    No match - manual entry OK
+                ) : null}
+                {!searching && results.length === 0 ? (
+                  <div style={{ padding: 12, textAlign: "center" }}>
+                    <Text type="supporting" color="secondary">
+                      No match - manual entry OK
+                    </Text>
                   </div>
-                )}
+                ) : null}
                 {results.map((p) => (
                   <div
                     key={p._id}
-                    className='border-b border-gray-50 last:border-0'
+                    style={{ borderBottom: "1px solid var(--color-border)" }}
                   >
-                    <div className='px-3 py-2 bg-gray-50 text-[10px] font-bold text-gray-400 uppercase flex items-center gap-2'>
-                      <div className='h-4 w-4 rounded overflow-hidden relative'>
-                        <OrderLineThumbnail
-                          image={p.images[0]?.url}
-                          name={p.name}
-                          className='h-4 w-4 rounded border-0'
-                          sizes='16px'
-                        />
-                      </div>
-                      {p.name}
+                    <div
+                      style={{
+                        padding: "6px 12px",
+                        backgroundColor: "var(--color-background-muted)",
+                      }}
+                    >
+                      <HStack gap={2} vAlign="center">
+                        <div
+                          style={{
+                            width: 16,
+                            height: 16,
+                            borderRadius: 4,
+                            overflow: "hidden",
+                            position: "relative",
+                            flexShrink: 0,
+                          }}
+                        >
+                          <OrderLineThumbnail
+                            image={p.images[0]?.url}
+                            name={p.name}
+                            className="h-4 w-4 rounded border-0"
+                            sizes="16px"
+                          />
+                        </div>
+                        <Text
+                          type="supporting"
+                          weight="semibold"
+                          color="secondary"
+                        >
+                          {p.name}
+                        </Text>
+                      </HStack>
                     </div>
                     {p.variants.map((v) => (
                       <button
                         key={v.sku}
-                        type='button'
+                        type="button"
                         onClick={() => select(p, v)}
-                        className='w-full text-left px-3 py-1.5 hover:bg-brand-50 text-xs'
+                        className="astryx-row-interactive"
+                        style={{
+                          width: "100%",
+                          textAlign: "left",
+                          padding: "6px 12px",
+                          fontSize: "var(--font-size-xs, 12px)",
+                          color: "var(--color-text-primary)",
+                          background: "transparent",
+                          border: "none",
+                          cursor: "pointer",
+                        }}
                       >
                         {[v.size, v.color].filter(Boolean).join(" / ") ||
                           "Default"}{" "}
@@ -158,142 +278,153 @@ function LineItemForm({
                   </div>
                 ))}
               </div>
-            )}
+            ) : null}
+            {line.product ? (
+              <HStack gap={2} vAlign="center" style={{ marginTop: 6 }}>
+                <Badge
+                  variant="success"
+                  icon={<CheckCircle size={12} />}
+                  label="Linked to catalog"
+                />
+                <Button
+                  label="Unlink"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onUpdate("product", undefined)}
+                />
+              </HStack>
+            ) : null}
           </div>
-          {line.product && (
-            <p className='text-[9px] text-emerald-600 font-bold mt-1 flex items-center gap-1'>
-              <CheckCircle className='h-2.5 w-2.5' /> Linked to catalog
-              <button
-                type='button'
-                onClick={() => onUpdate("product", undefined)}
-                className='text-gray-400 hover:text-red-500 ml-1'
-              >
-                Unlink
-              </button>
-            </p>
-          )}
-        </div>
-        <div className='grid grid-cols-2 gap-2'>
-          <div>
-            <label className='text-[10px] font-bold text-gray-400 uppercase mb-1 block'>
-              SKU
-            </label>
-            <input
-              placeholder='SKU *'
+
+          <Grid columns={2} gap={2}>
+            <TextInput
+              label="SKU"
+              size="sm"
+              placeholder="SKU *"
               value={line.sku}
-              onChange={(e) => onUpdate("sku", e.target.value)}
-              className='w-full h-9 px-3 rounded-lg border border-gray-200 text-xs bg-white'
+              onChange={(val) => onUpdate("sku", val)}
             />
-          </div>
-          <div>
-            <label className='text-[10px] font-bold text-gray-400 uppercase mb-1 block'>
-              HSN
-            </label>
-            <input
-              placeholder='HSN/SAC'
+            <TextInput
+              label="HSN"
+              size="sm"
+              placeholder="HSN/SAC"
               value={line.hsn || ""}
-              onChange={(e) => onUpdate("hsn", e.target.value)}
-              className='w-full h-9 px-3 rounded-lg border border-gray-200 text-xs bg-white'
+              onChange={(val) => onUpdate("hsn", val)}
             />
-          </div>
-        </div>
-      </div>
-      <div className='grid grid-cols-3 sm:grid-cols-6 gap-3 items-end pt-2 border-t border-gray-100'>
-        <div>
-          <label className='text-[10px] font-bold text-gray-400 uppercase mb-1 block'>
-            Qty
-          </label>
-          <input
-            type='number'
-            min={1}
-            value={line.quantity}
-            onChange={(e) => onUpdate("quantity", Number(e.target.value))}
-            className='w-full h-9 px-3 rounded-lg border border-gray-200 text-xs font-bold bg-white'
+          </Grid>
+        </Grid>
+
+        <Divider />
+
+        <Grid columns={{ minWidth: 96, max: 6 }} gap={3} align="end">
+          <TextInput
+            label="Qty"
+            size="sm"
+            inputMode="numeric"
+            value={String(line.quantity)}
+            onChange={(val) => onUpdate("quantity", Number(val))}
           />
-        </div>
-        <div>
-          <label className='text-[10px] font-bold text-gray-400 uppercase mb-1 block'>
-            Unit Cost ₹
-          </label>
-          <input
-            type='number'
-            min={0}
-            step='0.01'
-            value={line.unitCost}
-            onChange={(e) => onUpdate("unitCost", Number(e.target.value))}
-            className='w-full h-9 px-3 rounded-lg border border-gray-200 text-xs font-bold bg-white'
+          <TextInput
+            label="Unit Cost ₹"
+            size="sm"
+            inputMode="decimal"
+            value={String(line.unitCost)}
+            onChange={(val) => onUpdate("unitCost", Number(val))}
           />
-        </div>
-        <div>
-          <label className='text-[10px] font-bold text-gray-400 uppercase mb-1 block'>
-            GST %
-          </label>
-          <select
-            value={line.gstRate}
-            onChange={(e) => onUpdate("gstRate", Number(e.target.value))}
-            className='w-full h-9 px-3 rounded-lg border border-gray-200 text-xs bg-white'
-          >
-            {GST_RATES.map((r) => (
-              <option key={r} value={r}>
-                {r}%
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className='text-xs'>
-          <p className='text-[9px] text-gray-400 uppercase'>Taxable</p>
-          <p className='font-bold'>₹{line.taxableAmount.toFixed(2)}</p>
-        </div>
-        <div className='text-xs'>
-          <p className='text-[9px] text-gray-400 uppercase'>GST</p>
-          <p className='font-bold text-emerald-600'>
-            ₹{(line.cgst + line.sgst + line.igst).toFixed(2)}
-          </p>
-        </div>
-        <div className='flex items-center justify-between bg-white px-3 py-1.5 rounded-lg border border-brand-100'>
-          <div className='text-xs'>
-            <p className='text-[9px] text-brand-400 uppercase'>Total</p>
-            <p className='font-extrabold text-brand-700'>
-              ₹{line.lineTotal.toFixed(2)}
-            </p>
-          </div>
-          {onRemove && (
-            <button
-              type='button'
-              onClick={onRemove}
-              className='p-1.5 hover:bg-red-50 text-gray-300 hover:text-red-600 rounded-lg'
+          <Selector
+            label="GST %"
+            size="sm"
+            options={GST_RATE_OPTIONS}
+            value={String(line.gstRate)}
+            onChange={(val) => onUpdate("gstRate", Number(val))}
+          />
+          <VStack gap={0.5}>
+            <Text type="supporting" color="disabled">
+              Taxable
+            </Text>
+            <Text
+              type="supporting"
+              weight="semibold"
+              color="primary"
+              hasTabularNumbers
             >
-              <Trash2 className='h-4 w-4' />
-            </button>
-          )}
-        </div>
-      </div>
-      {showSearch && (
+              ₹{line.taxableAmount.toFixed(2)}
+            </Text>
+          </VStack>
+          <VStack gap={0.5}>
+            <Text type="supporting" color="disabled">
+              GST
+            </Text>
+            <Text
+              type="supporting"
+              weight="semibold"
+              hasTabularNumbers
+              style={{ color: "var(--color-text-success)" }}
+            >
+              ₹{(line.cgst + line.sgst + line.igst).toFixed(2)}
+            </Text>
+          </VStack>
+          <Card padding={2}>
+            <HStack hAlign="between" vAlign="center" gap={1}>
+              <VStack gap={0}>
+                <Text type="supporting" color="secondary">
+                  Total
+                </Text>
+                <Text
+                  type="supporting"
+                  weight="semibold"
+                  color="primary"
+                  hasTabularNumbers
+                >
+                  ₹{line.lineTotal.toFixed(2)}
+                </Text>
+              </VStack>
+              {onRemove ? (
+                <Button
+                  label="Remove line"
+                  isIconOnly
+                  size="sm"
+                  variant="ghost"
+                  icon={<Icon icon={Trash2 as IconType} size="sm" />}
+                  onClick={onRemove}
+                />
+              ) : null}
+            </HStack>
+          </Card>
+        </Grid>
+      </VStack>
+
+      {showSearch ? (
         <div
-          className='fixed inset-0 z-10'
+          style={{ position: "fixed", inset: 0, zIndex: 20 }}
           onClick={() => setShowSearch(false)}
         />
-      )}
-    </div>
+      ) : null}
+    </Card>
   );
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const map: Record<string, string> = {
-    paid: "bg-emerald-100 text-emerald-700",
-    unpaid: "bg-red-100 text-red-700",
-    partial: "bg-amber-100 text-amber-700",
-  };
-  const Icon =
-    status === "paid" ? CheckCircle
-    : status === "partial" ? Clock
-    : AlertCircle;
+  const variant: BadgeVariant =
+    status === "paid"
+      ? "success"
+      : status === "partial"
+        ? "warning"
+        : status === "unpaid"
+          ? "error"
+          : "neutral";
+  const StatusIcon =
+    status === "paid"
+      ? CheckCircle
+      : status === "partial"
+        ? Clock
+        : AlertCircle;
   return (
-    <span
-      className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${map[status] ?? "bg-gray-100 text-gray-700"}`}
-    >
-      <Icon className='h-3 w-3' /> {status}
-    </span>
+    <Badge
+      variant={variant}
+      icon={<StatusIcon size={12} />}
+      label={<span style={{ textTransform: "capitalize" }}>{status}</span>}
+    />
   );
 }
 
@@ -385,7 +516,18 @@ function CreateModal({
   };
 
   return (
-    <ModalShell title='New Purchase Invoice' onClose={onClose}>
+    <ModalShell
+      title="New Purchase Invoice"
+      onClose={onClose}
+      footer={
+        <ModalFooter
+          onClose={onClose}
+          onSave={handle}
+          saving={saving}
+          saveLabel="Create & Update Stock"
+        />
+      }
+    >
       <InvoiceHeaderFields form={form} setForm={setForm} />
       <LineItemsEditor
         lines={lines}
@@ -394,22 +536,12 @@ function CreateModal({
         updateLine={updateLine}
       />
       <TotalsBar totals={totals} supplyType={form.supplyType} />
-      <label className='flex items-center gap-2 text-sm text-gray-700 cursor-pointer'>
-        <input
-          type='checkbox'
-          checked={form.updateCostPrice}
-          onChange={(e) =>
-            setForm((p) => ({ ...p, updateCostPrice: e.target.checked }))
-          }
-          className='rounded border-gray-300'
-        />
-        Auto-update variant cost price from this bill
-      </label>
-      <ModalFooter
-        onClose={onClose}
-        onSave={handle}
-        saving={saving}
-        saveLabel='Create & Update Stock'
+      <CheckboxInput
+        label="Auto-update variant cost price from this bill"
+        value={form.updateCostPrice}
+        onChange={(checked) =>
+          setForm((p) => ({ ...p, updateCostPrice: checked }))
+        }
       />
     </ModalShell>
   );
@@ -456,18 +588,32 @@ function EditModal({
   };
 
   return (
-    <ModalShell title={`Edit · ${invoice.invoiceNumber}`} onClose={onClose}>
-      <p className='text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2'>
-        Line items & GST amounts cannot be changed after creation (stock already
-        posted). Edit supplier, payment & notes only.
-      </p>
+    <ModalShell
+      title={`Edit · ${invoice.invoiceNumber}`}
+      onClose={onClose}
+      footer={
+        <ModalFooter
+          onClose={onClose}
+          onSave={handle}
+          saving={saving}
+          saveLabel="Save Changes"
+        />
+      }
+    >
+      <Card
+        variant="muted"
+        padding={3}
+        style={{ borderColor: "var(--color-border-warning)" }}
+      >
+        <Text
+          type="supporting"
+          style={{ color: "var(--color-text-warning)" }}
+        >
+          Line items & GST amounts cannot be changed after creation (stock
+          already posted). Edit supplier, payment & notes only.
+        </Text>
+      </Card>
       <InvoiceHeaderFields form={form} setForm={setForm} />
-      <ModalFooter
-        onClose={onClose}
-        onSave={handle}
-        saving={saving}
-        saveLabel='Save Changes'
-      />
     </ModalShell>
   );
 }
@@ -515,51 +661,63 @@ function ViewModal({
   };
 
   return (
-    <div className='fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 overflow-y-auto'>
-      <div className='bg-white rounded-2xl shadow-xl w-full max-w-4xl my-6'>
-        <div className='flex items-center justify-between px-6 py-4 border-b border-gray-100 sticky top-0 bg-white rounded-t-2xl z-10'>
-          <h3 className='font-bold text-gray-900'>Purchase Invoice</h3>
-          <div className='flex items-center gap-2'>
-            {invoice && (
-              <>
-                <Button
-                  variant='outline'
-                  size='sm'
-                  className='rounded-lg'
-                  onClick={print}
-                >
-                  <Printer className='h-4 w-4 mr-1' /> Print
-                </Button>
-                <Button
-                  variant='outline'
-                  size='sm'
-                  className='rounded-lg'
-                  onClick={() => {
-                    onEdit(invoice);
-                    onClose();
-                  }}
-                >
-                  <Pencil className='h-4 w-4 mr-1' /> Edit
-                </Button>
-              </>
-            )}
-            <button
-              onClick={onClose}
-              className='p-1 hover:bg-gray-100 rounded-lg'
-            >
-              <XIcon className='h-4 w-4' />
-            </button>
-          </div>
-        </div>
-        <div className='p-6'>
-          {loading ?
-            <div className='h-64 bg-gray-100 rounded-xl animate-pulse' />
-          : invoice ?
-            <PurchaseInvoiceDocument invoice={invoice} />
-          : null}
-        </div>
-      </div>
-    </div>
+    <Dialog
+      isOpen
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onClose();
+      }}
+      width={920}
+      maxHeight="88dvh"
+      padding={0}
+    >
+      <Layout
+        height="fill"
+        defaultHasDividers
+        header={
+          <DialogHeader
+            title="Purchase Invoice"
+            onOpenChange={(isOpen) => {
+              if (!isOpen) onClose();
+            }}
+            hasDivider
+            endContent={
+              invoice ? (
+                <HStack gap={2} vAlign="center">
+                  <Button
+                    label="Print"
+                    variant="secondary"
+                    size="sm"
+                    icon={<Icon icon={Printer as IconType} size="sm" />}
+                    onClick={print}
+                  />
+                  <Button
+                    label="Edit"
+                    variant="secondary"
+                    size="sm"
+                    icon={<Icon icon={Pencil as IconType} size="sm" />}
+                    onClick={() => {
+                      onEdit(invoice);
+                      onClose();
+                    }}
+                  />
+                </HStack>
+              ) : undefined
+            }
+          />
+        }
+        content={
+          <LayoutContent>
+            <div style={{ padding: "var(--spacing-6, 24px)" }}>
+              {loading ? (
+                <Skeleton width="100%" height={260} radius={2} />
+              ) : invoice ? (
+                <PurchaseInvoiceDocument invoice={invoice} />
+              ) : null}
+            </div>
+          </LayoutContent>
+        }
+      />
+    </Dialog>
   );
 }
 
@@ -567,26 +725,46 @@ function ModalShell({
   title,
   onClose,
   children,
+  footer,
 }: {
   title: string;
   onClose: () => void;
   children: React.ReactNode;
+  footer?: React.ReactNode;
 }) {
   return (
-    <div className='fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 overflow-y-auto'>
-      <div className='bg-white rounded-2xl shadow-xl w-full max-w-3xl my-8'>
-        <div className='flex items-center justify-between px-6 py-4 border-b border-gray-100'>
-          <h3 className='font-bold text-gray-900'>{title}</h3>
-          <button
-            onClick={onClose}
-            className='p-1 hover:bg-gray-100 rounded-lg'
-          >
-            <XIcon className='h-4 w-4' />
-          </button>
-        </div>
-        <div className='p-6 space-y-5'>{children}</div>
-      </div>
-    </div>
+    <Dialog
+      isOpen
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onClose();
+      }}
+      width={800}
+      maxHeight="88dvh"
+      purpose="form"
+      padding={0}
+    >
+      <Layout
+        height="fill"
+        defaultHasDividers
+        header={
+          <DialogHeader
+            title={title}
+            onOpenChange={(isOpen) => {
+              if (!isOpen) onClose();
+            }}
+            hasDivider
+          />
+        }
+        content={
+          <LayoutContent>
+            <div style={{ padding: "var(--spacing-6, 24px)" }}>
+              <VStack gap={5}>{children}</VStack>
+            </div>
+          </LayoutContent>
+        }
+        footer={footer ? <LayoutFooter hasDivider>{footer}</LayoutFooter> : undefined}
+      />
+    </Dialog>
   );
 }
 
@@ -597,120 +775,90 @@ function InvoiceHeaderFields<T extends Record<string, unknown>>({
   form: T;
   setForm: React.Dispatch<React.SetStateAction<T>>;
 }) {
+  const invoiceDateValue = String(
+    (form as Record<string, unknown>).invoiceDate ?? "",
+  );
   return (
-    <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
-      {[
-        {
-          label: "Invoice Number *",
-          key: "invoiceNumber",
-          placeholder: "PUR-20250522-ABC",
-        },
-        {
-          label: "Supplier Name *",
-          key: "supplierName",
-          placeholder: "Supplier / Vendor",
-        },
-        {
-          label: "Supplier GSTIN",
-          key: "supplierGstin",
-          placeholder: "22AAAAA0000A1Z5",
-        },
-        { label: "Invoice Date *", key: "invoiceDate", type: "date" },
-      ].map((f) => (
-        <div key={f.key}>
-          <label className='text-xs font-semibold text-gray-600 mb-1 block'>
-            {f.label}
-          </label>
-          <div className='relative'>
-            <input
-              type={f.type || "text"}
-              placeholder={f.placeholder}
-              value={String((form as Record<string, unknown>)[f.key] ?? "")}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, [f.key]: e.target.value }))
-              }
-              className='w-full h-10 px-3 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none'
-            />
-            {f.key === "invoiceNumber" && (
-              <button
-                type='button'
-                onClick={() =>
-                  setForm(
-                    (p) =>
-                      ({ ...p, invoiceNumber: generateInvoiceNumber() }) as T,
-                  )
-                }
-                className='absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-brand-600'
-              >
-                <RefreshCw className='h-3.5 w-3.5' />
-              </button>
+    <Grid columns={{ minWidth: 220, max: 2 }} gap={4}>
+      <HStack gap={1.5} vAlign="end">
+        <div style={{ flex: 1 }}>
+          <TextInput
+            label="Invoice Number *"
+            placeholder="PUR-20250522-ABC"
+            value={String(
+              (form as Record<string, unknown>).invoiceNumber ?? "",
             )}
-          </div>
-        </div>
-      ))}
-      <div>
-        <label className='text-xs font-semibold text-gray-600 mb-1 block'>
-          Supply Type
-        </label>
-        <select
-          value={String((form as Record<string, unknown>).supplyType)}
-          onChange={(e) =>
-            setForm((p) => ({ ...p, supplyType: e.target.value }) as T)
-          }
-          className='w-full h-10 px-3 rounded-xl border border-gray-200 text-sm'
-        >
-          <option value='intra'>Intra-State (CGST + SGST)</option>
-          <option value='inter'>Inter-State (IGST)</option>
-        </select>
-      </div>
-      <div>
-        <label className='text-xs font-semibold text-gray-600 mb-1 block'>
-          Payment Status
-        </label>
-        <select
-          value={String((form as Record<string, unknown>).paymentStatus)}
-          onChange={(e) =>
-            setForm((p) => ({ ...p, paymentStatus: e.target.value }) as T)
-          }
-          className='w-full h-10 px-3 rounded-xl border border-gray-200 text-sm'
-        >
-          <option value='unpaid'>Unpaid</option>
-          <option value='paid'>Paid</option>
-          <option value='partial'>Partial</option>
-        </select>
-      </div>
-      {(form as Record<string, unknown>).paymentStatus === "partial" && (
-        <div>
-          <label className='text-xs font-semibold text-gray-600 mb-1 block'>
-            Paid Amount ₹
-          </label>
-          <input
-            type='number'
-            min={0}
-            value={Number((form as Record<string, unknown>).paidAmount ?? 0)}
-            onChange={(e) =>
-              setForm(
-                (p) => ({ ...p, paidAmount: Number(e.target.value) }) as T,
-              )
-            }
-            className='w-full h-10 px-3 rounded-xl border border-gray-200 text-sm'
+            onChange={(val) => setForm((p) => ({ ...p, invoiceNumber: val }))}
           />
         </div>
-      )}
-      <div className='sm:col-span-2'>
-        <label className='text-xs font-semibold text-gray-600 mb-1 block'>
-          Notes
-        </label>
-        <input
-          value={String((form as Record<string, unknown>).notes ?? "")}
-          onChange={(e) =>
-            setForm((p) => ({ ...p, notes: e.target.value }) as T)
+        <Button
+          label="Generate invoice number"
+          isIconOnly
+          variant="secondary"
+          icon={<Icon icon={RefreshCw as IconType} size="sm" />}
+          onClick={() =>
+            setForm(
+              (p) => ({ ...p, invoiceNumber: generateInvoiceNumber() }) as T,
+            )
           }
-          placeholder='PO reference, delivery challan no., etc.'
-          className='w-full h-10 px-3 rounded-xl border border-gray-200 text-sm'
+        />
+      </HStack>
+
+      <TextInput
+        label="Supplier Name *"
+        placeholder="Supplier / Vendor"
+        value={String((form as Record<string, unknown>).supplierName ?? "")}
+        onChange={(val) => setForm((p) => ({ ...p, supplierName: val }))}
+      />
+
+      <TextInput
+        label="Supplier GSTIN"
+        placeholder="22AAAAA0000A1Z5"
+        value={String((form as Record<string, unknown>).supplierGstin ?? "")}
+        onChange={(val) => setForm((p) => ({ ...p, supplierGstin: val }))}
+      />
+
+      <DateInput
+        label="Invoice Date *"
+        format="system_date"
+        value={toIsoDate(invoiceDateValue)}
+        onChange={(val) => setForm((p) => ({ ...p, invoiceDate: val ?? "" }))}
+      />
+
+      <Selector
+        label="Supply Type"
+        options={SUPPLY_TYPE_OPTIONS}
+        value={String((form as Record<string, unknown>).supplyType)}
+        onChange={(val) => setForm((p) => ({ ...p, supplyType: val }) as T)}
+      />
+
+      <Selector
+        label="Payment Status"
+        options={PAYMENT_STATUS_OPTIONS}
+        value={String((form as Record<string, unknown>).paymentStatus)}
+        onChange={(val) => setForm((p) => ({ ...p, paymentStatus: val }) as T)}
+      />
+
+      {(form as Record<string, unknown>).paymentStatus === "partial" ? (
+        <TextInput
+          label="Paid Amount ₹"
+          inputMode="decimal"
+          value={String((form as Record<string, unknown>).paidAmount ?? 0)}
+          onChange={(val) =>
+            setForm((p) => ({ ...p, paidAmount: Number(val) }) as T)
+          }
+        />
+      ) : null}
+
+      <div style={{ gridColumn: "1 / -1" }}>
+        <TextInput
+          label="Notes"
+          value={String((form as Record<string, unknown>).notes ?? "")}
+          onChange={(val) => setForm((p) => ({ ...p, notes: val }) as T)}
+          placeholder="PO reference, delivery challan no., etc."
         />
       </div>
-    </div>
+    </Grid>
   );
 }
 
@@ -739,32 +887,34 @@ function LineItemsEditor({
   }, [supplyType, setLines]);
 
   return (
-    <div>
-      <div className='flex items-center justify-between mb-2'>
-        <h4 className='text-sm font-semibold text-gray-700'>Line Items</h4>
-        <button
-          type='button'
+    <VStack gap={2}>
+      <HStack hAlign="between" vAlign="center">
+        <Heading level={4} color="primary">
+          Line Items
+        </Heading>
+        <Button
+          label="Add Line"
+          variant="ghost"
+          size="sm"
+          icon={<Icon icon={Plus as IconType} size="sm" />}
           onClick={() => setLines((p) => [...p, EMPTY_LINE()])}
-          className='inline-flex items-center gap-1 text-xs font-semibold text-brand-600'
-        >
-          <Plus className='h-3.5 w-3.5' /> Add Line
-        </button>
-      </div>
-      <div className='space-y-3'>
+        />
+      </HStack>
+      <VStack gap={3}>
         {lines.map((l, idx) => (
           <LineItemForm
             key={idx}
             line={l}
             onUpdate={(f, v) => updateLine(idx, f as keyof PurchaseLineItem, v)}
             onRemove={
-              lines.length > 1 ?
-                () => setLines((p) => p.filter((_, i) => i !== idx))
-              : undefined
+              lines.length > 1
+                ? () => setLines((p) => p.filter((_, i) => i !== idx))
+                : undefined
             }
           />
         ))}
-      </div>
-    </div>
+      </VStack>
+    </VStack>
   );
 }
 
@@ -782,36 +932,39 @@ function TotalsBar({
   supplyType: "intra" | "inter";
 }) {
   const rows =
-    supplyType === "intra" ?
-      [
-        { label: "Taxable", value: totals.taxable },
-        { label: "CGST", value: totals.cgst },
-        { label: "SGST", value: totals.sgst },
-        { label: "Grand Total", value: totals.grand, bold: true },
-      ]
-    : [
-        { label: "Taxable", value: totals.taxable },
-        { label: "IGST", value: totals.igst },
-        { label: "Grand Total", value: totals.grand, bold: true },
-      ];
+    supplyType === "intra"
+      ? [
+          { label: "Taxable", value: totals.taxable },
+          { label: "CGST", value: totals.cgst },
+          { label: "SGST", value: totals.sgst },
+          { label: "Grand Total", value: totals.grand, bold: true },
+        ]
+      : [
+          { label: "Taxable", value: totals.taxable },
+          { label: "IGST", value: totals.igst },
+          { label: "Grand Total", value: totals.grand, bold: true },
+        ];
 
   return (
-    <div className='bg-gray-50 rounded-xl p-4 grid grid-cols-2 sm:grid-cols-5 gap-3 text-sm'>
-      {rows.map((t) => (
-        <div key={t.label}>
-          <p className='text-xs text-gray-500'>{t.label}</p>
-          <p
-            className={
-              t.bold ?
-                "font-bold text-gray-900 text-base"
-              : "font-semibold text-gray-700"
-            }
-          >
-            ₹{t.value.toFixed(2)}
-          </p>
-        </div>
-      ))}
-    </div>
+    <Card variant="muted" padding={4}>
+      <Grid columns={{ minWidth: 110, max: 5 }} gap={3}>
+        {rows.map((t) => (
+          <VStack key={t.label} gap={0.5}>
+            <Text type="supporting" color="secondary">
+              {t.label}
+            </Text>
+            <Text
+              type={t.bold ? "large" : "body"}
+              weight="semibold"
+              color="primary"
+              hasTabularNumbers
+            >
+              ₹{t.value.toFixed(2)}
+            </Text>
+          </VStack>
+        ))}
+      </Grid>
+    </Card>
   );
 }
 
@@ -827,19 +980,22 @@ function ModalFooter({
   saveLabel: string;
 }) {
   return (
-    <div className='flex gap-3 pt-2 border-t border-gray-100'>
-      <Button variant='outline' className='flex-1 rounded-xl' onClick={onClose}>
-        Cancel
-      </Button>
+    <HStack gap={3} style={{ width: "100%" }}>
       <Button
-        variant='brand'
-        className='flex-1 rounded-xl'
+        label="Cancel"
+        variant="secondary"
+        width="100%"
+        onClick={onClose}
+      />
+      <Button
+        label={saving ? "Saving…" : saveLabel}
+        variant="primary"
+        width="100%"
+        isLoading={saving}
+        isDisabled={saving}
         onClick={onSave}
-        disabled={saving}
-      >
-        {saving ? "Saving…" : saveLabel}
-      </Button>
-    </div>
+      />
+    </HStack>
   );
 }
 
@@ -854,6 +1010,7 @@ export default function PurchaseInvoicesTab() {
   const [showCreate, setShowCreate] = useState(false);
   const [viewId, setViewId] = useState<string | null>(null);
   const [editInvoice, setEditInvoice] = useState<PurchaseInvoice | null>(null);
+  const [voidTarget, setVoidTarget] = useState<PurchaseInvoice | null>(null);
 
   const applyFilters = () => {
     setAppliedSearch(search.trim());
@@ -912,281 +1069,313 @@ export default function PurchaseInvoicesTab() {
     mutationFn: (id: string) => inventoryApi.deletePurchaseInvoice(id),
     onSuccess: () => {
       toast.success("Invoice voided");
+      setVoidTarget(null);
       refreshList();
     },
     onError: () => toast.error("Failed to void invoice"),
   });
 
-  const handleVoid = (inv: PurchaseInvoice) => {
-    if (
-      !confirm(
-        `Void invoice ${inv.invoiceNumber}? This cannot be undone. Stock is NOT reversed automatically.`,
-      )
-    )
-      return;
-    voidMutation.mutate(inv._id);
-  };
+  const summaryCards = useMemo(() => {
+    if (!summary) return [];
+    return [
+      {
+        label: "Total Bills",
+        value: String(summary.invoiceCount),
+        icon: FileText,
+        variant: "default" as const,
+      },
+      {
+        label: "Purchase Value",
+        value: formatPrice(summary.grandTotal),
+        icon: IndianRupee,
+        variant: "success" as const,
+      },
+      {
+        label: "Input GST (ITC)",
+        value: formatPrice(summary.totalTax),
+        icon: Receipt,
+        variant: "default" as const,
+      },
+      {
+        label: "Outstanding Payable",
+        value: formatPrice(summary.outstandingPayable),
+        icon: AlertCircle,
+        variant: "danger" as const,
+        sub:
+          summary.unpaidCount + summary.partialCount > 0
+            ? `${summary.unpaidCount} unpaid · ${summary.partialCount} partial`
+            : undefined,
+      },
+    ];
+  }, [summary]);
 
   return (
-    <div className='space-y-5'>
-      {summary && (
-        <div className='grid grid-cols-2 sm:grid-cols-4 gap-3'>
-          {[
-            {
-              label: "Total Bills",
-              value: String(summary.invoiceCount),
-              icon: FileText,
-              color: "text-gray-900",
-            },
-            {
-              label: "Purchase Value",
-              value: formatPrice(summary.grandTotal),
-              icon: IndianRupee,
-              color: "text-emerald-700",
-            },
-            {
-              label: "Input GST (ITC)",
-              value: formatPrice(summary.totalTax),
-              icon: Receipt,
-              color: "text-blue-700",
-            },
-            {
-              label: "Outstanding Payable",
-              value: formatPrice(summary.outstandingPayable),
-              icon: AlertCircle,
-              color: "text-red-600",
-            },
-          ].map((c) => (
-            <div
+    <VStack gap={5}>
+      {summary ? (
+        <div className="astryx-grid-4">
+          {summaryCards.map((c, idx) => (
+            <AstryxStatCard
               key={c.label}
-              className='bg-white rounded-2xl border border-gray-100 p-4 shadow-sm'
-            >
-              <div className='flex items-center gap-2 text-gray-400 mb-1'>
-                <c.icon className='h-3.5 w-3.5' />
-                <p className='text-[10px] uppercase tracking-wide font-semibold'>
-                  {c.label}
-                </p>
-              </div>
-              <p className={`text-lg font-bold ${c.color}`}>{c.value}</p>
-              {c.label === "Outstanding Payable" &&
-                summary.unpaidCount + summary.partialCount > 0 && (
-                  <p className='text-[10px] text-gray-500 mt-0.5'>
-                    {summary.unpaidCount} unpaid · {summary.partialCount}{" "}
-                    partial
-                  </p>
-                )}
-            </div>
+              label={c.label}
+              value={c.value}
+              sub={c.sub}
+              icon={c.icon}
+              variant={c.variant}
+              compact
+              index={idx}
+            />
           ))}
         </div>
-      )}
+      ) : null}
 
-      <div className='bg-white rounded-xl border border-gray-100 shadow-sm p-4'>
-        <div className='flex flex-col lg:flex-row gap-3'>
-          <div className='relative flex-1'>
-            <Search className='absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400' />
-            <input
+      <AstryxFilterBar index={1}>
+        <HStack gap={2} vAlign="end" wrap="wrap">
+          <div style={{ flex: "1 1 220px", minWidth: 200 }}>
+            <TextInput
+              label="Search invoices"
+              isLabelHidden
+              size="sm"
+              type="search"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && applyFilters()}
-              placeholder='Search supplier, invoice no., GSTIN…'
-              className='w-full h-10 pl-9 pr-3 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none'
+              onChange={setSearch}
+              onEnter={applyFilters}
+              placeholder="Search supplier, invoice no., GSTIN…"
+              startIcon={<Icon icon={Search as IconType} size="sm" />}
+              hasClear
             />
           </div>
-          <select
-            value={paymentFilter}
-            onChange={(e) => {
-              setPaymentFilter(e.target.value);
-              setPage(1);
-            }}
-            className='h-10 px-3 rounded-xl border border-gray-200 text-sm min-w-[130px]'
-          >
-            <option value=''>All payments</option>
-            <option value='unpaid'>Unpaid</option>
-            <option value='partial'>Partial</option>
-            <option value='paid'>Paid</option>
-          </select>
-          <input
-            type='date'
-            value={from}
-            onChange={(e) => {
-              setFrom(e.target.value);
-              setPage(1);
-            }}
-            className='h-10 px-3 rounded-xl border border-gray-200 text-sm'
-            title='From date'
-          />
-          <input
-            type='date'
-            value={to}
-            onChange={(e) => {
-              setTo(e.target.value);
-              setPage(1);
-            }}
-            className='h-10 px-3 rounded-xl border border-gray-200 text-sm'
-            title='To date'
-          />
-          <Button
-            variant='brand'
-            size='sm'
-            className='rounded-xl h-10'
-            onClick={applyFilters}
-          >
-            Apply
-          </Button>
-          <button
-            onClick={() => void refetch()}
-            className='p-2 rounded-xl border border-gray-200 hover:bg-gray-50 h-10'
-          >
-            <RefreshCw
-              className={`h-4 w-4 text-gray-500 ${loading || isFetching ? "animate-spin" : ""}`}
+          <div style={{ width: 148 }}>
+            <Selector
+              label="Payment status"
+              isLabelHidden
+              size="sm"
+              options={PAYMENT_FILTER_OPTIONS}
+              value={paymentFilter || "__all__"}
+              onChange={(val) => {
+                setPaymentFilter(val === "__all__" ? "" : val);
+                setPage(1);
+              }}
             />
-          </button>
+          </div>
+          <div style={{ minWidth: 160 }}>
+            <DateInput
+              label="From date"
+              isLabelHidden
+              size="sm"
+              format="system_date"
+              value={toIsoDate(from)}
+              onChange={(val) => {
+                setFrom(val ?? "");
+                setPage(1);
+              }}
+            />
+          </div>
+          <div style={{ minWidth: 160 }}>
+            <DateInput
+              label="To date"
+              isLabelHidden
+              size="sm"
+              format="system_date"
+              value={toIsoDate(to)}
+              onChange={(val) => {
+                setTo(val ?? "");
+                setPage(1);
+              }}
+            />
+          </div>
           <Button
-            variant='brand'
-            size='sm'
-            className='rounded-xl h-10 ml-auto'
-            onClick={() => setShowCreate(true)}
-          >
-            <Plus className='h-4 w-4 mr-1' /> New Invoice
-          </Button>
-        </div>
-      </div>
+            label="Apply"
+            variant="secondary"
+            size="sm"
+            onClick={applyFilters}
+          />
+          <Button
+            label="Refresh invoices"
+            isIconOnly
+            variant="secondary"
+            size="sm"
+            isLoading={loading || isFetching}
+            icon={
+              !(loading || isFetching) ? (
+                <Icon icon={RefreshCw as IconType} size="sm" />
+              ) : undefined
+            }
+            onClick={() => void refetch()}
+          />
+          <div style={{ marginLeft: "auto" }}>
+            <Button
+              label="New Invoice"
+              variant="primary"
+              size="sm"
+              icon={<Icon icon={Plus as IconType} size="sm" />}
+              onClick={() => setShowCreate(true)}
+            />
+          </div>
+        </HStack>
+      </AstryxFilterBar>
 
-      <div className='bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden'>
-        {loading ?
-          <div className='divide-y divide-gray-50'>
+      <AstryxSection padding={0} index={2}>
+        {loading ? (
+          <VStack gap={0}>
             {[...Array(5)].map((_, i) => (
-              <div key={i} className='px-4 py-4'>
-                <div className='h-4 bg-gray-100 rounded animate-pulse' />
+              <div key={i}>
+                <div style={{ padding: "var(--spacing-4, 16px)" }}>
+                  <Skeleton width="100%" height={18} radius={1} index={i} />
+                </div>
+                {i < 4 ? <Divider /> : null}
               </div>
             ))}
+          </VStack>
+        ) : invoices.length === 0 ? (
+          <div style={{ padding: "var(--spacing-6, 24px)" }}>
+            <EmptyState
+              icon={<Icon icon={FileText as IconType} size="lg" />}
+              title="No purchase invoices yet"
+              actions={
+                <Button
+                  label="Record your first supplier bill"
+                  variant="secondary"
+                  onClick={() => setShowCreate(true)}
+                />
+              }
+            />
           </div>
-        : invoices.length === 0 ?
-          <div className='py-16 text-center'>
-            <FileText className='h-8 w-8 text-gray-300 mx-auto mb-2' />
-            <p className='text-sm text-gray-400'>No purchase invoices yet</p>
-            <button
-              onClick={() => setShowCreate(true)}
-              className='mt-3 text-sm font-semibold text-brand-600 hover:underline'
-            >
-              Record your first supplier bill
-            </button>
-          </div>
-        : <div className='overflow-x-auto'>
-            <table className='w-full text-sm min-w-[720px]'>
-              <thead>
-                <tr className='bg-gray-50 text-xs text-gray-500 uppercase tracking-wider'>
-                  <th className='text-left px-4 py-3'>Supplier / Invoice</th>
-                  <th className='text-left px-4 py-3'>Date</th>
-                  <th className='text-left px-4 py-3'>GST</th>
-                  <th className='text-right px-4 py-3'>Taxable</th>
-                  <th className='text-right px-4 py-3'>Total</th>
-                  <th className='text-left px-4 py-3'>Payment</th>
-                  <th className='text-right px-4 py-3'>Actions</th>
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-gray-50'>
+        ) : (
+          <div style={{ overflowX: "auto" }}>
+            <Table density="balanced" dividers="rows" hasHover>
+              <TableHeader>
+                <TableRow isHeaderRow>
+                  <TableHeaderCell>Supplier / Invoice</TableHeaderCell>
+                  <TableHeaderCell>Date</TableHeaderCell>
+                  <TableHeaderCell>GST</TableHeaderCell>
+                  <TableHeaderCell style={{ textAlign: "right" }}>
+                    Taxable
+                  </TableHeaderCell>
+                  <TableHeaderCell style={{ textAlign: "right" }}>
+                    Total
+                  </TableHeaderCell>
+                  <TableHeaderCell>Payment</TableHeaderCell>
+                  <TableHeaderCell style={{ textAlign: "right" }}>
+                    Actions
+                  </TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {invoices.map((inv) => (
-                  <tr
-                    key={inv._id}
-                    className='hover:bg-gray-50/80 transition-colors'
-                  >
-                    <td className='px-4 py-3'>
-                      <p className='font-semibold text-gray-900'>
-                        {inv.supplierName}
-                      </p>
-                      <p className='text-xs text-gray-400 font-mono'>
-                        #{inv.invoiceNumber}
-                      </p>
-                      {inv.supplierGstin && (
-                        <p className='text-[10px] text-gray-400 font-mono mt-0.5'>
-                          {inv.supplierGstin}
-                        </p>
-                      )}
-                    </td>
-                    <td className='px-4 py-3 text-xs text-gray-600'>
-                      {formatDate(inv.invoiceDate)}
-                    </td>
-                    <td className='px-4 py-3 text-xs text-gray-600'>
-                      {supplyTypeLabel(inv.supplyType).split("(")[0]?.trim()}
-                      <br />
-                      <span className='text-gray-400'>
-                        {inv.lineItems.length} items
-                      </span>
-                    </td>
-                    <td className='px-4 py-3 text-right text-gray-700'>
-                      {formatPrice(inv.totalTaxable)}
-                    </td>
-                    <td className='px-4 py-3 text-right font-bold text-gray-900'>
-                      {formatPrice(inv.grandTotal)}
-                    </td>
-                    <td className='px-4 py-3'>
+                  <TableRow key={inv._id} className="astryx-row-interactive">
+                    <TableCell>
+                      <VStack gap={0.5}>
+                        <Text type="body" weight="semibold" color="primary">
+                          {inv.supplierName}
+                        </Text>
+                        <Text type="code" color="secondary">
+                          #{inv.invoiceNumber}
+                        </Text>
+                        {inv.supplierGstin ? (
+                          <Text type="code" color="disabled">
+                            {inv.supplierGstin}
+                          </Text>
+                        ) : null}
+                      </VStack>
+                    </TableCell>
+                    <TableCell>
+                      <Text
+                        type="supporting"
+                        color="secondary"
+                        hasTabularNumbers
+                      >
+                        {formatDate(inv.invoiceDate)}
+                      </Text>
+                    </TableCell>
+                    <TableCell>
+                      <VStack gap={0.5}>
+                        <Text type="supporting" color="secondary">
+                          {supplyTypeLabel(inv.supplyType).split("(")[0]?.trim()}
+                        </Text>
+                        <Text type="supporting" color="disabled">
+                          {inv.lineItems.length} items
+                        </Text>
+                      </VStack>
+                    </TableCell>
+                    <TableCell style={{ textAlign: "right" }}>
+                      <Text type="body" color="secondary" hasTabularNumbers>
+                        {formatPrice(inv.totalTaxable)}
+                      </Text>
+                    </TableCell>
+                    <TableCell style={{ textAlign: "right" }}>
+                      <Text
+                        type="body"
+                        weight="semibold"
+                        color="primary"
+                        hasTabularNumbers
+                      >
+                        {formatPrice(inv.grandTotal)}
+                      </Text>
+                    </TableCell>
+                    <TableCell>
                       <StatusBadge status={inv.paymentStatus} />
-                    </td>
-                    <td className='px-4 py-3'>
-                      <div className='flex items-center justify-end gap-1'>
-                        <button
-                          type='button'
+                    </TableCell>
+                    <TableCell style={{ textAlign: "right" }}>
+                      <HStack gap={1} hAlign="end">
+                        <Button
+                          label="View invoice"
+                          isIconOnly
+                          size="sm"
+                          variant="ghost"
+                          tooltip="View invoice"
+                          icon={<Icon icon={Eye as IconType} size="sm" />}
                           onClick={() => setViewId(inv._id)}
-                          className='p-2 rounded-lg text-gray-500 hover:bg-brand-50 hover:text-brand-700'
-                          title='View invoice'
-                        >
-                          <Eye className='h-4 w-4' />
-                        </button>
-                        <button
-                          type='button'
+                        />
+                        <Button
+                          label="Edit payment & supplier"
+                          isIconOnly
+                          size="sm"
+                          variant="ghost"
+                          tooltip="Edit payment & supplier"
+                          icon={<Icon icon={Pencil as IconType} size="sm" />}
                           onClick={() => setEditInvoice(inv)}
-                          className='p-2 rounded-lg text-gray-500 hover:bg-amber-50 hover:text-amber-700'
-                          title='Edit payment & supplier'
-                        >
-                          <Pencil className='h-4 w-4' />
-                        </button>
-                        <button
-                          type='button'
-                          onClick={() => handleVoid(inv)}
-                          className='p-2 rounded-lg text-gray-500 hover:bg-red-50 hover:text-red-600'
-                          title='Void invoice'
-                        >
-                          <Trash2 className='h-4 w-4' />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                        />
+                        <Button
+                          label="Void invoice"
+                          isIconOnly
+                          size="sm"
+                          variant="ghost"
+                          tooltip="Void invoice"
+                          icon={<Icon icon={Trash2 as IconType} size="sm" />}
+                          onClick={() => setVoidTarget(inv)}
+                        />
+                      </HStack>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        }
-        {totalPages > 1 && (
-          <div className='flex items-center justify-between px-4 py-3 border-t border-gray-100'>
-            <p className='text-xs text-gray-500'>
-              {total} invoice{total !== 1 ? "s" : ""} · Page {page}/{totalPages}
-            </p>
-            <div className='flex gap-2'>
-              <Button
-                variant='outline'
-                size='sm'
-                className='rounded-lg'
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                Prev
-              </Button>
-              <Button
-                variant='outline'
-                size='sm'
-                className='rounded-lg'
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Next
-              </Button>
-            </div>
+              </TableBody>
+            </Table>
           </div>
         )}
-      </div>
 
-      {showCreate && (
+        {totalPages > 1 ? (
+          <>
+            <Divider />
+            <div style={{ padding: "var(--spacing-3, 12px) var(--spacing-4, 16px)" }}>
+              <HStack hAlign="between" vAlign="center" wrap="wrap" gap={2}>
+                <Text type="supporting" color="secondary" hasTabularNumbers>
+                  {total} invoice{total !== 1 ? "s" : ""} · Page {page}/
+                  {totalPages}
+                </Text>
+                <Pagination
+                  page={page}
+                  totalPages={totalPages}
+                  variant="compact"
+                  size="sm"
+                  onChange={setPage}
+                />
+              </HStack>
+            </div>
+          </>
+        ) : null}
+      </AstryxSection>
+
+      {showCreate ? (
         <CreateModal
           onClose={() => setShowCreate(false)}
           onSaved={() => {
@@ -1195,8 +1384,8 @@ export default function PurchaseInvoicesTab() {
             refreshList();
           }}
         />
-      )}
-      {viewId && (
+      ) : null}
+      {viewId ? (
         <ViewModal
           invoiceId={viewId}
           onClose={() => setViewId(null)}
@@ -1205,8 +1394,8 @@ export default function PurchaseInvoicesTab() {
             setViewId(null);
           }}
         />
-      )}
-      {editInvoice && (
+      ) : null}
+      {editInvoice ? (
         <EditModal
           invoice={editInvoice}
           onClose={() => setEditInvoice(null)}
@@ -1215,7 +1404,27 @@ export default function PurchaseInvoicesTab() {
             refreshList();
           }}
         />
-      )}
-    </div>
+      ) : null}
+
+      <AlertDialog
+        isOpen={voidTarget !== null}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setVoidTarget(null);
+        }}
+        title="Void invoice?"
+        description={
+          voidTarget
+            ? `Void invoice ${voidTarget.invoiceNumber}? This cannot be undone. Stock is NOT reversed automatically.`
+            : ""
+        }
+        cancelLabel="Cancel"
+        actionLabel="Void"
+        actionVariant="destructive"
+        isActionLoading={voidMutation.isPending}
+        onAction={() => {
+          if (voidTarget) voidMutation.mutate(voidTarget._id);
+        }}
+      />
+    </VStack>
   );
 }

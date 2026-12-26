@@ -54,7 +54,7 @@ export default function ViewsConversionChart({ rows }: { rows: Row[] }) {
   }, [rows]);
 
   if (!mounted) {
-    return <div className="h-[180px] rounded-lg bg-gray-50 animate-pulse" />;
+    return <div className="h-[180px] rounded-lg bg-gray-50" />;
   }
 
   if (!chartData.length) {
@@ -97,7 +97,7 @@ export default function ViewsConversionChart({ rows }: { rows: Row[] }) {
           <Bar dataKey="sold" name="Units sold" fill="#10b981" radius={[0, 4, 4, 0]} maxBarSize={14} />
         </BarChart>
       </ResponsiveContainer>
-      <p className="text-[10px] text-gray-400 text-center mt-2">
+      <p className="text-xs text-gray-400 text-center mt-2">
         Blue intensity ≈ conversion strength · Green = units sold
       </p>
     </div>

@@ -2,9 +2,20 @@
 
 import { useState, lazy, Suspense } from "react";
 import { Warehouse, History, FileText, Receipt } from "lucide-react";
-import AdminPageHeader from "@/components/admin/AdminPageHeader";
-import { cn } from "@/lib/utils";
 import Link from "next/link";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import {
+  AstryxAnimatedItem,
+  AstryxPageFrame,
+} from "@/components/admin/astryx";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { VStack } from "@astryxdesign/core/Layout";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { Tab, TabList } from "@astryxdesign/core/TabList";
+import { Text } from "@astryxdesign/core/Text";
 
 const InventoryStockTab = lazy(() => import("./components/InventoryStockTab"));
 const InventoryLedgerTab = lazy(
@@ -46,68 +57,86 @@ type TabId = (typeof TABS)[number]["id"];
 
 function TabSkeleton() {
   return (
-    <div className='space-y-4 animate-pulse'>
-      <div className='grid grid-cols-2 sm:grid-cols-5 gap-3'>
+    <VStack gap={4}>
+      <Grid columns={{ minWidth: 160, max: 5 }} gap={3}>
         {[...Array(5)].map((_, i) => (
-          <div key={i} className='h-16 rounded-2xl bg-gray-100' />
+          <Card key={i} padding={4}>
+            <VStack gap={2}>
+              <Skeleton width="60%" height={12} radius={1} index={i} />
+              <Skeleton width="80%" height={20} radius={1} index={i + 1} />
+            </VStack>
+          </Card>
         ))}
-      </div>
-      <div className='h-[400px] rounded-xl bg-gray-100' />
-    </div>
+      </Grid>
+      <Card padding={4}>
+        <Skeleton width="100%" height={360} radius={2} index={1} />
+      </Card>
+    </VStack>
   );
 }
 
 export default function InventoryPage() {
   const [tab, setTab] = useState<TabId>("stock");
+  const activeTab = TABS.find((t) => t.id === tab);
 
   return (
-    <div className='p-4 sm:p-6 xl:p-8 max-w-[1600px] mx-auto space-y-6'>
+    <AstryxPageFrame>
       <AdminPageHeader
-        title='Inventory'
-        badge='Live'
-        description='Stock, margin & GST purchase register. Operating costs (shipping, ads) are logged separately under Operating costs.'
+        title="Inventory"
+        badge="Live"
+        description="Stock, margin & GST purchase register. Operating costs (shipping, ads) are logged separately under Operating costs."
         actions={
-          <Link
-            href='/admin/products'
-            className='inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-800 hover:border-brand-300 hover:bg-brand-50/50 transition-colors'
-          >
-            <Warehouse className='h-4 w-4 text-brand-600' />
-            Products
-          </Link>
+          <Button
+            label="Products"
+            variant="secondary"
+            as={Link}
+            href="/admin/products"
+            icon={<Icon icon={Warehouse as IconType} size="sm" />}
+          />
         }
       />
 
-      {/* Tab Bar */}
-      <div className='flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden gap-1 bg-white rounded-2xl border border-gray-100 shadow-sm p-1.5'>
-        {TABS.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            onClick={() => setTab(id)}
-            className={cn(
-              "flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all flex-shrink-0",
-              tab === id ?
-                "bg-navy-900 text-white shadow-md"
-              : "text-gray-600 hover:bg-gray-100 hover:text-gray-900",
-            )}
+      <AstryxAnimatedItem index={1}>
+        <VStack gap={3}>
+          <TabList
+            value={tab}
+            onChange={(val) => setTab(val as TabId)}
+            role="tablist"
+            hasDivider
+            aria-label="Inventory sections"
           >
-            <Icon className='h-4 w-4 flex-shrink-0' />
-            {label}
-          </button>
-        ))}
-      </div>
+            {TABS.map(({ id, label, icon: TabIcon }) => (
+              <Tab
+                key={id}
+                value={id}
+                label={label}
+                panelId={`inventory-panel-${id}`}
+                icon={<Icon icon={TabIcon as IconType} size="sm" />}
+              />
+            ))}
+          </TabList>
 
-      {/* Tab description */}
-      <p className='text-sm text-gray-500 -mt-3'>
-        {TABS.find((t) => t.id === tab)?.desc}
-      </p>
+          {activeTab ? (
+            <Text type="supporting" color="secondary">
+              {activeTab.desc}
+            </Text>
+          ) : null}
+        </VStack>
+      </AstryxAnimatedItem>
 
-      {/* Tab Content */}
       <Suspense fallback={<TabSkeleton />}>
-        {tab === "stock" && <InventoryStockTab />}
-        {tab === "ledger" && <InventoryLedgerTab />}
-        {tab === "purchase" && <PurchaseInvoicesTab />}
-        {tab === "gst" && <GstSummaryTab />}
+        <div
+          key={tab}
+          id={`inventory-panel-${tab}`}
+          role="tabpanel"
+          className="astryx-panel-switch"
+        >
+          {tab === "stock" && <InventoryStockTab />}
+          {tab === "ledger" && <InventoryLedgerTab />}
+          {tab === "purchase" && <PurchaseInvoicesTab />}
+          {tab === "gst" && <GstSummaryTab />}
+        </div>
       </Suspense>
-    </div>
+    </AstryxPageFrame>
   );
 }

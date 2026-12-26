@@ -141,7 +141,7 @@ function DropSlot({
         if (idx === null) return;
         onDrop(idx);
       }}
-      className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg border-2 border-dashed transition-all ${
+      className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg border-2 border-dashed transition-colors ${
         over ?
           `${colors.bg} ${colors.border} ring-2 ${colors.ring}`
         : "border-gray-200 bg-gray-50/80"
@@ -151,7 +151,7 @@ function DropSlot({
         className={`w-3.5 h-3.5 ${over ? colors.text : "text-gray-400"}`}
       />
       <span
-        className={`text-[10px] font-bold uppercase tracking-wide ${over ? colors.text : "text-gray-500"}`}
+        className={`text-xs font-bold   ${over ? colors.text : "text-gray-500"}`}
       >
         {over ? "Release here" : label}
       </span>
@@ -195,7 +195,7 @@ function SplitPartnerSlot({
         if (idx === null) return;
         onAddPartner(idx);
       }}
-      className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg border-2 border-dashed transition-all ${
+      className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg border-2 border-dashed transition-colors ${
         over ?
           "border-violet-400 bg-violet-50 ring-2 ring-violet-300"
         : "border-violet-200 bg-violet-50/60"
@@ -205,7 +205,7 @@ function SplitPartnerSlot({
         className={`w-3.5 h-3.5 ${over ? "text-violet-700" : "text-violet-500"}`}
       />
       <span
-        className={`text-[10px] font-bold uppercase tracking-wide ${over ? "text-violet-800" : "text-violet-700"}`}
+        className={`text-xs font-bold   ${over ? "text-violet-800" : "text-violet-700"}`}
       >
         {over ?
           "Release 2nd photo"
@@ -240,7 +240,7 @@ function PlacedImage({
       <div className='space-y-1.5'>
         <div className='flex items-center gap-2 px-2 py-1.5 rounded-lg bg-emerald-100/80 border border-emerald-200'>
           <ThumbPreview url={rowUrl(rows[line.index])} />
-          <span className='text-[10px] font-bold text-emerald-900'>
+          <span className='text-xs font-bold text-emerald-900'>
             #{line.index} · {layoutLabel(layout)}
           </span>
           <button
@@ -277,7 +277,7 @@ function PlacedImage({
             />
           ))}
         </div>
-        <span className='text-[10px] font-bold text-violet-900'>
+        <span className='text-xs font-bold text-violet-900'>
           #{line.indices.join(" · #")} · Split Row
         </span>
         <button
@@ -330,7 +330,7 @@ function DraggableThumb({
         className='w-full h-full object-cover pointer-events-none'
         draggable={false}
       />
-      <span className='absolute bottom-0 inset-x-0 bg-black/70 text-[9px] text-white text-center font-bold py-0.5'>
+      <span className='absolute bottom-0 inset-x-0 bg-black/70 text-xs text-white text-center font-bold py-0.5'>
         #{index}
       </span>
     </div>
@@ -515,7 +515,7 @@ export default function BlogStoryPlanner({
           ))}
         </div>
         {draggingIndex !== null && (
-          <p className='text-[10px] font-semibold text-brand-700 -mt-2'>
+          <p className='text-xs font-semibold text-brand-700 -mt-2'>
             Dragging #{draggingIndex} - drop on a slot below
           </p>
         )}
@@ -536,7 +536,7 @@ export default function BlogStoryPlanner({
         >
           <div className='flex items-center gap-2 mb-3'>
             <Newspaper className='w-4 h-4 text-amber-700' />
-            <span className='text-xs font-bold text-amber-900 uppercase'>
+            <span className='text-xs font-bold text-amber-900'>
               Cover + listing card photo
             </span>
           </div>
@@ -554,22 +554,22 @@ export default function BlogStoryPlanner({
                   </div>
                 }
               </div>
-              <p className='text-[10px] font-bold text-amber-900 px-2 py-1.5 border-t border-amber-100'>
+              <p className='text-xs font-bold text-amber-900 px-2 py-1.5 border-t border-amber-100'>
                 Blog listing + article hero
               </p>
             </div>
             <div className='rounded-lg border border-amber-200 bg-white p-3 shadow-sm'>
-              <p className='text-[10px] uppercase tracking-wider text-amber-700 font-bold mb-1'>
+              <p className='text-xs text-amber-700 font-bold mb-1'>
                 Listing preview
               </p>
               <p className='text-sm font-serif font-bold text-gray-900 line-clamp-2'>
                 {title || "Your title"}
               </p>
-              <p className='text-[11px] text-gray-500 mt-1 line-clamp-3'>
+              <p className='text-xs text-gray-500 mt-1 line-clamp-3'>
                 {excerpt || "Excerpt text appears on blog cards…"}
               </p>
               {coverIndex >= 0 && (
-                <p className='text-[10px] text-emerald-700 font-semibold mt-2 flex items-center gap-1'>
+                <p className='text-xs text-emerald-700 font-semibold mt-2 flex items-center gap-1'>
                   <CheckCircle2 className='w-3 h-3' /> Using image #{coverIndex}
                 </p>
               )}
@@ -581,7 +581,7 @@ export default function BlogStoryPlanner({
               onClick={() =>
                 onRowsChange(applyPlacement(rows, coverIndex, "article"))
               }
-              className='mt-2 text-[10px] font-bold uppercase text-red-600 hover:underline'
+              className='mt-2 text-xs font-bold text-red-600 hover:underline'
             >
               Remove cover
             </button>
@@ -590,7 +590,7 @@ export default function BlogStoryPlanner({
 
         {/* Story sections */}
         <div className='space-y-4'>
-          <p className='text-xs font-bold text-gray-800 uppercase flex items-center gap-2'>
+          <p className='text-xs font-bold text-gray-800 flex items-center gap-2'>
             <ImageIcon className='w-4 h-4' /> Article sections
           </p>
 
@@ -650,7 +650,7 @@ export default function BlogStoryPlanner({
                   ))}
 
                   {sec.bodyPreview && (
-                    <p className='text-[11px] text-gray-500 leading-relaxed px-2 py-2 bg-gray-50 rounded-lg border border-gray-100'>
+                    <p className='text-xs text-gray-500 leading-relaxed px-2 py-2 bg-gray-50 rounded-lg border border-gray-100'>
                       {sec.bodyPreview}
                     </p>
                   )}
@@ -703,7 +703,7 @@ export default function BlogStoryPlanner({
         >
           <div className='flex items-center gap-2 mb-2'>
             <GalleryHorizontalEnd className='w-4 h-4 text-sky-700' />
-            <span className='text-xs font-bold text-sky-900 uppercase'>
+            <span className='text-xs font-bold text-sky-900'>
               End gallery (optional)
             </span>
           </div>

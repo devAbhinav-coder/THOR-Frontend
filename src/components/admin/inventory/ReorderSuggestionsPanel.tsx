@@ -29,7 +29,7 @@ export default function ReorderSuggestionsPanel({
   if (!items.length) return null;
 
   return (
-    <section className='rounded-[1.25rem] border border-navy-200/60 bg-gradient-to-br from-navy-50/40 to-white shadow-sm overflow-hidden'>
+    <section className='rounded-xl border border-navy-200/60 bg-gradient-to-br from-navy-50/40 to-white shadow-sm overflow-hidden'>
       <div className='px-4 py-3 border-b border-navy-100 flex flex-wrap items-center justify-between gap-2'>
         <div className='flex items-center gap-2'>
           <PackagePlus className='h-4 w-4 text-navy-700' />
@@ -37,7 +37,7 @@ export default function ReorderSuggestionsPanel({
             Reorder suggestions
           </h3>
         </div>
-        <p className='text-[10px] text-gray-500'>
+        <p className='text-xs text-gray-500'>
           Based on last {lookbackDays}d sales · {leadTimeDays}d lead time · WAC
           cost method
         </p>
@@ -45,7 +45,7 @@ export default function ReorderSuggestionsPanel({
       <div className='overflow-x-auto'>
         <table className='w-full text-xs min-w-[640px]'>
           <thead>
-            <tr className='bg-gray-50 text-[10px] text-gray-500 uppercase'>
+            <tr className='bg-gray-50 text-xs text-gray-500'>
               <th className='text-left px-4 py-2'>Product / SKU</th>
               <th className='text-right px-3 py-2'>Stock</th>
               <th className='text-right px-3 py-2'>Sold (30d)</th>
@@ -67,11 +67,11 @@ export default function ReorderSuggestionsPanel({
                     <p className='font-semibold text-gray-900 truncate max-w-[200px]'>
                       {item.productName}
                     </p>
-                    <p className='text-[10px] text-gray-500 font-mono'>
+                    <p className='text-xs text-gray-500 font-mono'>
                       {label}
                     </p>
                     {item.missingCost && (
-                      <span className='text-[9px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded mt-1 inline-block'>
+                      <span className='text-xs font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded mt-1 inline-block'>
                         No cost
                       </span>
                     )}
@@ -102,7 +102,7 @@ export default function ReorderSuggestionsPanel({
                     </span>
                   </td>
                   <td className='px-4 py-2.5 text-right'>
-                    <span className='text-[10px] font-bold bg-navy-100 text-navy-800 px-2 py-0.5 rounded-full tabular-nums'>
+                    <span className='text-xs font-bold bg-navy-100 text-navy-800 px-2 py-0.5 rounded-full tabular-nums'>
                       {item.priorityScore.toFixed(1)}
                     </span>
                   </td>

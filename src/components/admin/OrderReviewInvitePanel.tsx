@@ -213,7 +213,7 @@ export default function OrderReviewInvitePanel({ orderId, className }: Props) {
               />
               <div className='relative flex items-center justify-between gap-3'>
                 <div className='min-w-0 flex-1'>
-                  <p className='text-[9px] font-semibold uppercase tracking-[0.2em] text-[#e8d5a8]/90'>
+                  <p className='text-xs font-semibold text-[#e8d5a8]/90'>
                     The House of Rani
                   </p>
                   <h2
@@ -280,13 +280,13 @@ export default function OrderReviewInvitePanel({ orderId, className }: Props) {
               {/* URL */}
               <div className='rounded-xl border border-[#e8e0d4] bg-white px-3 py-2.5'>
                 <div className='flex items-center justify-between gap-2 mb-1'>
-                  <p className='text-[9px] font-semibold uppercase tracking-[0.14em] text-gray-400'>
+                  <p className='text-xs font-semibold text-gray-400'>
                     Secure URL
                   </p>
                   <button
                     type='button'
                     onClick={copyLink}
-                    className='inline-flex items-center gap-1 text-[11px] font-semibold text-[#3d2a1c] hover:text-brand-700'
+                    className='inline-flex items-center gap-1 text-xs font-semibold text-[#3d2a1c] hover:text-brand-700'
                   >
                     {copied ?
                       <Check className='h-3 w-3 text-emerald-600' />
@@ -294,12 +294,12 @@ export default function OrderReviewInvitePanel({ orderId, className }: Props) {
                     {copied ? "Copied" : "Copy"}
                   </button>
                 </div>
-                <p className='text-[10px] font-mono leading-snug text-[#1a2744] truncate select-all'>
+                <p className='text-xs font-mono leading-snug text-[#1a2744] truncate select-all'>
                   {data.invite.url}
                 </p>
               </div>
 
-              <p className='flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-gray-400'>
+              <p className='flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-400'>
                 <span className='inline-flex items-center gap-1'>
                   <Calendar className='h-3 w-3 text-[#c5a059]' />
                   Exp{" "}

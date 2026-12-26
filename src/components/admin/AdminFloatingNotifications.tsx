@@ -121,15 +121,15 @@ export default function AdminFloatingNotifications() {
       )}
       style={anchor ? { right: anchor.right, bottom: anchor.bottom } : undefined}
     >
-      <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-[#0c0f14]/95 px-2 py-2 shadow-[0_14px_32px_-16px_rgba(0,0,0,0.6)] backdrop-blur-sm">
+      <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-navy-900 px-2 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
         <button
           type="button"
           onPointerDown={startDrag}
-          className="group inline-flex h-8 w-6 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-white/[0.06] hover:text-slate-300 active:cursor-grabbing [touch-action:none] cursor-grab"
+          className="group inline-flex h-8 w-6 items-center justify-center rounded-md text-zinc-400 transition-colors duration-150 hover:bg-white/[0.08] hover:text-white active:cursor-grabbing [touch-action:none] cursor-grab"
           title="Drag to move notifications"
           aria-label="Drag notification widget"
         >
-          <GripVertical className="h-4 w-4" aria-hidden />
+          <GripVertical className="h-4 w-4" strokeWidth={1.5} aria-hidden />
         </button>
         <NotificationBell align="right" variant="admin" />
       </div>

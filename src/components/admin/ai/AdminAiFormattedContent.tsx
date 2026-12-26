@@ -34,7 +34,7 @@ export function AdminAiFormattedContent({ text = "", bullets, intro, className }
       <ul className="space-y-2.5">
         {items.map((b, i) => (
           <li key={i} className="flex gap-2.5 text-sm text-slate-700 leading-relaxed">
-            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-100 text-[10px] font-bold text-violet-700">
+            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-700">
               {i + 1}
             </span>
             <span className="flex-1">{b}</span>

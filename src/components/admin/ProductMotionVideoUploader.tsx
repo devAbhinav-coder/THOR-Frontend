@@ -257,13 +257,13 @@ export function ProductMotionVideoUploader({
           />
           {!hasSavedVideo && !isUploading ?
             <div className='flex items-center justify-between gap-2 border-t border-gray-100 bg-gray-50 px-3 py-2'>
-              <p className='text-[11px] text-gray-500'>
+              <p className='text-xs text-gray-500'>
                 Preview only - not saved yet
               </p>
               <button
                 type='button'
                 onClick={resetLocalAttempt}
-                className='text-[11px] font-semibold text-red-600 hover:text-red-700'
+                className='text-xs font-semibold text-red-600 hover:text-red-700'
               >
                 Clear
               </button>
@@ -302,7 +302,7 @@ export function ProductMotionVideoUploader({
               />
             </div>
           : null}
-          <p className='mt-2 text-[11px] text-gray-500'>
+          <p className='mt-2 text-xs text-gray-500'>
             {formatUploadBytes(progress.loaded)} /{" "}
             {formatUploadBytes(progress.total)}
             {progress.phase === "uploading" ?
@@ -320,7 +320,7 @@ export function ProductMotionVideoUploader({
       : null}
 
       {videoPublicId && hasSavedVideo ?
-        <p className='text-[11px] text-gray-400'>CDN ID: {videoPublicId}</p>
+        <p className='text-xs text-gray-400'>CDN ID: {videoPublicId}</p>
       : null}
     </div>
   );

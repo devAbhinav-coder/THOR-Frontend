@@ -75,7 +75,7 @@ function EngagementHeatmap({
           ))}
           {WEEKDAYS.map((label, dayIndex) => (
             <div key={`row-${dayIndex}`} className='contents'>
-              <div className='text-[9px] font-medium text-gray-500 flex items-center'>
+              <div className='text-xs font-medium text-gray-500 flex items-center'>
                 {label}
               </div>
               {Array.from({ length: 24 }, (_, hour) => {
@@ -149,7 +149,7 @@ export default function EngagementAnalyticsSection({
 
       <div className='grid grid-cols-2 lg:grid-cols-5 gap-2'>
         <div className='rounded-xl border border-gray-200 bg-white p-4 shadow-sm'>
-          <p className='text-[10px] font-bold uppercase text-gray-500'>
+          <p className='text-xs font-bold text-gray-500'>
             Page views timed
           </p>
           <p className='text-2xl font-bold tabular-nums text-navy-900 mt-1'>
@@ -157,7 +157,7 @@ export default function EngagementAnalyticsSection({
           </p>
         </div>
         <div className='rounded-xl border border-gray-200 bg-white p-4 shadow-sm'>
-          <p className='text-[10px] font-bold uppercase text-gray-500'>
+          <p className='text-xs font-bold text-gray-500'>
             Total time on site
           </p>
           <p className='text-2xl font-bold tabular-nums text-navy-900 mt-1'>
@@ -165,7 +165,7 @@ export default function EngagementAnalyticsSection({
           </p>
         </div>
         <div className='rounded-xl border border-gray-200 bg-white p-4 shadow-sm'>
-          <p className='text-[10px] font-bold uppercase text-gray-500'>
+          <p className='text-xs font-bold text-gray-500'>
             Meta events (mirror)
           </p>
           <p className='text-2xl font-bold tabular-nums text-navy-900 mt-1'>
@@ -173,7 +173,7 @@ export default function EngagementAnalyticsSection({
           </p>
         </div>
         <div className='rounded-xl border border-gray-200 bg-white p-4 shadow-sm'>
-          <p className='text-[10px] font-bold uppercase text-gray-500'>
+          <p className='text-xs font-bold text-gray-500'>
             GA4 events (mirror)
           </p>
           <p className='text-2xl font-bold tabular-nums text-navy-900 mt-1'>
@@ -181,7 +181,7 @@ export default function EngagementAnalyticsSection({
           </p>
         </div>
         <div className='rounded-xl border border-gray-200 bg-white p-4 shadow-sm'>
-          <p className='text-[10px] font-bold uppercase text-gray-500'>
+          <p className='text-xs font-bold text-gray-500'>
             Unified feed rows
           </p>
           <p className='text-2xl font-bold tabular-nums text-navy-900 mt-1'>
@@ -294,7 +294,7 @@ export default function EngagementAnalyticsSection({
               Products · dwell time
             </h3>
           </div>
-          <p className='text-[10px] text-gray-500 mb-2'>
+          <p className='text-xs text-gray-500 mb-2'>
             Which PDP they studied longest before leaving or buying.
           </p>
           {!page?.topProductDwell?.length ?
@@ -303,7 +303,7 @@ export default function EngagementAnalyticsSection({
               {page.topProductDwell.map((p) => (
                 <li
                   key={p.slug}
-                  className='flex justify-between gap-2 text-[11px] border-b border-gray-50 pb-1.5'
+                  className='flex justify-between gap-2 text-xs border-b border-gray-50 pb-1.5'
                 >
                   <Link
                     href={adminProductStoreHref({
@@ -337,7 +337,7 @@ export default function EngagementAnalyticsSection({
             </p>
           : <ul className='space-y-1.5'>
               {page.scrollDepthByPage.map((r) => (
-                <li key={r.page} className='text-[11px]'>
+                <li key={r.page} className='text-xs'>
                   <div className='flex justify-between mb-0.5'>
                     <span className='text-gray-700 truncate'>{r.page}</span>
                     <span className='font-bold tabular-nums'>
@@ -361,7 +361,7 @@ export default function EngagementAnalyticsSection({
         <h3 className='text-sm font-bold text-gray-900 mb-2'>
           Unified activity stream
         </h3>
-        <p className='text-[10px] text-gray-500 mb-3'>
+        <p className='text-xs text-gray-500 mb-3'>
           Commerce + page time + Meta + GA4 mirror — newest first.
         </p>
         {!engagement.unifiedFeed?.length ?
@@ -369,7 +369,7 @@ export default function EngagementAnalyticsSection({
             Stream populates as the store is used.
           </p>
         : <div className='overflow-x-auto'>
-            <table className='w-full text-[10px]'>
+            <table className='w-full text-xs'>
               <thead>
                 <tr className='text-left text-gray-400 border-b border-gray-100'>
                   <th className='py-1.5 pr-2'>When</th>

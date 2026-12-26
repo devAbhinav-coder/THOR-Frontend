@@ -1,12 +1,40 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw, History, ArrowUp, ArrowDown } from "lucide-react";
 import { inventoryApi } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import toast from "react-hot-toast";
+import {
+  AstryxFilterBar,
+  AstryxSection,
+} from "@/components/admin/astryx";
+import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { DateInput } from "@astryxdesign/core/DateInput";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { HStack, VStack } from "@astryxdesign/core/Layout";
+import { Pagination } from "@astryxdesign/core/Pagination";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from "@astryxdesign/core/Table";
+import { Text } from "@astryxdesign/core/Text";
+
+type IsoDate =
+  `${number}${number}${number}${number}-${number}${number}-${number}${number}`;
+
+function toIsoDate(value: string): IsoDate | undefined {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? (value as IsoDate) : undefined;
+}
 
 interface LedgerEntry {
   _id: string;
@@ -21,13 +49,16 @@ interface LedgerEntry {
   createdAt: string;
 }
 
-const REASON_LABELS: Record<string, { label: string; color: string }> = {
-  sale: { label: "Sale", color: "bg-blue-100 text-blue-700" },
-  sale_return: { label: "Sale Return", color: "bg-purple-100 text-purple-700" },
-  purchase: { label: "Purchase", color: "bg-emerald-100 text-emerald-700" },
-  damage: { label: "Damage", color: "bg-red-100 text-red-700" },
-  manual_correction: { label: "Manual", color: "bg-amber-100 text-amber-700" },
-  opening_stock: { label: "Opening", color: "bg-gray-100 text-gray-700" },
+const REASON_LABELS: Record<
+  string,
+  { label: string; variant: BadgeVariant }
+> = {
+  sale: { label: "Sale", variant: "info" },
+  sale_return: { label: "Sale Return", variant: "purple" },
+  purchase: { label: "Purchase", variant: "success" },
+  damage: { label: "Damage", variant: "error" },
+  manual_correction: { label: "Manual", variant: "warning" },
+  opening_stock: { label: "Opening", variant: "neutral" },
 };
 
 export default function InventoryLedgerTab() {
@@ -37,6 +68,17 @@ export default function InventoryLedgerTab() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [applied, setApplied] = useState({ reason: "", from: "", to: "" });
+
+  const reasonOptions = useMemo(
+    () => [
+      { value: "__all__", label: "All reasons" },
+      ...Object.entries(REASON_LABELS).map(([value, { label }]) => ({
+        value,
+        label,
+      })),
+    ],
+    [],
+  );
 
   const {
     data,
@@ -78,243 +120,300 @@ export default function InventoryLedgerTab() {
   };
 
   return (
-    <div className='space-y-4'>
-      {/* Filters */}
-      <div className='bg-white rounded-xl border border-gray-100 shadow-sm p-4'>
-        <div className='flex flex-wrap gap-3 items-end'>
-          <div className='flex-1 min-w-[160px]'>
-            <label className='text-xs font-semibold text-gray-600 mb-1 block'>
-              Reason
-            </label>
-            <select
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              className='w-full h-9 px-3 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none'
-            >
-              <option value=''>All reasons</option>
-              {Object.entries(REASON_LABELS).map(([v, { label }]) => (
-                <option key={v} value={v}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className='text-xs font-semibold text-gray-600 mb-1 block'>
-              From
-            </label>
-            <input
-              type='date'
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-              className='h-9 px-3 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none'
+    <VStack gap={4}>
+      <AstryxFilterBar index={0}>
+        <HStack gap={3} vAlign="end" wrap="wrap">
+          <div style={{ flex: "1 1 180px", minWidth: 160 }}>
+            <Selector
+              label="Reason"
+              size="sm"
+              options={reasonOptions}
+              value={reason || "__all__"}
+              onChange={(val) => setReason(val === "__all__" ? "" : val)}
             />
           </div>
-          <div>
-            <label className='text-xs font-semibold text-gray-600 mb-1 block'>
-              To
-            </label>
-            <input
-              type='date'
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              className='h-9 px-3 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none'
+          <div style={{ minWidth: 165 }}>
+            <DateInput
+              label="From"
+              size="sm"
+              format="system_date"
+              value={toIsoDate(from)}
+              onChange={(val) => setFrom(val ?? "")}
+            />
+          </div>
+          <div style={{ minWidth: 165 }}>
+            <DateInput
+              label="To"
+              size="sm"
+              format="system_date"
+              value={toIsoDate(to)}
+              onChange={(val) => setTo(val ?? "")}
             />
           </div>
           <Button
-            variant='brand'
-            size='sm'
-            className='rounded-xl h-9'
+            label="Apply"
+            variant="primary"
+            size="sm"
             onClick={applyFilters}
-          >
-            Apply
-          </Button>
-          <button
+          />
+          <Button
+            label="Refresh ledger"
+            isIconOnly
+            size="sm"
+            variant="secondary"
+            isLoading={isFetching}
+            icon={
+              !isFetching ? (
+                <Icon icon={RefreshCw as IconType} size="sm" />
+              ) : undefined
+            }
             onClick={() => void refetch()}
-            className='p-2 rounded-xl border border-gray-200 hover:bg-gray-50'
-          >
-            <RefreshCw
-              className={`h-4 w-4 text-gray-500 ${isFetching ? "animate-spin" : ""}`}
-            />
-          </button>
-        </div>
-      </div>
+          />
+        </HStack>
+      </AstryxFilterBar>
 
-      <div className='bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden'>
-        <div className='px-4 py-3 border-b border-gray-100 flex items-center gap-2'>
-          <History className='h-4 w-4 text-gray-500' />
-          <h3 className='font-semibold text-gray-900 text-sm'>
-            Stock Movement Log
-          </h3>
-          <span className='ml-auto text-xs text-gray-400'>{total} entries</span>
-        </div>
-
+      <AstryxSection
+        title="Stock Movement Log"
+        icon={History}
+        badge={`${total} entries`}
+        padding={0}
+        index={1}
+      >
         {/* Desktop table */}
-        <div className='hidden sm:block overflow-x-auto'>
-          <table className='w-full text-sm'>
-            <thead>
-              <tr className='bg-gray-50 text-xs text-gray-500 uppercase tracking-wider'>
-                <th className='text-left px-4 py-3'>Product / SKU</th>
-                <th className='text-left px-4 py-3'>Change</th>
-                <th className='text-left px-4 py-3'>After</th>
-                <th className='text-left px-4 py-3'>Reason</th>
-                <th className='text-left px-4 py-3'>Note</th>
-                <th className='text-left px-4 py-3'>By</th>
-                <th className='text-left px-4 py-3'>When</th>
-              </tr>
-            </thead>
-            <tbody className='divide-y divide-gray-50'>
-              {loading ?
+        <div className="hidden sm:block" style={{ overflowX: "auto" }}>
+          <Table density="balanced" dividers="rows" hasHover>
+            <TableHeader>
+              <TableRow isHeaderRow>
+                <TableHeaderCell>Product / SKU</TableHeaderCell>
+                <TableHeaderCell>Change</TableHeaderCell>
+                <TableHeaderCell>After</TableHeaderCell>
+                <TableHeaderCell>Reason</TableHeaderCell>
+                <TableHeaderCell>Note</TableHeaderCell>
+                <TableHeaderCell>By</TableHeaderCell>
+                <TableHeaderCell>When</TableHeaderCell>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
                 [...Array(8)].map((_, i) => (
-                  <tr key={i}>
-                    <td colSpan={7} className='px-4 py-3'>
-                      <div className='h-4 bg-gray-100 rounded animate-pulse' />
-                    </td>
-                  </tr>
+                  <TableRow key={i}>
+                    <TableCell colSpan={7}>
+                      <Skeleton width="100%" height={16} radius={1} index={i} />
+                    </TableCell>
+                  </TableRow>
                 ))
-              : entries.length === 0 ?
-                <tr>
-                  <td
+              ) : entries.length === 0 ? (
+                <TableRow>
+                  <TableCell
                     colSpan={7}
-                    className='py-16 text-center text-sm text-gray-400'
+                    style={{ textAlign: "center", paddingBlock: 64 }}
                   >
-                    No ledger entries yet
-                  </td>
-                </tr>
-              : entries.map((e) => {
+                    <Text type="supporting" color="secondary">
+                      No ledger entries yet
+                    </Text>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                entries.map((e) => {
                   const r = REASON_LABELS[e.reason] ?? {
                     label: e.reason,
-                    color: "bg-gray-100 text-gray-700",
+                    variant: "neutral" as BadgeVariant,
                   };
                   return (
-                    <tr
-                      key={e._id}
-                      className='hover:bg-gray-50 transition-colors'
-                    >
-                      <td className='px-4 py-3'>
-                        <p className='font-medium text-gray-900 truncate max-w-[180px]'>
-                          {e.productName}
-                        </p>
-                        <p className='text-xs text-gray-400'>
-                          {e.variantLabel || e.sku}
-                        </p>
-                      </td>
-                      <td className='px-4 py-3'>
-                        <span
-                          className={`inline-flex items-center gap-1 text-sm font-bold ${e.delta > 0 ? "text-emerald-600" : "text-red-600"}`}
+                    <TableRow key={e._id} className="astryx-row-interactive">
+                      <TableCell>
+                        <VStack gap={0.5} style={{ maxWidth: 200 }}>
+                          <Text
+                            type="body"
+                            weight="medium"
+                            color="primary"
+                            maxLines={1}
+                          >
+                            {e.productName}
+                          </Text>
+                          <Text
+                            type="supporting"
+                            color="secondary"
+                            maxLines={1}
+                          >
+                            {e.variantLabel || e.sku}
+                          </Text>
+                        </VStack>
+                      </TableCell>
+                      <TableCell>
+                        <HStack
+                          gap={1}
+                          vAlign="center"
+                          style={{
+                            color:
+                              e.delta > 0
+                                ? "var(--color-text-success)"
+                                : "var(--color-text-error)",
+                          }}
                         >
-                          {e.delta > 0 ?
-                            <ArrowUp className='h-3.5 w-3.5' />
-                          : <ArrowDown className='h-3.5 w-3.5' />}
-                          {e.delta > 0 ? `+${e.delta}` : e.delta}
-                        </span>
-                      </td>
-                      <td className='px-4 py-3 text-sm text-gray-700 font-semibold'>
-                        {e.stockAfter}
-                      </td>
-                      <td className='px-4 py-3'>
-                        <span
-                          className={`text-xs font-semibold px-2 py-0.5 rounded-full ${r.color}`}
+                          <Icon
+                            icon={
+                              (e.delta > 0 ? ArrowUp : ArrowDown) as IconType
+                            }
+                            size="sm"
+                          />
+                          <Text
+                            type="body"
+                            weight="semibold"
+                            hasTabularNumbers
+                            style={{ color: "inherit" }}
+                          >
+                            {e.delta > 0 ? `+${e.delta}` : e.delta}
+                          </Text>
+                        </HStack>
+                      </TableCell>
+                      <TableCell>
+                        <Text
+                          type="body"
+                          weight="semibold"
+                          color="primary"
+                          hasTabularNumbers
                         >
-                          {r.label}
-                        </span>
-                      </td>
-                      <td className='px-4 py-3 text-xs text-gray-500 max-w-[140px] truncate'>
-                        {e.note || "-"}
-                      </td>
-                      <td className='px-4 py-3 text-xs text-gray-500'>
-                        {e.actor?.name || "System"}
-                      </td>
-                      <td className='px-4 py-3 text-xs text-gray-400'>
-                        {formatDate(e.createdAt)}
-                      </td>
-                    </tr>
+                          {e.stockAfter}
+                        </Text>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={r.variant} label={r.label} />
+                      </TableCell>
+                      <TableCell>
+                        <Text
+                          type="supporting"
+                          color="secondary"
+                          maxLines={1}
+                          style={{ maxWidth: 160, display: "block" }}
+                        >
+                          {e.note || "-"}
+                        </Text>
+                      </TableCell>
+                      <TableCell>
+                        <Text type="supporting" color="secondary">
+                          {e.actor?.name || "System"}
+                        </Text>
+                      </TableCell>
+                      <TableCell>
+                        <Text
+                          type="supporting"
+                          color="disabled"
+                          hasTabularNumbers
+                        >
+                          {formatDate(e.createdAt)}
+                        </Text>
+                      </TableCell>
+                    </TableRow>
                   );
                 })
-              }
-            </tbody>
-          </table>
+              )}
+            </TableBody>
+          </Table>
         </div>
 
         {/* Mobile cards */}
-        <div className='sm:hidden divide-y divide-gray-100'>
-          {loading ?
-            [...Array(4)].map((_, i) => (
-              <div key={i} className='p-4'>
-                <div className='h-4 bg-gray-100 rounded animate-pulse' />
-              </div>
-            ))
-          : entries.map((e) => {
-              const r = REASON_LABELS[e.reason] ?? {
-                label: e.reason,
-                color: "bg-gray-100 text-gray-700",
-              };
-              return (
-                <div key={e._id} className='p-4 space-y-1'>
-                  <div className='flex items-start justify-between gap-3'>
-                    <div>
-                      <p className='text-sm font-semibold text-gray-900'>
-                        {e.productName}
-                      </p>
-                      <p className='text-xs text-gray-400'>
-                        {e.variantLabel || e.sku}
-                      </p>
-                    </div>
-                    <span
-                      className={`text-sm font-bold ${e.delta > 0 ? "text-emerald-600" : "text-red-600"}`}
-                    >
-                      {e.delta > 0 ? `+${e.delta}` : e.delta}
-                    </span>
+        <div className="sm:hidden">
+          {loading ? (
+            <VStack gap={0}>
+              {[...Array(4)].map((_, i) => (
+                <div key={i}>
+                  <div style={{ padding: "var(--spacing-4, 16px)" }}>
+                    <Skeleton width="100%" height={18} radius={1} index={i} />
                   </div>
-                  <div className='flex items-center gap-2 flex-wrap'>
-                    <span
-                      className={`text-xs font-semibold px-2 py-0.5 rounded-full ${r.color}`}
-                    >
-                      {r.label}
-                    </span>
-                    <span className='text-xs text-gray-400'>
-                      {formatDate(e.createdAt)}
-                    </span>
-                    {e.note && (
-                      <span className='text-xs text-gray-500 italic'>
-                        {e.note}
-                      </span>
-                    )}
-                  </div>
+                  {i < 3 ? <Divider /> : null}
                 </div>
-              );
-            })
-          }
+              ))}
+            </VStack>
+          ) : entries.length === 0 ? (
+            <div style={{ paddingBlock: 48, textAlign: "center" }}>
+              <Text type="supporting" color="secondary">
+                No ledger entries yet
+              </Text>
+            </div>
+          ) : (
+            <VStack gap={0}>
+              {entries.map((e, idx) => {
+                const r = REASON_LABELS[e.reason] ?? {
+                  label: e.reason,
+                  variant: "neutral" as BadgeVariant,
+                };
+                return (
+                  <div key={e._id}>
+                    <div style={{ padding: "var(--spacing-4, 16px)" }}>
+                      <VStack gap={1.5}>
+                        <HStack hAlign="between" vAlign="start" gap={3}>
+                          <VStack gap={0.5} style={{ minWidth: 0 }}>
+                            <Text
+                              type="body"
+                              weight="semibold"
+                              color="primary"
+                            >
+                              {e.productName}
+                            </Text>
+                            <Text type="supporting" color="secondary">
+                              {e.variantLabel || e.sku}
+                            </Text>
+                          </VStack>
+                          <Text
+                            type="body"
+                            weight="semibold"
+                            hasTabularNumbers
+                            style={{
+                              color:
+                                e.delta > 0
+                                  ? "var(--color-text-success)"
+                                  : "var(--color-text-error)",
+                            }}
+                          >
+                            {e.delta > 0 ? `+${e.delta}` : e.delta}
+                          </Text>
+                        </HStack>
+                        <HStack gap={2} vAlign="center" wrap="wrap">
+                          <Badge variant={r.variant} label={r.label} />
+                          <Text type="supporting" color="disabled">
+                            {formatDate(e.createdAt)}
+                          </Text>
+                          {e.note ? (
+                            <Text
+                              type="supporting"
+                              color="secondary"
+                              style={{ fontStyle: "italic" }}
+                            >
+                              {e.note}
+                            </Text>
+                          ) : null}
+                        </HStack>
+                      </VStack>
+                    </div>
+                    {idx < entries.length - 1 ? <Divider /> : null}
+                  </div>
+                );
+              })}
+            </VStack>
+          )}
         </div>
 
-        {totalPages > 1 && (
-          <div className='flex items-center justify-between px-4 py-3 border-t border-gray-100'>
-            <p className='text-xs text-gray-500'>
-              Page {page} of {totalPages}
-            </p>
-            <div className='flex gap-2'>
-              <Button
-                variant='outline'
-                size='sm'
-                className='rounded-lg'
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                Prev
-              </Button>
-              <Button
-                variant='outline'
-                size='sm'
-                className='rounded-lg'
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Next
-              </Button>
+        {totalPages > 1 ? (
+          <>
+            <Divider />
+            <div style={{ padding: "var(--spacing-3, 12px) var(--spacing-4, 16px)" }}>
+              <HStack hAlign="between" vAlign="center" wrap="wrap" gap={2}>
+                <Text type="supporting" color="secondary" hasTabularNumbers>
+                  Page {page} of {totalPages}
+                </Text>
+                <Pagination
+                  page={page}
+                  totalPages={totalPages}
+                  variant="compact"
+                  size="sm"
+                  onChange={setPage}
+                />
+              </HStack>
             </div>
-          </div>
-        )}
-      </div>
-    </div>
+          </>
+        ) : null}
+      </AstryxSection>
+    </VStack>
   );
 }

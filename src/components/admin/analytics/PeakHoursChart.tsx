@@ -33,7 +33,7 @@ export default function PeakHoursChart({ data }: { data: HourRow[] }) {
 
   return (
     <div className='space-y-2'>
-      <div className='flex flex-wrap gap-2 text-[10px]'>
+      <div className='flex flex-wrap gap-2 text-xs'>
         <span className='rounded-full bg-brand-50 text-brand-800 border border-brand-100 px-2 py-0.5 font-semibold tabular-nums'>
           Peak {peakHour.hour}:00 · {peakHour.orders} orders
         </span>
@@ -67,7 +67,7 @@ export default function PeakHoursChart({ data }: { data: HourRow[] }) {
                   style={{ height: BAR_MAX_PX }}
                 >
                   <div
-                    className={`w-[80%] max-w-[20px] rounded-t-[3px] transition-all duration-500 ${
+                    className={`w-[80%] max-w-[20px] rounded-t-[3px] transition-colors duration-500 ${
                       h.orders === 0 ? "bg-gray-200"
                       : isPeak ?
                         "bg-gradient-to-t from-navy-900 via-brand-600 to-gold-400"
@@ -80,7 +80,7 @@ export default function PeakHoursChart({ data }: { data: HourRow[] }) {
                   {h.hour}
                 </span>
                 <div className='absolute bottom-full mb-2 left-1/2 -translate-x-1/2 hidden group-hover:block z-20 pointer-events-none'>
-                  <div className='w-28 rounded-lg bg-navy-950 text-white text-[9px] p-2 shadow-xl border border-brand-500/30'>
+                  <div className='w-28 rounded-lg bg-navy-950 text-white text-xs p-2 shadow-sm border border-brand-500/30'>
                     <p className='font-bold mb-1'>{h.hour}:00 IST</p>
                     <p className='tabular-nums'>{h.orders} orders</p>
                     <p className='tabular-nums font-bold text-brand-300'>

@@ -65,7 +65,7 @@ export default function ProductSeoChecklist({
     >
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <div>
-          <p className='text-xs font-bold text-gray-500 uppercase tracking-widest'>
+          <p className='text-xs font-bold text-gray-500'>
             Google SEO checklist
           </p>
           <p className='text-xs text-gray-500 mt-0.5'>
@@ -113,7 +113,7 @@ export default function ProductSeoChecklist({
                   </span>
                   <span
                     className={cn(
-                      "text-[10px] font-bold uppercase px-1.5 py-0.5 rounded",
+                      "text-xs font-bold px-1.5 py-0.5 rounded",
                       style.badge,
                     )}
                   >

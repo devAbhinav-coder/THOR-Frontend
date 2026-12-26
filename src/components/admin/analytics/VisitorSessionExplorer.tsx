@@ -84,14 +84,14 @@ function CopyField({
   if (!value) {
     return (
       <div className='rounded-lg border border-dashed border-gray-200 bg-gray-50/80 p-2.5'>
-        <p className='text-[10px] font-bold uppercase text-gray-400'>{label}</p>
+        <p className='text-xs font-bold text-gray-400'>{label}</p>
         <p className='text-xs text-gray-400 mt-1'>Not linked yet</p>
       </div>
     );
   }
   return (
     <div className='rounded-lg border border-gray-200 bg-gray-50/80 p-2.5'>
-      <p className='text-[10px] font-bold uppercase text-gray-500'>{label}</p>
+      <p className='text-xs font-bold text-gray-500'>{label}</p>
       <div className='flex items-start gap-1.5 mt-1'>
         <p
           className={`text-xs text-gray-800 flex-1 break-all ${mono ? "font-mono" : ""}`}
@@ -296,7 +296,7 @@ export default function VisitorSessionExplorer({
       />
 
       <div className='rounded-lg border border-brand-200/60 bg-brand-50/40 p-3 space-y-2'>
-        <p className='text-[10px] font-bold uppercase text-brand-900/80 flex items-center gap-1.5'>
+        <p className='text-xs font-bold text-brand-900/80 flex items-center gap-1.5'>
           <History className='h-3.5 w-3.5' />
           Recent live sessions (last 7 days)
         </p>
@@ -310,7 +310,7 @@ export default function VisitorSessionExplorer({
             Sessions appear when shoppers browse the storefront (visit tracking).
           </p>
         : <div className='overflow-x-auto max-h-36 overflow-y-auto'>
-            <table className='w-full text-[10px]'>
+            <table className='w-full text-xs'>
               <thead>
                 <tr className='text-left text-gray-400'>
                   <th className='py-1 pr-2'>When</th>
@@ -344,7 +344,7 @@ export default function VisitorSessionExplorer({
                         type='button'
                         size='sm'
                         variant='secondary'
-                        className='h-7 text-[10px]'
+                        className='h-7 text-xs'
                         onClick={() => openRecentSession(row)}
                       >
                         Load journey
@@ -413,7 +413,7 @@ export default function VisitorSessionExplorer({
 
       {identity ?
         <div className='space-y-2'>
-          <p className='text-[10px] font-bold uppercase text-gray-500'>
+          <p className='text-xs font-bold text-gray-500'>
             Resolved visitor (auto-linked)
           </p>
           <div className='grid grid-cols-1 md:grid-cols-3 gap-2'>
@@ -426,7 +426,7 @@ export default function VisitorSessionExplorer({
             <CopyField label='User id' value={identity.userId ?? ""} mono />
           </div>
           {identity.sessionKeys && identity.sessionKeys.length > 1 ?
-            <p className='text-[10px] text-gray-400'>
+            <p className='text-xs text-gray-400'>
               Merged {identity.sessionKeys.length} session keys for this shopper
               (multi-tab / return visits).
             </p>
@@ -434,13 +434,13 @@ export default function VisitorSessionExplorer({
           {identity.userId ?
             <Link
               href={`/admin/users?highlight=${encodeURIComponent(identity.userId)}`}
-              className='text-[10px] text-brand-700 hover:underline'
+              className='text-xs text-brand-700 hover:underline'
             >
               Open customer in Users →
             </Link>
           : null}
           {hasReplay ?
-            <p className='text-[10px] text-emerald-700'>
+            <p className='text-xs text-emerald-700'>
               Session replay available for primary key.
             </p>
           : null}
@@ -460,7 +460,7 @@ export default function VisitorSessionExplorer({
 
       {events.length > 0 ?
         <div className='overflow-x-auto max-h-[420px] overflow-y-auto border border-gray-100 rounded-lg'>
-          <table className='w-full text-[10px]'>
+          <table className='w-full text-xs'>
             <thead className='sticky top-0 bg-gray-50'>
               <tr className='text-left text-gray-500 border-b border-gray-100'>
                 <th className='py-2 px-2'>When</th>
@@ -482,7 +482,7 @@ export default function VisitorSessionExplorer({
                     </td>
                     <td className='py-1.5 px-2'>
                       <span
-                        className={`uppercase font-bold text-[9px] px-1.5 py-0.5 rounded ${style.className}`}
+                        className={` font-bold text-xs px-1.5 py-0.5 rounded ${style.className}`}
                       >
                         {style.label}
                       </span>

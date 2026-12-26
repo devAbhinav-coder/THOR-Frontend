@@ -25,7 +25,7 @@ export default function OrderMarketingAttributionCard({
   return (
     <div className="rounded-xl border border-brand-100 bg-brand-50/40 p-4 space-y-3">
       <div>
-        <p className="text-[10px] font-bold uppercase tracking-wide text-brand-700">
+        <p className="text-xs font-bold text-brand-700">
           Ad source
         </p>
         {summary ?
@@ -47,7 +47,7 @@ export default function OrderMarketingAttributionCard({
         </dl>
       : null}
       {attribution.fbclid ?
-        <p className="text-[10px] text-gray-500">Meta click saved</p>
+        <p className="text-xs text-gray-500">Meta click saved</p>
       : null}
     </div>
   );

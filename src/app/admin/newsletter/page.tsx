@@ -3,6 +3,30 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Mail, Search, Users } from "lucide-react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Center } from "@astryxdesign/core/Center";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { HStack, VStack } from "@astryxdesign/core/Layout";
+import { Pagination } from "@astryxdesign/core/Pagination";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from "@astryxdesign/core/Table";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import {
+  AstryxFilterBar,
+  AstryxPageFrame,
+  AstryxSection,
+} from "@/components/admin/astryx";
 import { adminApi } from "@/lib/api";
 
 type Subscriber = {
@@ -18,6 +42,12 @@ function sourceLabel(source?: string) {
   if (source === "blog_listing") return "Blog listing";
   return source || "-";
 }
+
+const ACTIVE_FILTER_OPTIONS = [
+  { value: "all", label: "All" },
+  { value: "true", label: "Active only" },
+  { value: "false", label: "Inactive" },
+];
 
 export default function AdminNewsletterPage() {
   const [page, setPage] = useState(1);
@@ -43,147 +73,158 @@ export default function AdminNewsletterPage() {
   const totalPages = Math.max(1, pagination?.totalPages ?? 1);
 
   return (
-    <div className='p-6'>
-      <div className='flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8'>
-        <div>
-          <h1 className='text-2xl font-bold text-gray-900 font-serif flex items-center gap-2'>
-            <Mail className='w-6 h-6 text-rose-600' />
-            Journal subscribers
-          </h1>
-          <p className='text-sm text-gray-500 mt-1'>
-            Emails from The Inner Circle subscribe form on blog pages.
-          </p>
-        </div>
-        <div className='flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-800 text-sm font-semibold'>
-          <Users className='w-4 h-4' />
-          {activeCount} active
-        </div>
-      </div>
-
-      <div className='flex flex-col sm:flex-row gap-3 mb-6'>
-        <div className='relative flex-1 max-w-md'>
-          <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400' />
-          <input
-            type='search'
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            placeholder='Search by email…'
-            className='w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-400'
+    <AstryxPageFrame>
+      <AdminPageHeader
+        title="Journal subscribers"
+        description="Emails from The Inner Circle subscribe form on blog pages."
+        actions={
+          <Badge
+            variant="success"
+            icon={<Icon icon={Users as IconType} size="sm" />}
+            label={`${activeCount} active`}
           />
-        </div>
-        <select
-          value={activeFilter}
-          onChange={(e) => {
-            setActiveFilter(e.target.value as "all" | "true" | "false");
-            setPage(1);
-          }}
-          className='px-3 py-2.5 border border-gray-200 rounded-lg text-sm bg-white'
-        >
-          <option value='all'>All</option>
-          <option value='true'>Active only</option>
-          <option value='false'>Inactive</option>
-        </select>
-      </div>
+        }
+      />
 
-      <div className='bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden'>
-        <div className='overflow-x-auto'>
-          <table className='w-full text-sm'>
-            <thead className='bg-gray-50 border-b border-gray-100'>
-              <tr>
-                <th className='text-left px-4 py-3 font-semibold text-gray-600'>
-                  Email
-                </th>
-                <th className='text-left px-4 py-3 font-semibold text-gray-600'>
-                  Source
-                </th>
-                <th className='text-left px-4 py-3 font-semibold text-gray-600'>
-                  Status
-                </th>
-                <th className='text-left px-4 py-3 font-semibold text-gray-600'>
-                  Joined
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading ?
-                <tr>
-                  <td
-                    colSpan={4}
-                    className='px-4 py-12 text-center text-gray-400'
-                  >
-                    Loading subscribers…
-                  </td>
-                </tr>
-              : subscribers.length === 0 ?
-                <tr>
-                  <td
-                    colSpan={4}
-                    className='px-4 py-12 text-center text-gray-400'
-                  >
-                    No subscribers yet.
-                  </td>
-                </tr>
-              : subscribers.map((row) => (
-                  <tr
-                    key={row._id || row.email}
-                    className='border-b border-gray-50 hover:bg-gray-50/50'
-                  >
-                    <td className='px-4 py-3 font-medium text-gray-900'>
-                      {row.email}
-                    </td>
-                    <td className='px-4 py-3 text-gray-600'>
-                      {sourceLabel(row.source)}
-                    </td>
-                    <td className='px-4 py-3'>
-                      <span
-                        className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                          row.isActive !== false ?
-                            "bg-emerald-100 text-emerald-800"
-                          : "bg-gray-100 text-gray-600"
-                        }`}
-                      >
-                        {row.isActive !== false ? "Active" : "Inactive"}
-                      </span>
-                    </td>
-                    <td className='px-4 py-3 text-gray-500'>
-                      {row.createdAt ?
-                        new Date(row.createdAt).toLocaleDateString()
-                      : "-"}
-                    </td>
-                  </tr>
-                ))
-              }
-            </tbody>
-          </table>
-        </div>
-
-        {totalPages > 1 && (
-          <div className='flex items-center justify-between px-4 py-3 border-t border-gray-100 bg-gray-50/50'>
-            <button
-              type='button'
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className='text-xs font-semibold uppercase text-gray-600 disabled:opacity-40'
-            >
-              Previous
-            </button>
-            <span className='text-xs text-gray-500'>
-              Page {page} of {totalPages}
-            </span>
-            <button
-              type='button'
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
-              className='text-xs font-semibold uppercase text-gray-600 disabled:opacity-40'
-            >
-              Next
-            </button>
+      <AstryxFilterBar index={1}>
+        <HStack gap={3} vAlign="center" wrap="wrap">
+          <div style={{ flex: "1 1 260px", maxWidth: 420 }}>
+            <TextInput
+              type="search"
+              label="Search by email"
+              isLabelHidden
+              value={search}
+              onChange={(val) => {
+                setSearch(val);
+                setPage(1);
+              }}
+              placeholder="Search by email…"
+              startIcon={Search as IconType}
+              hasClear
+              width="100%"
+            />
           </div>
-        )}
-      </div>
-    </div>
+          <div style={{ minWidth: 180 }}>
+            <Selector
+              label="Subscriber status"
+              isLabelHidden
+              options={ACTIVE_FILTER_OPTIONS}
+              value={activeFilter}
+              onChange={(val) => {
+                setActiveFilter(val as "all" | "true" | "false");
+                setPage(1);
+              }}
+              width="100%"
+            />
+          </div>
+        </HStack>
+      </AstryxFilterBar>
+
+      <AstryxSection
+        title="Subscribers"
+        icon={Mail}
+        badge={pagination?.total ? `${pagination.total} total` : undefined}
+        contentPadding={0}
+        index={2}
+      >
+        <VStack gap={0}>
+          <div style={{ overflowX: "auto" }}>
+            <Table density="balanced" dividers="rows" hasHover style={{ width: "100%" }}>
+              <TableHeader>
+                <TableRow isHeaderRow>
+                  <TableHeaderCell>Email</TableHeaderCell>
+                  <TableHeaderCell>Source</TableHeaderCell>
+                  <TableHeaderCell>Status</TableHeaderCell>
+                  <TableHeaderCell>Joined</TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {isLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={4}>
+                      <Center padding={8}>
+                        <Spinner size="md" label="Loading subscribers…" />
+                      </Center>
+                    </TableCell>
+                  </TableRow>
+                ) : subscribers.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={4}>
+                      <Center padding={8}>
+                        <Text type="body" color="secondary">
+                          No subscribers yet.
+                        </Text>
+                      </Center>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  subscribers.map((row) => (
+                    <TableRow
+                      key={row._id || row.email}
+                      className="astryx-row-interactive"
+                    >
+                      <TableCell>
+                        <Text type="body" weight="medium" color="primary">
+                          {row.email}
+                        </Text>
+                      </TableCell>
+                      <TableCell>
+                        <Text type="body" color="secondary">
+                          {sourceLabel(row.source)}
+                        </Text>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={row.isActive !== false ? "success" : "neutral"}
+                          label={row.isActive !== false ? "Active" : "Inactive"}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Text
+                          type="supporting"
+                          color="secondary"
+                          hasTabularNumbers
+                        >
+                          {row.createdAt
+                            ? new Date(row.createdAt).toLocaleDateString()
+                            : "-"}
+                        </Text>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+
+          {totalPages > 1 ? (
+            <>
+              <Divider />
+              <div
+                style={{
+                  paddingInline: "var(--spacing-5, 20px)",
+                  paddingBlock: "var(--spacing-3, 12px)",
+                  backgroundColor: "var(--color-background-muted)",
+                }}
+              >
+                <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
+                  <Text type="supporting" color="secondary" hasTabularNumbers>
+                    Page {page} of {totalPages}
+                  </Text>
+                  <Pagination
+                    page={page}
+                    totalPages={totalPages}
+                    onChange={setPage}
+                    variant="compact"
+                    size="sm"
+                    label="Journal subscribers pagination"
+                  />
+                </HStack>
+              </div>
+            </>
+          ) : null}
+        </VStack>
+      </AstryxSection>
+    </AstryxPageFrame>
   );
 }

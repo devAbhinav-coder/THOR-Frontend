@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from "react";
 import {
   Check,
   ChevronDown,
@@ -11,43 +11,73 @@ import {
   Send,
   Star,
   Trash2,
-  X,
-} from 'lucide-react';
-import Link from 'next/link';
-import Image from 'next/image';
-import toast from 'react-hot-toast';
-import { adminApi } from '@/lib/api';
-import { Review } from '@/types';
-import { cn, formatDate } from '@/lib/utils';
-import { AdminAiReviewDraftButton } from '@/components/admin/ai';
+} from "lucide-react";
+import Link from "next/link";
+import Image from "next/image";
+import toast from "react-hot-toast";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { AlertDialog } from "@astryxdesign/core/AlertDialog";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { HStack, Layout, LayoutContent, LayoutFooter, Stack, VStack } from "@astryxdesign/core/Layout";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { Tab, TabList } from "@astryxdesign/core/TabList";
+import { Text } from "@astryxdesign/core/Text";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { adminApi } from "@/lib/api";
+import { Review } from "@/types";
+import { formatDate } from "@/lib/utils";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import { AdminAiReviewDraftButton } from "@/components/admin/ai";
+import {
+  AstryxAnimatedItem,
+  AstryxEmptyCard,
+  AstryxFilterBar,
+  AstryxPageFrame,
+  AstryxStatCard,
+} from "@/components/admin/astryx";
 
-function ReviewStars({ rating, size = 'h-3.5 w-3.5' }: { rating: number; size?: string }) {
+function ReviewStars({ rating, size = 14 }: { rating: number; size?: number }) {
   return (
-    <div className="flex items-center gap-0.5">
+    <HStack gap={0.5} vAlign="center" aria-label={`${rating} out of 5 stars`}>
       {Array.from({ length: 5 }, (_, i) => (
         <Star
           key={i}
-          className={cn(size, i < rating ? 'fill-gold-400 text-gold-400' : 'fill-gray-200 text-gray-200')}
+          size={size}
+          style={{
+            color:
+              i < rating
+                ? "var(--color-text-warning)"
+                : "var(--color-border-emphasized)",
+            fill:
+              i < rating
+                ? "var(--color-text-warning)"
+                : "var(--color-background-muted)",
+          }}
         />
       ))}
-    </div>
+    </HStack>
   );
 }
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-
 export default function AdminReviewsPage() {
-  type ReviewFilter = 'all' | 'replied' | 'unreplied' | 'verified' | 'flagged' | 'hidden';
-  type ReviewSort = 'newest' | 'lowest' | 'highest';
+  type ReviewFilter = "all" | "replied" | "unreplied" | "verified" | "flagged" | "hidden";
+  type ReviewSort = "newest" | "lowest" | "highest";
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
-  const [replyText, setReplyText] = useState('');
+  const [replyText, setReplyText] = useState("");
   const [isReplying, setIsReplying] = useState(false);
   const [expandedReplies, setExpandedReplies] = useState<Set<string>>(new Set());
-  const [activeFilter, setActiveFilter] = useState<ReviewFilter>('all');
-  const [sortBy, setSortBy] = useState<ReviewSort>('newest');
+  const [activeFilter, setActiveFilter] = useState<ReviewFilter>("all");
+  const [sortBy, setSortBy] = useState<ReviewSort>("newest");
   const [moderatingId, setModeratingId] = useState<string | null>(null);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [imagePreview, setImagePreview] = useState<{
     images: { url: string }[];
     index: number;
@@ -56,14 +86,14 @@ export default function AdminReviewsPage() {
 
   const serverStatusForFilter = (
     filter: ReviewFilter,
-  ): 'all' | 'flagged' | 'hidden' | undefined => {
-    if (filter === 'flagged') return 'flagged';
-    if (filter === 'hidden') return 'hidden';
+  ): "all" | "flagged" | "hidden" | undefined => {
+    if (filter === "flagged") return "flagged";
+    if (filter === "hidden") return "hidden";
     return undefined;
   };
 
   const { data: reviewsRes, isLoading } = useQuery({
-    queryKey: ['admin-reviews', page, activeFilter],
+    queryKey: ["admin-reviews", page, activeFilter],
     queryFn: async () => {
       const status = serverStatusForFilter(activeFilter);
       const res = await adminApi.getReviews({
@@ -76,7 +106,11 @@ export default function AdminReviewsPage() {
   });
 
   const reviews: Review[] = reviewsRes?.data?.reviews || [];
-  const pagination = reviewsRes?.pagination || { currentPage: 1, totalPages: 1, total: 0 };
+  const pagination = reviewsRes?.pagination || {
+    currentPage: 1,
+    totalPages: 1,
+    total: 0,
+  };
 
   const metrics = useMemo(() => {
     if (!reviews.length) return { avg: 0, replied: 0, verified: 0 };
@@ -97,33 +131,37 @@ export default function AdminReviewsPage() {
       unreplied: reviews.filter((r) => !r.adminReply?.text).length,
       verified: reviews.filter((r) => r.isVerifiedPurchase).length,
       flagged: reviews.filter(
-        (r) => r.status === 'flagged' || r.status === 'pending_moderation',
+        (r) => r.status === "flagged" || r.status === "pending_moderation",
       ).length,
-      hidden: reviews.filter((r) => r.status === 'hidden' || !!r.deletedAt).length,
+      hidden: reviews.filter((r) => r.status === "hidden" || !!r.deletedAt).length,
     }),
     [reviews],
   );
 
   const visibleReviews = useMemo(() => {
     let list = [...reviews];
-    if (activeFilter === 'replied') list = list.filter((r) => !!r.adminReply?.text);
-    if (activeFilter === 'unreplied') list = list.filter((r) => !r.adminReply?.text);
-    if (activeFilter === 'verified') list = list.filter((r) => r.isVerifiedPurchase);
-    if (activeFilter === 'flagged') {
+    if (activeFilter === "replied") list = list.filter((r) => !!r.adminReply?.text);
+    if (activeFilter === "unreplied") list = list.filter((r) => !r.adminReply?.text);
+    if (activeFilter === "verified") list = list.filter((r) => r.isVerifiedPurchase);
+    if (activeFilter === "flagged") {
       list = list.filter(
-        (r) => r.status === 'flagged' || r.status === 'pending_moderation',
+        (r) => r.status === "flagged" || r.status === "pending_moderation",
       );
     }
-    if (activeFilter === 'hidden') {
-      list = list.filter((r) => r.status === 'hidden' || !!r.deletedAt);
+    if (activeFilter === "hidden") {
+      list = list.filter((r) => r.status === "hidden" || !!r.deletedAt);
     }
 
-    if (sortBy === 'newest') {
+    if (sortBy === "newest") {
       list.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
-    } else if (sortBy === 'lowest') {
-      list.sort((a, b) => a.rating - b.rating || +new Date(b.createdAt) - +new Date(a.createdAt));
+    } else if (sortBy === "lowest") {
+      list.sort(
+        (a, b) => a.rating - b.rating || +new Date(b.createdAt) - +new Date(a.createdAt),
+      );
     } else {
-      list.sort((a, b) => b.rating - a.rating || +new Date(b.createdAt) - +new Date(a.createdAt));
+      list.sort(
+        (a, b) => b.rating - a.rating || +new Date(b.createdAt) - +new Date(a.createdAt),
+      );
     }
     return list;
   }, [reviews, activeFilter, sortBy]);
@@ -131,8 +169,8 @@ export default function AdminReviewsPage() {
   useEffect(() => {
     if (!imagePreview) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setImagePreview(null);
-      if (e.key === 'ArrowLeft') {
+      if (e.key === "Escape") setImagePreview(null);
+      if (e.key === "ArrowLeft") {
         setImagePreview((prev) =>
           prev
             ? {
@@ -142,7 +180,7 @@ export default function AdminReviewsPage() {
             : prev,
         );
       }
-      if (e.key === 'ArrowRight') {
+      if (e.key === "ArrowRight") {
         setImagePreview((prev) =>
           prev
             ? {
@@ -153,34 +191,35 @@ export default function AdminReviewsPage() {
         );
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [imagePreview]);
 
   const moderateMutation = useMutation({
-    mutationFn: ({ id, action }: { id: string; action: 'approve' | 'hide' | 'restore' }) =>
+    mutationFn: ({ id, action }: { id: string; action: "approve" | "hide" | "restore" }) =>
       adminApi.moderateReview(id, action),
     onSuccess: (_, { action }) => {
       toast.success(
-        action === 'approve'
-          ? 'Review approved'
-          : action === 'hide'
-            ? 'Review hidden'
-            : 'Review restored',
+        action === "approve"
+          ? "Review approved"
+          : action === "hide"
+            ? "Review hidden"
+            : "Review restored",
       );
-      void queryClient.invalidateQueries({ queryKey: ['admin-reviews'] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-reviews"] });
     },
-    onError: () => toast.error('Moderation action failed'),
+    onError: () => toast.error("Moderation action failed"),
     onSettled: () => setModeratingId(null),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => adminApi.deleteReview(id),
     onSuccess: () => {
-      toast.success('Review deleted');
-      void queryClient.invalidateQueries({ queryKey: ['admin-reviews'] });
+      toast.success("Review deleted");
+      setDeleteTargetId(null);
+      void queryClient.invalidateQueries({ queryKey: ["admin-reviews"] });
     },
-    onError: () => toast.error('Failed to delete review'),
+    onError: () => toast.error("Failed to delete review"),
   });
 
   const replyMutation = useMutation({
@@ -188,27 +227,26 @@ export default function AdminReviewsPage() {
       adminApi.replyToReview(reviewId, replyText),
     onSuccess: () => {
       setReplyingTo(null);
-      setReplyText('');
-      toast.success('Reply posted');
-      void queryClient.invalidateQueries({ queryKey: ['admin-reviews'] });
+      setReplyText("");
+      toast.success("Reply posted");
+      void queryClient.invalidateQueries({ queryKey: ["admin-reviews"] });
     },
-    onError: () => toast.error('Failed to post reply'),
+    onError: () => toast.error("Failed to post reply"),
     onSettled: () => setIsReplying(false),
   });
 
-  const handleModerate = (id: string, action: 'approve' | 'hide' | 'restore') => {
+  const handleModerate = (id: string, action: "approve" | "hide" | "restore") => {
     setModeratingId(id);
     moderateMutation.mutate({ id, action });
   };
 
   const handleDelete = (id: string) => {
-    if (!confirm('Delete this review? This cannot be undone.')) return;
-    deleteMutation.mutate(id);
+    setDeleteTargetId(id);
   };
 
   const handleReply = (reviewId: string) => {
     if (!replyText.trim()) {
-      toast.error('Reply cannot be empty');
+      toast.error("Reply cannot be empty");
       return;
     }
     setIsReplying(true);
@@ -217,7 +255,7 @@ export default function AdminReviewsPage() {
 
   const openReplyBox = (reviewId: string, existingText?: string) => {
     setReplyingTo(reviewId);
-    setReplyText(existingText || '');
+    setReplyText(existingText || "");
   };
 
   const toggleExpand = (id: string) => {
@@ -229,472 +267,583 @@ export default function AdminReviewsPage() {
     });
   };
 
+  const filterTabs: Array<{ id: ReviewFilter; label: string }> = [
+    { id: "all", label: "All" },
+    { id: "replied", label: "Replied" },
+    { id: "unreplied", label: "Unreplied" },
+    { id: "verified", label: "Verified" },
+    { id: "flagged", label: "Needs review" },
+    { id: "hidden", label: "Hidden" },
+  ];
+
+  const sortOptions = [
+    { value: "newest", label: "Newest" },
+    { value: "lowest", label: "Lowest rating" },
+    { value: "highest", label: "Highest rating" },
+  ];
+
   return (
-    <div className="mx-auto max-w-6xl space-y-5 p-6 xl:p-8">
-      <div className="rounded-3xl border border-gray-200 bg-gradient-to-br from-white via-rose-50/30 to-brand-50/40 p-6 shadow-[0_20px_60px_-40px_rgba(15,23,42,0.35)] sm:p-7">
-        <h1 className="text-2xl font-serif font-bold text-gray-900 sm:text-3xl">Reviews</h1>
-        <p className="mt-1 text-sm text-gray-600">
-          Moderate customer feedback. Approve pending items so they appear on product pages.
-        </p>
-        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-gray-200 bg-white/90 px-4 py-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Total reviews</p>
-            <p className="mt-1 text-xl font-bold text-gray-900">{pagination.total}</p>
-          </div>
-          <div className="rounded-2xl border border-gray-200 bg-white/90 px-4 py-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Average rating</p>
-            <div className="mt-1 flex items-center gap-2">
-              <p className="text-xl font-bold text-gray-900">{metrics.avg.toFixed(1)}</p>
-              <ReviewStars rating={Math.round(metrics.avg)} size="h-4 w-4" />
-            </div>
-          </div>
-          <div className="rounded-2xl border border-gray-200 bg-white/90 px-4 py-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Replied / verified</p>
-            <p className="mt-1 text-xl font-bold text-gray-900">
-              {metrics.replied} <span className="text-sm font-medium text-gray-500">/ {metrics.verified}</span>
-            </p>
-          </div>
-        </div>
+    <AstryxPageFrame gap={5}>
+      <AdminPageHeader
+        title="Reviews"
+        description="Moderate customer feedback. Approve pending items so they appear on product pages."
+      />
+
+      <div className="astryx-grid-3">
+        <AstryxStatCard
+          index={0}
+          label="Total reviews"
+          value={String(pagination.total)}
+          icon={MessageSquare as IconType}
+          compact
+        />
+        <AstryxAnimatedItem index={1}>
+          <Card padding={4} className="astryx-interactive-card" style={{ height: "100%" }}>
+            <VStack gap={3}>
+              <HStack hAlign="between" vAlign="center" gap={2}>
+                <Text type="supporting" color="secondary" weight="medium">
+                  Average rating
+                </Text>
+                <Icon icon={Star as IconType} size="sm" />
+              </HStack>
+              <HStack gap={2} vAlign="center">
+                <Text
+                  type="body"
+                  size="xl"
+                  weight="semibold"
+                  color="primary"
+                  hasTabularNumbers
+                  style={{ lineHeight: 1.1, letterSpacing: "-0.02em" }}
+                >
+                  {metrics.avg.toFixed(1)}
+                </Text>
+                <ReviewStars rating={Math.round(metrics.avg)} size={16} />
+              </HStack>
+            </VStack>
+          </Card>
+        </AstryxAnimatedItem>
+        <AstryxStatCard
+          index={2}
+          label="Replied / verified"
+          value={`${metrics.replied} / ${metrics.verified}`}
+          icon={Check as IconType}
+          compact
+        />
       </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              { id: 'all', label: 'All' },
-              { id: 'replied', label: 'Replied' },
-              { id: 'unreplied', label: 'Unreplied' },
-              { id: 'verified', label: 'Verified' },
-              { id: 'flagged', label: 'Needs review' },
-              { id: 'hidden', label: 'Hidden' },
-            ] as const
-          ).map((chip) => (
-            <button
-              key={chip.id}
-              onClick={() => {
-                setActiveFilter(chip.id);
+      <AstryxFilterBar index={3}>
+        <Stack direction="horizontal" hAlign="between" vAlign="center" gap={3} wrap="wrap">
+          <div style={{ flex: "1 1 360px", minWidth: 0 }}>
+            <TabList
+              value={activeFilter}
+              onChange={(val) => {
+                setActiveFilter(val as ReviewFilter);
                 setPage(1);
               }}
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition',
-                activeFilter === chip.id
-                  ? 'border-brand-300 bg-brand-50 text-brand-700'
-                  : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:bg-gray-50',
-              )}
+              role="tablist"
+              aria-label="Filter reviews"
             >
-              {chip.label}
-              <span className="rounded-full bg-white/80 px-1.5 py-0.5 text-[10px] font-bold text-gray-500 ring-1 ring-gray-200">
-                {filterCounts[chip.id]}
-              </span>
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <label htmlFor="reviews-sort" className="text-xs font-semibold text-gray-500">
-            Sort
-          </label>
-          <select
-            id="reviews-sort"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as ReviewSort)}
-            className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 outline-none transition focus:border-brand-300 focus:ring-2 focus:ring-brand-100"
-          >
-            <option value="newest">Newest</option>
-            <option value="lowest">Lowest rating</option>
-            <option value="highest">Highest rating</option>
-          </select>
-        </div>
-      </div>
-
-      <div className="space-y-4">
-        {isLoading ? (
-          [...Array(4)].map((_, i) => (
-            <div
-              key={i}
-              className="animate-pulse rounded-3xl border border-gray-100 bg-white p-6 shadow-sm"
-            >
-              <div className="mb-4 flex items-center gap-3">
-                <div className="h-12 w-12 rounded-full bg-gray-100" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-4 w-1/4 rounded bg-gray-100" />
-                  <div className="h-3 w-1/3 rounded bg-gray-100" />
-                </div>
-              </div>
-              <div className="h-3 w-full rounded bg-gray-100" />
-              <div className="mt-2 h-3 w-4/5 rounded bg-gray-100" />
-            </div>
-          ))
-        ) : reviews.length === 0 ? (
-          <div className="rounded-3xl border border-gray-200 bg-white p-16 text-center shadow-sm">
-            <Star className="mx-auto mb-4 h-12 w-12 text-gray-200" />
-            <p className="text-lg font-semibold text-gray-700">No reviews yet</p>
-            <p className="mt-1 text-sm text-gray-500">New customer feedback will appear here.</p>
+              {filterTabs.map((chip) => (
+                <Tab
+                  key={chip.id}
+                  value={chip.id}
+                  label={chip.label}
+                  endContent={
+                    <Badge
+                      variant={activeFilter === chip.id ? "info" : "neutral"}
+                      label={String(filterCounts[chip.id])}
+                    />
+                  }
+                />
+              ))}
+            </TabList>
           </div>
-        ) : visibleReviews.length === 0 ? (
-          <div className="rounded-3xl border border-gray-200 bg-white p-12 text-center shadow-sm">
-            <p className="text-base font-semibold text-gray-700">No reviews match this filter</p>
-            <p className="mt-1 text-sm text-gray-500">Try another filter or sort option.</p>
-          </div>
-        ) : (
-          visibleReviews.map((review) => {
-            const userName = review.user?.name || 'Unknown user';
-            const avatarUrl = review.user?.avatar?.trim();
-            const initials = userName.charAt(0).toUpperCase();
-            const isExpanded = expandedReplies.has(review._id);
+          <HStack gap={2} vAlign="center" style={{ flexShrink: 0 }}>
+            <Text type="supporting" color="secondary" weight="medium">
+              Sort
+            </Text>
+            <Selector
+              label="Sort"
+              isLabelHidden
+              size="sm"
+              options={sortOptions}
+              value={sortBy}
+              onChange={(val) => setSortBy(val as ReviewSort)}
+              width={150}
+            />
+          </HStack>
+        </Stack>
+      </AstryxFilterBar>
 
-            return (
-              <div
-                key={review._id}
-                className="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-[0_16px_50px_-34px_rgba(2,6,23,0.45)]"
-              >
-                <div className="p-5 sm:p-6">
-                  {typeof review.product !== 'string' && (
-                    <div className="mb-4">
-                      {review.product.slug ? (
-                        <Link
-                          href={`/shop/${encodeURIComponent(review.product.slug)}`}
-                          className="inline-flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50/70 px-3 py-1.5 text-sm font-semibold text-brand-800 transition hover:border-brand-300 hover:bg-brand-50"
-                        >
-                          <span className="text-[11px] uppercase tracking-wide text-brand-700/80">Product</span>
-                          <span>{review.product.name}</span>
-                        </Link>
-                      ) : (
-                        <div className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm font-semibold text-gray-800">
-                          <span className="text-[11px] uppercase tracking-wide text-gray-500">Product</span>
-                          <span>{review.product.name}</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
+      <div key={activeFilter} className="astryx-panel-switch">
+        <VStack gap={4}>
+          {isLoading ? (
+            Array.from({ length: 4 }).map((_, i) => (
+              <Card key={i} padding={5} className="astryx-section-card">
+                <VStack gap={3}>
+                  <HStack gap={3} vAlign="center">
+                    <Skeleton width={44} height={44} radius="rounded" index={i} />
+                    <VStack gap={1.5} style={{ flex: 1 }}>
+                      <Skeleton width="25%" height={16} radius={1} index={i} />
+                      <Skeleton width="35%" height={12} radius={1} index={i + 1} />
+                    </VStack>
+                  </HStack>
+                  <Skeleton width="100%" height={12} radius={1} index={i} />
+                  <Skeleton width="80%" height={12} radius={1} index={i + 1} />
+                </VStack>
+              </Card>
+            ))
+          ) : reviews.length === 0 ? (
+            <AstryxEmptyCard
+              icon={<Icon icon={Star as IconType} size="lg" />}
+              title="No reviews yet"
+              description="New customer feedback will appear here."
+            />
+          ) : visibleReviews.length === 0 ? (
+            <AstryxEmptyCard
+              title="No reviews match this filter"
+              description="Try another filter or sort option."
+            />
+          ) : (
+            visibleReviews.map((review, idx) => {
+              const userName = review.user?.name || "Unknown user";
+              const avatarUrl = review.user?.avatar?.trim();
+              const isExpanded = expandedReplies.has(review._id);
 
-                  <div className="mb-3 flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full ring-2 ring-gray-100">
-                        {avatarUrl ? (
-                          // Using native img avoids next/image remote-host restrictions for arbitrary user avatars.
-                          <img
-                            src={avatarUrl}
-                            alt={`${userName} avatar`}
-                            className="h-full w-full object-cover"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-600 to-navy-700 text-sm font-bold text-white">
-                            {initials}
-                          </div>
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-gray-900">{userName}</p>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                          <ReviewStars rating={review.rating} />
-                          {review.isVerifiedPurchase && (
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                              <Check className="h-3 w-3" />
-                              Verified
-                            </span>
-                          )}
-                          {review.status && review.status !== 'visible' && (
-                            <span
-                              className={cn(
-                                'rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
-                                review.status === 'flagged' || review.status === 'pending_moderation'
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-gray-200 text-gray-700',
-                              )}
+              return (
+                <AstryxAnimatedItem key={review._id} index={Math.min(idx, 8)}>
+                  <Card padding={5} className="astryx-section-card">
+                    <VStack gap={4}>
+                      {typeof review.product !== "string" ? (
+                        <div>
+                          {review.product.slug ? (
+                            <Button
+                              href={`/shop/${encodeURIComponent(review.product.slug)}`}
+                              as={Link}
+                              variant="secondary"
+                              size="sm"
+                              label={`Product ${review.product.name}`}
                             >
-                              {review.status.replace('_', ' ')}
-                            </span>
-                          )}
-                          {(review.reportCount ?? 0) > 0 && (
-                            <span className="text-[10px] font-semibold text-red-600">
-                              {review.reportCount} report{(review.reportCount ?? 0) > 1 ? 's' : ''}
-                            </span>
-                          )}
-                          <span className="text-xs text-gray-400">{formatDate(review.createdAt)}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-                      {(review.status === 'flagged' ||
-                        review.status === 'pending_moderation' ||
-                        review.status === 'hidden' ||
-                        review.deletedAt) && (
-                        <>
-                          {(review.status === 'flagged' ||
-                            review.status === 'pending_moderation' ||
-                            review.status === 'hidden') && (
-                            <button
-                              type="button"
-                              disabled={moderatingId === review._id}
-                              onClick={() => handleModerate(review._id, 'approve')}
-                              className="rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
-                            >
-                              Approve
-                            </button>
-                          )}
-                          {review.status !== 'hidden' && !review.deletedAt && (
-                            <button
-                              type="button"
-                              disabled={moderatingId === review._id}
-                              onClick={() => handleModerate(review._id, 'hide')}
-                              className="rounded-xl bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-200 disabled:opacity-50"
-                            >
-                              Hide
-                            </button>
-                          )}
-                          {(review.status === 'hidden' || review.deletedAt) && (
-                            <button
-                              type="button"
-                              disabled={moderatingId === review._id}
-                              onClick={() => handleModerate(review._id, 'restore')}
-                              className="rounded-xl bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-100 disabled:opacity-50"
-                            >
-                              Restore
-                            </button>
-                          )}
-                        </>
-                      )}
-                      {(!review.status || review.status === 'visible') && !review.deletedAt && (
-                        <button
-                          type="button"
-                          disabled={moderatingId === review._id}
-                          onClick={() => handleModerate(review._id, 'hide')}
-                          className="rounded-xl bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-200 disabled:opacity-50"
-                        >
-                          Hide
-                        </button>
-                      )}
-                      <button
-                        onClick={() => openReplyBox(review._id, review.adminReply?.text)}
-                        className={cn(
-                          'inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition',
-                          review.adminReply?.text
-                            ? 'bg-brand-50 text-brand-700 hover:bg-brand-100'
-                            : 'bg-navy-50 text-navy-700 hover:bg-navy-100',
-                        )}
-                      >
-                        <MessageSquare className="h-3.5 w-3.5" />
-                        {review.adminReply?.text ? 'Edit reply' : 'Reply'}
-                      </button>
-                      <button
-                        onClick={() => handleDelete(review._id)}
-                        className="rounded-xl p-2 text-gray-400 transition hover:bg-red-50 hover:text-red-600"
-                        aria-label="Delete review"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {review.title && (
-                    <p className="mb-1 text-sm font-semibold text-gray-900">{review.title}</p>
-                  )}
-                  <p
-                    className={cn(
-                      'text-sm leading-relaxed text-gray-600',
-                      !isExpanded && 'line-clamp-3',
-                    )}
-                  >
-                    {review.comment}
-                  </p>
-                  {review.comment.length > 150 && (
-                    <button
-                      onClick={() => toggleExpand(review._id)}
-                      className="mt-1 inline-flex items-center gap-0.5 text-xs font-semibold text-brand-600 hover:text-brand-700"
-                    >
-                      {isExpanded ? (
-                        <>
-                          <ChevronUp className="h-3 w-3" />
-                          Show less
-                        </>
-                      ) : (
-                        <>
-                          <ChevronDown className="h-3 w-3" />
-                          Show more
-                        </>
-                      )}
-                    </button>
-                  )}
-
-                  {review.images && review.images.length > 0 && (
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {review.images.map((img, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() =>
-                            setImagePreview({
-                              images: review.images ?? [],
-                              index: i,
-                              userName,
-                            })
-                          }
-                          className="relative h-16 w-16 overflow-hidden rounded-xl border border-gray-200 bg-gray-50"
-                        >
-                          <Image
-                            src={img.url}
-                            alt={`Review image ${i + 1}`}
-                            fill
-                            className="object-cover"
-                            sizes="64px"
-                          />
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {review.adminReply?.text && replyingTo !== review._id && (
-                    <div className="mt-4 rounded-2xl border border-brand-100 bg-brand-50/60 p-3.5">
-                      <p className="mb-1 inline-flex items-center gap-1.5 text-xs font-bold text-brand-700">
-                        <MessageSquare className="h-3.5 w-3.5" />
-                        Your reply · {formatDate(review.adminReply.createdAt)}
-                      </p>
-                      <p className="text-sm leading-relaxed text-gray-700">{review.adminReply.text}</p>
-                    </div>
-                  )}
-
-                  {replyingTo === review._id && (
-                    <div className="mt-4 space-y-3 rounded-2xl border border-gray-200 bg-gray-50/70 p-3.5">
-                      <div>
-                        <textarea
-                          value={replyText}
-                          onChange={(e) => setReplyText(e.target.value)}
-                          rows={3}
-                          maxLength={500}
-                          placeholder="Write a helpful reply to this customer..."
-                          className="w-full resize-none rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm transition placeholder:text-gray-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-200"
-                        />
-                        <p className="mt-0.5 text-right text-xs text-gray-400">{replyText.length}/500</p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <AdminAiReviewDraftButton
-                          reviewId={review._id}
-                          onDraft={(text) => setReplyText(text)}
-                        />
-                        <button
-                          onClick={() => handleReply(review._id)}
-                          disabled={isReplying || !replyText.trim()}
-                          className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-50"
-                        >
-                          {isReplying ? (
-                            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                              <HStack gap={1.5} vAlign="center">
+                                <Text type="supporting" color="secondary" as="span">
+                                  Product
+                                </Text>
+                                <Text type="supporting" weight="semibold" color="primary" as="span">
+                                  {review.product.name}
+                                </Text>
+                              </HStack>
+                            </Button>
                           ) : (
-                            <Send className="h-4 w-4" />
+                            <Badge
+                              variant="neutral"
+                              label={`Product · ${review.product.name}`}
+                            />
                           )}
-                          {isReplying ? 'Posting...' : 'Post reply'}
-                        </button>
-                        <button
-                          onClick={() => {
-                            setReplyingTo(null);
-                            setReplyText('');
-                          }}
-                          className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100"
+                        </div>
+                      ) : null}
+
+                      <Stack
+                        direction="horizontal"
+                        hAlign="between"
+                        vAlign="start"
+                        gap={3}
+                        wrap="wrap"
+                      >
+                        <HStack gap={3} vAlign="center" style={{ minWidth: 0, flex: "1 1 240px" }}>
+                          <Avatar
+                            src={avatarUrl || undefined}
+                            name={userName}
+                            alt={`${userName} avatar`}
+                            size={48}
+                          />
+                          <VStack gap={1} style={{ minWidth: 0 }}>
+                            <Text
+                              type="body"
+                              weight="semibold"
+                              color="primary"
+                              style={{
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {userName}
+                            </Text>
+                            <HStack gap={2} vAlign="center" wrap="wrap">
+                              <ReviewStars rating={review.rating} />
+                              {review.isVerifiedPurchase ? (
+                                <Badge
+                                  variant="success"
+                                  icon={<Icon icon={Check as IconType} size="sm" />}
+                                  label="Verified"
+                                />
+                              ) : null}
+                              {review.status && review.status !== "visible" ? (
+                                <Badge
+                                  variant={
+                                    review.status === "flagged" ||
+                                    review.status === "pending_moderation"
+                                      ? "warning"
+                                      : "neutral"
+                                  }
+                                  label={review.status.replace("_", " ")}
+                                />
+                              ) : null}
+                              {(review.reportCount ?? 0) > 0 ? (
+                                <Text
+                                  type="supporting"
+                                  weight="semibold"
+                                  style={{ color: "var(--color-text-error)" }}
+                                >
+                                  {review.reportCount} report
+                                  {(review.reportCount ?? 0) > 1 ? "s" : ""}
+                                </Text>
+                              ) : null}
+                              <Text type="supporting" color="secondary">
+                                {formatDate(review.createdAt)}
+                              </Text>
+                            </HStack>
+                          </VStack>
+                        </HStack>
+
+                        <HStack gap={2} vAlign="center" wrap="wrap" style={{ flexShrink: 0 }}>
+                          {(review.status === "flagged" ||
+                            review.status === "pending_moderation" ||
+                            review.status === "hidden" ||
+                            review.deletedAt) && (
+                            <>
+                              {(review.status === "flagged" ||
+                                review.status === "pending_moderation" ||
+                                review.status === "hidden") && (
+                                <Button
+                                  label="Approve"
+                                  size="sm"
+                                  variant="secondary"
+                                  isDisabled={moderatingId === review._id}
+                                  isLoading={moderatingId === review._id}
+                                  onClick={() => handleModerate(review._id, "approve")}
+                                />
+                              )}
+                              {review.status !== "hidden" && !review.deletedAt && (
+                                <Button
+                                  label="Hide"
+                                  size="sm"
+                                  variant="secondary"
+                                  isDisabled={moderatingId === review._id}
+                                  onClick={() => handleModerate(review._id, "hide")}
+                                />
+                              )}
+                              {(review.status === "hidden" || review.deletedAt) && (
+                                <Button
+                                  label="Restore"
+                                  size="sm"
+                                  variant="secondary"
+                                  isDisabled={moderatingId === review._id}
+                                  onClick={() => handleModerate(review._id, "restore")}
+                                />
+                              )}
+                            </>
+                          )}
+                          {(!review.status || review.status === "visible") &&
+                            !review.deletedAt && (
+                              <Button
+                                label="Hide"
+                                size="sm"
+                                variant="secondary"
+                                isDisabled={moderatingId === review._id}
+                                onClick={() => handleModerate(review._id, "hide")}
+                              />
+                            )}
+                          <Button
+                            label={review.adminReply?.text ? "Edit reply" : "Reply"}
+                            size="sm"
+                            variant={review.adminReply?.text ? "secondary" : "primary"}
+                            icon={<Icon icon={MessageSquare as IconType} size="sm" />}
+                            onClick={() => openReplyBox(review._id, review.adminReply?.text)}
+                          />
+                          <Button
+                            label="Delete review"
+                            size="sm"
+                            variant="ghost"
+                            isIconOnly
+                            icon={<Icon icon={Trash2 as IconType} size="sm" />}
+                            onClick={() => handleDelete(review._id)}
+                          />
+                        </HStack>
+                      </Stack>
+
+                      <VStack gap={1.5}>
+                        {review.title ? (
+                          <Text type="body" weight="semibold" color="primary">
+                            {review.title}
+                          </Text>
+                        ) : null}
+                        <Text
+                          type="body"
+                          color="secondary"
+                          style={
+                            !isExpanded
+                              ? {
+                                  display: "-webkit-box",
+                                  WebkitLineClamp: 3,
+                                  WebkitBoxOrient: "vertical",
+                                  overflow: "hidden",
+                                }
+                              : undefined
+                          }
                         >
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })
-        )}
+                          {review.comment}
+                        </Text>
+                        {review.comment.length > 150 ? (
+                          <div>
+                            <Button
+                              label={isExpanded ? "Show less" : "Show more"}
+                              variant="ghost"
+                              size="sm"
+                              icon={
+                                <Icon
+                                  icon={(isExpanded ? ChevronUp : ChevronDown) as IconType}
+                                  size="sm"
+                                />
+                              }
+                              onClick={() => toggleExpand(review._id)}
+                            />
+                          </div>
+                        ) : null}
+                      </VStack>
+
+                      {review.images && review.images.length > 0 ? (
+                        <HStack gap={2} wrap="wrap">
+                          {review.images.map((img, i) => (
+                            <button
+                              key={i}
+                              type="button"
+                              onClick={() =>
+                                setImagePreview({
+                                  images: review.images ?? [],
+                                  index: i,
+                                  userName,
+                                })
+                              }
+                              style={{
+                                position: "relative",
+                                width: 64,
+                                height: 64,
+                                overflow: "hidden",
+                                borderRadius: "var(--radius-element, 8px)",
+                                border: "1px solid var(--color-border)",
+                                backgroundColor: "var(--color-background-muted)",
+                                cursor: "pointer",
+                                padding: 0,
+                              }}
+                            >
+                              <Image
+                                src={img.url}
+                                alt={`Review image ${i + 1}`}
+                                fill
+                                style={{ objectFit: "cover" }}
+                                sizes="64px"
+                              />
+                            </button>
+                          ))}
+                        </HStack>
+                      ) : null}
+
+                      {review.adminReply?.text && replyingTo !== review._id ? (
+                        <Card variant="muted" padding={3}>
+                          <VStack gap={1}>
+                            <HStack gap={1.5} vAlign="center">
+                              <Icon icon={MessageSquare as IconType} size="sm" />
+                              <Text type="supporting" weight="semibold" color="primary">
+                                Your reply · {formatDate(review.adminReply.createdAt)}
+                              </Text>
+                            </HStack>
+                            <Text type="body" color="secondary">
+                              {review.adminReply.text}
+                            </Text>
+                          </VStack>
+                        </Card>
+                      ) : null}
+
+                      {replyingTo === review._id ? (
+                        <Card variant="muted" padding={4}>
+                          <VStack gap={3}>
+                            <TextArea
+                              label="Reply"
+                              isLabelHidden
+                              value={replyText}
+                              onChange={(val) => setReplyText(val.slice(0, 500))}
+                              rows={3}
+                              maxLength={500}
+                              placeholder="Write a helpful reply to this customer..."
+                            />
+                            <HStack gap={2} vAlign="center" wrap="wrap">
+                              <AdminAiReviewDraftButton
+                                reviewId={review._id}
+                                onDraft={(text) => setReplyText(text)}
+                              />
+                              <Button
+                                label={isReplying ? "Posting..." : "Post reply"}
+                                variant="primary"
+                                size="sm"
+                                isDisabled={isReplying || !replyText.trim()}
+                                isLoading={isReplying}
+                                icon={<Icon icon={Send as IconType} size="sm" />}
+                                onClick={() => handleReply(review._id)}
+                              />
+                              <Button
+                                label="Cancel"
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => {
+                                  setReplyingTo(null);
+                                  setReplyText("");
+                                }}
+                              />
+                            </HStack>
+                          </VStack>
+                        </Card>
+                      ) : null}
+                    </VStack>
+                  </Card>
+                </AstryxAnimatedItem>
+              );
+            })
+          )}
+        </VStack>
       </div>
 
-      {pagination.totalPages > 1 && (
-        <div className="mt-7 flex items-center justify-center gap-2">
-          <button
+      {pagination.totalPages > 1 ? (
+        <HStack hAlign="center" vAlign="center" gap={3}>
+          <Button
+            label="Previous"
+            variant="secondary"
+            size="sm"
+            isDisabled={pagination.currentPage === 1}
+            icon={<Icon icon={ChevronLeft as IconType} size="sm" />}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={pagination.currentPage === 1}
-            className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-50 disabled:opacity-40"
-          >
-            Previous
-          </button>
-          <span className="px-2 text-sm text-gray-500">
+          />
+          <Text type="supporting" color="secondary" hasTabularNumbers>
             Page {pagination.currentPage} of {pagination.totalPages}
-          </span>
-          <button
+          </Text>
+          <Button
+            label="Next"
+            variant="secondary"
+            size="sm"
+            isDisabled={pagination.currentPage === pagination.totalPages}
+            endContent={<Icon icon={ChevronRight as IconType} size="sm" />}
             onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
-            disabled={pagination.currentPage === pagination.totalPages}
-            className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-50 disabled:opacity-40"
-          >
-            Next
-          </button>
-        </div>
-      )}
+          />
+        </HStack>
+      ) : null}
 
-      {imagePreview && (
-        <div
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]"
-          onClick={() => setImagePreview(null)}
-        >
-          <div
-            className="relative w-full max-w-4xl rounded-2xl border border-white/20 bg-black/70 p-3 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setImagePreview(null)}
-              className="absolute right-3 top-3 z-10 rounded-lg bg-black/50 p-2 text-white transition hover:bg-black/70"
-              aria-label="Close image preview"
-            >
-              <X className="h-4 w-4" />
-            </button>
-
-            <div className="relative h-[min(72vh,640px)] w-full overflow-hidden rounded-xl bg-black/40">
-              <Image
-                src={imagePreview.images[imagePreview.index]!.url}
-                alt={`Review image ${imagePreview.index + 1}`}
-                fill
-                className="object-contain"
-                sizes="90vw"
-                priority
+      <Dialog
+        isOpen={Boolean(imagePreview)}
+        onOpenChange={(open) => {
+          if (!open) setImagePreview(null);
+        }}
+        width={880}
+        maxHeight="90dvh"
+        padding={0}
+      >
+        {imagePreview ? (
+          <Layout
+            header={
+              <DialogHeader
+                title={imagePreview.userName}
+                subtitle={`${imagePreview.index + 1} / ${imagePreview.images.length}`}
+                onOpenChange={(open) => {
+                  if (!open) setImagePreview(null);
+                }}
+                hasDivider
               />
-            </div>
-
-            {imagePreview.images.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setImagePreview((prev) =>
-                      prev
-                        ? { ...prev, index: (prev.index - 1 + prev.images.length) % prev.images.length }
-                        : prev,
-                    )
-                  }
-                  className="absolute left-5 top-1/2 -translate-y-1/2 rounded-full bg-black/45 p-2 text-white transition hover:bg-black/70"
-                  aria-label="Previous image"
+            }
+            content={
+              <LayoutContent padding={4}>
+                <div
+                  style={{
+                    position: "relative",
+                    width: "100%",
+                    height: "min(65vh, 580px)",
+                    borderRadius: "var(--radius-element, 8px)",
+                    overflow: "hidden",
+                    backgroundColor: "var(--color-background-muted)",
+                  }}
                 >
-                  <ChevronLeft className="h-5 w-5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setImagePreview((prev) =>
-                      prev ? { ...prev, index: (prev.index + 1) % prev.images.length } : prev,
-                    )
-                  }
-                  className="absolute right-5 top-1/2 -translate-y-1/2 rounded-full bg-black/45 p-2 text-white transition hover:bg-black/70"
-                  aria-label="Next image"
-                >
-                  <ChevronRight className="h-5 w-5" />
-                </button>
-              </>
-            )}
+                  <Image
+                    src={imagePreview.images[imagePreview.index]!.url}
+                    alt={`Review image ${imagePreview.index + 1}`}
+                    fill
+                    style={{ objectFit: "contain" }}
+                    sizes="90vw"
+                    priority
+                  />
+                </div>
+              </LayoutContent>
+            }
+            footer={
+              imagePreview.images.length > 1 ? (
+                <LayoutFooter hasDivider>
+                  <HStack hAlign="between" vAlign="center">
+                    <Button
+                      label="Previous image"
+                      variant="secondary"
+                      size="sm"
+                      icon={<Icon icon={ChevronLeft as IconType} size="sm" />}
+                      onClick={() =>
+                        setImagePreview((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                index:
+                                  (prev.index - 1 + prev.images.length) %
+                                  prev.images.length,
+                              }
+                            : prev,
+                        )
+                      }
+                    />
+                    <Text type="supporting" color="secondary" hasTabularNumbers>
+                      {imagePreview.index + 1} / {imagePreview.images.length}
+                    </Text>
+                    <Button
+                      label="Next image"
+                      variant="secondary"
+                      size="sm"
+                      endContent={<Icon icon={ChevronRight as IconType} size="sm" />}
+                      onClick={() =>
+                        setImagePreview((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                index: (prev.index + 1) % prev.images.length,
+                              }
+                            : prev,
+                        )
+                      }
+                    />
+                  </HStack>
+                </LayoutFooter>
+              ) : undefined
+            }
+          />
+        ) : null}
+      </Dialog>
 
-            <div className="mt-2 flex items-center justify-between px-1 text-xs text-white/85">
-              <span>{imagePreview.userName}</span>
-              <span>
-                {imagePreview.index + 1} / {imagePreview.images.length}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+      <AlertDialog
+        isOpen={deleteTargetId !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTargetId(null);
+        }}
+        title="Delete review?"
+        description="Delete this review? This cannot be undone."
+        actionLabel="Delete"
+        actionVariant="destructive"
+        isActionLoading={deleteMutation.isPending}
+        onAction={() => {
+          if (deleteTargetId) deleteMutation.mutate(deleteTargetId);
+        }}
+      />
+    </AstryxPageFrame>
   );
 }

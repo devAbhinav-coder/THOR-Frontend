@@ -140,15 +140,15 @@ export default function AdminGuestCheckoutPanel({
       </h2>
 
       <div className='flex flex-wrap gap-2 mb-3'>
-        <span className='inline-flex items-center rounded-full border border-amber-300 bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-950'>
+        <span className='inline-flex items-center rounded-full border border-amber-300 bg-white px-2.5 py-0.5 text-xs font-bold text-amber-950'>
           Guest (no full account)
         </span>
         {confirmed ?
-          <span className='inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-900'>
+          <span className='inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-900'>
             <CheckCircle2 className='h-3 w-3' />
             Contact confirmed
           </span>
-        : <span className='inline-flex items-center gap-1 rounded-full border border-amber-300 bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-900'>
+        : <span className='inline-flex items-center gap-1 rounded-full border border-amber-300 bg-white px-2.5 py-0.5 text-xs font-bold text-amber-900'>
             <ShieldAlert className='h-3 w-3' />
             Awaiting confirmation
           </span>
@@ -172,7 +172,7 @@ export default function AdminGuestCheckoutPanel({
 
       {!confirmed ?
         <div className='mt-4 space-y-2'>
-          <p className='text-[10px] font-semibold uppercase tracking-wide text-gray-500'>
+          <p className='text-xs font-semibold text-gray-500'>
             Customer order confirmation link
           </p>
           <div className='flex flex-wrap gap-2'>
@@ -240,7 +240,7 @@ export default function AdminGuestCheckoutPanel({
 
       <Link
         href={`/admin/users?highlight=${encodeURIComponent(meta.userId)}`}
-        className='mt-4 inline-block text-[11px] font-semibold text-brand-700 hover:underline'
+        className='mt-4 inline-block text-xs font-semibold text-brand-700 hover:underline'
       >
         View guest profile in Users
       </Link>

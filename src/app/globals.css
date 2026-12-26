@@ -1,3 +1,5 @@
+@layer base, reset, astryx-base, astryx-theme, components, utilities;
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

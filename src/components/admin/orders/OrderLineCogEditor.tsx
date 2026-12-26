@@ -94,7 +94,7 @@ export default function OrderLineCogEditor({
               <span className='ml-1.5 text-amber-700 font-bold'>· Not set</span>
             : null}
           </p>
-          <p className='text-[10px] text-gray-500 mt-0.5'>
+          <p className='text-xs text-gray-500 mt-0.5'>
             Manual category line - enter purchase cost so revenue reports stay
             accurate.
           </p>
@@ -103,7 +103,7 @@ export default function OrderLineCogEditor({
 
       <div className='flex flex-col sm:flex-row gap-2 sm:items-end'>
         <label className='flex-1 block space-y-1'>
-          <span className='text-[10px] font-medium text-gray-600 uppercase tracking-wide'>
+          <span className='text-xs font-medium text-gray-600'>
             Per unit (₹)
           </span>
           <input
@@ -131,7 +131,7 @@ export default function OrderLineCogEditor({
       </div>
 
       {Number.isFinite(unitCost) ?
-        <p className='text-[11px] text-gray-600'>
+        <p className='text-xs text-gray-600'>
           Line: revenue {formatPrice(revenue)} · COGS {formatPrice(cogs)} ·
           profit{" "}
           <span className='font-semibold text-emerald-800'>

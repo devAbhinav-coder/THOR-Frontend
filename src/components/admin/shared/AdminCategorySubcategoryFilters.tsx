@@ -16,7 +16,7 @@ type Props = {
 };
 
 const selectCls =
-  "h-8 max-w-[7.25rem] min-w-[6.5rem] truncate px-2 rounded-lg border-0 bg-white text-[11px] font-semibold text-gray-700 focus:ring-2 focus:ring-brand-500 focus:outline-none shadow-sm";
+  "h-8 max-w-[7.25rem] min-w-[6.5rem] truncate px-2 rounded-lg border-0 bg-white text-xs font-semibold text-gray-700 focus:ring-2 focus:ring-brand-500 focus:outline-none shadow-sm";
 
 export default function AdminCategorySubcategoryFilters({
   categories,
@@ -58,7 +58,7 @@ export default function AdminCategorySubcategoryFilters({
           </option>
         ))}
       </select>
-      <span className='text-[10px] text-gray-300 select-none px-0.5' aria-hidden>
+      <span className='text-xs text-gray-300 select-none px-0.5' aria-hidden>
         /
       </span>
       <select

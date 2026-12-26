@@ -3,11 +3,30 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Trash2, Tag, Archive } from "lucide-react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { HStack, VStack } from "@astryxdesign/core/Layout";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from "@astryxdesign/core/Table";
+import { Text } from "@astryxdesign/core/Text";
 import { couponApi } from "@/lib/api";
 import { Coupon } from "@/types";
 import { formatDate, formatPrice } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import {
+  AstryxEmptyCard,
+  AstryxPageFrame,
+  AstryxSection,
+} from "@/components/admin/astryx";
 import CouponFormModal from "@/components/admin/CouponFormModal";
 import toast from "react-hot-toast";
 
@@ -54,173 +73,205 @@ export default function AdminCouponsPage() {
   };
 
   return (
-    <div className='p-4 sm:p-6 xl:p-8 space-y-5'>
-      <div className='bg-gradient-to-r from-emerald-800 via-navy-900 to-brand-700 rounded-2xl p-5 text-white shadow-lg shadow-navy-900/10'>
-        <p className='text-xs uppercase tracking-widest text-white/70 font-semibold'>
-          Offers
-        </p>
-        <h1 className='text-2xl font-serif font-bold mt-1'>Coupons</h1>
-        <p className='text-sm text-white/80 mt-1 max-w-2xl'>
-          Public offers show on the storefront visit popup, cart &amp; checkout.
-          Code-only coupons stay hidden for influencers &amp; private promos -
-          shoppers must type the code.
-        </p>
-      </div>
+    <AstryxPageFrame gap={5}>
+      <AdminPageHeader
+        title="Coupons"
+        badge="Offers"
+        description="Public offers show on the storefront visit popup, cart & checkout. Code-only coupons stay hidden for influencers & private promos - shoppers must type the code."
+        actions={
+          <Button
+            label="New coupon"
+            variant="primary"
+            icon={<Icon icon={Plus as IconType} size="sm" />}
+            onClick={() => {
+              setEditCoupon(null);
+              setIsModalOpen(true);
+            }}
+          />
+        }
+      />
 
-      <div className='flex items-center justify-between'>
-        <p className='text-gray-500 text-sm'>{coupons.length} coupons</p>
-        <Button
-          variant='brand'
-          onClick={() => {
-            setEditCoupon(null);
-            setIsModalOpen(true);
-          }}
-        >
-          <Plus className='h-4 w-4 mr-2' /> New coupon
-        </Button>
-      </div>
-
-      <div className='bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm'>
-        {isLoading ?
-          <div className='p-8 text-center text-gray-400'>Loading…</div>
-        : coupons.length === 0 ?
-          <div className='p-12 text-center'>
-            <Tag className='h-10 w-10 text-gray-300 mx-auto mb-3' />
-            <p className='text-gray-500 font-medium'>No coupons yet</p>
-            <p className='text-sm text-gray-400 mt-1'>
-              Create your first coupon - public or code-only for influencers.
-            </p>
+      <AstryxSection
+        title="Coupons"
+        subtitle={`${coupons.length} coupons`}
+        contentPadding={0}
+        index={1}
+      >
+        {isLoading ? (
+          <div style={{ padding: "var(--spacing-5, 20px)" }}>
+            <VStack gap={3}>
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} width="100%" height={40} radius={2} index={i} />
+              ))}
+            </VStack>
           </div>
-        : <div className='overflow-x-auto'>
-            <table className='w-full min-w-[720px]'>
-              <thead>
-                <tr className='bg-gray-50/80 text-[11px] text-gray-500 uppercase tracking-wider text-left'>
-                  <th className='px-5 py-3 font-semibold'>Offer</th>
-                  <th className='px-5 py-3 font-semibold'>Value</th>
-                  <th className='px-5 py-3 font-semibold'>Usage</th>
-                  <th className='px-5 py-3 font-semibold'>Expiry</th>
-                  <th className='px-5 py-3 font-semibold'>Status</th>
-                  <th className='px-5 py-3 font-semibold text-right'>
+        ) : coupons.length === 0 ? (
+          <div style={{ padding: "var(--spacing-6, 24px)" }}>
+            <AstryxEmptyCard
+              icon={<Icon icon={Tag as IconType} size="lg" />}
+              title="No coupons yet"
+              description="Create your first coupon - public or code-only for influencers."
+              isCompact
+            />
+          </div>
+        ) : (
+          <div style={{ overflowX: "auto" }}>
+            <Table hasHover dividers="rows" density="balanced" style={{ minWidth: 720 }}>
+              <TableHeader>
+                <TableRow>
+                  <TableHeaderCell>Offer</TableHeaderCell>
+                  <TableHeaderCell>Value</TableHeaderCell>
+                  <TableHeaderCell>Usage</TableHeaderCell>
+                  <TableHeaderCell>Expiry</TableHeaderCell>
+                  <TableHeaderCell>Status</TableHeaderCell>
+                  <TableHeaderCell style={{ textAlign: "right" }}>
                     Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-gray-50'>
+                  </TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {coupons.map((coupon) => {
                   const isExpired = new Date(coupon.expiryDate) < new Date();
                   return (
-                    <tr
-                      key={coupon._id}
-                      className='hover:bg-gray-50/80 transition-colors'
-                    >
-                      <td className='px-5 py-3.5'>
-                        <div className='flex items-center gap-3 min-w-0'>
-                          {coupon.imageUrl ?
-                            <div className='relative h-10 w-16 rounded-lg overflow-hidden bg-gray-100 shrink-0 ring-1 ring-gray-200/60'>
+                    <TableRow key={coupon._id} className="astryx-row-interactive">
+                      <TableCell>
+                        <HStack gap={3} vAlign="center" style={{ minWidth: 0 }}>
+                          {coupon.imageUrl ? (
+                            <div
+                              style={{
+                                position: "relative",
+                                height: 40,
+                                width: 64,
+                                borderRadius: "var(--radius-element, 8px)",
+                                overflow: "hidden",
+                                backgroundColor: "var(--color-background-muted)",
+                                border: "1px solid var(--color-border)",
+                                flexShrink: 0,
+                              }}
+                            >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
                                 src={coupon.imageUrl}
-                                alt=''
-                                className='absolute inset-0 h-full w-full object-cover'
+                                alt=""
+                                style={{
+                                  position: "absolute",
+                                  inset: 0,
+                                  height: "100%",
+                                  width: "100%",
+                                  objectFit: "cover",
+                                }}
                               />
                             </div>
-                          : null}
-                          <div className='min-w-0'>
-                            <span className='font-mono text-sm font-bold text-navy-900 bg-gray-100 px-2 py-0.5 rounded-md'>
-                              {coupon.code}
-                            </span>
-                            {coupon.displayTitle ?
-                              <p className='text-xs text-gray-500 mt-0.5 truncate max-w-[180px]'>
+                          ) : null}
+                          <VStack gap={0.5} style={{ minWidth: 0 }}>
+                            <Badge variant="neutral" label={<Text type="code" weight="semibold">{coupon.code}</Text>} />
+                            {coupon.displayTitle ? (
+                              <Text
+                                type="supporting"
+                                color="secondary"
+                                style={{
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                  whiteSpace: "nowrap",
+                                  maxWidth: 180,
+                                }}
+                              >
                                 {coupon.displayTitle}
-                              </p>
-                            : null}
-                          </div>
-                        </div>
-                      </td>
-                      <td className='px-5 py-3.5 text-sm font-medium text-gray-800'>
-                        {coupon.discountType === "percentage" ?
-                          `${coupon.discountValue}%`
-                        : coupon.discountType === "fixed" ?
-                          `At ${formatPrice(coupon.discountValue)}`
-                        : formatPrice(coupon.discountValue)}
-                      </td>
-                      <td className='px-5 py-3.5 text-sm text-gray-600'>
-                        {coupon.usedCount}
-                        {coupon.usageLimit ? `/${coupon.usageLimit}` : ""}
-                      </td>
-                      <td className='px-5 py-3.5 text-sm text-gray-500'>
-                        {formatDate(coupon.expiryDate)}
-                      </td>
-                      <td className='px-5 py-3.5'>
-                        <div className='flex flex-wrap items-center gap-1.5'>
+                              </Text>
+                            ) : null}
+                          </VStack>
+                        </HStack>
+                      </TableCell>
+                      <TableCell>
+                        <Text type="body" weight="medium" color="primary" hasTabularNumbers>
+                          {coupon.discountType === "percentage"
+                            ? `${coupon.discountValue}%`
+                            : coupon.discountType === "fixed"
+                              ? `At ${formatPrice(coupon.discountValue)}`
+                              : formatPrice(coupon.discountValue)}
+                        </Text>
+                      </TableCell>
+                      <TableCell>
+                        <Text type="body" color="secondary" hasTabularNumbers>
+                          {coupon.usedCount}
+                          {coupon.usageLimit ? `/${coupon.usageLimit}` : ""}
+                        </Text>
+                      </TableCell>
+                      <TableCell>
+                        <Text type="supporting" color="secondary" hasTabularNumbers>
+                          {formatDate(coupon.expiryDate)}
+                        </Text>
+                      </TableCell>
+                      <TableCell>
+                        <HStack gap={1.5} wrap="wrap" vAlign="center">
                           <Badge
                             variant={
-                              isExpired ? "error"
-                              : coupon.isActive ?
-                                "success"
-                              : "warning"
+                              isExpired
+                                ? "error"
+                                : coupon.isActive
+                                  ? "success"
+                                  : "warning"
                             }
-                            className='text-xs'
-                          >
-                            {isExpired ?
-                              "Expired"
-                            : coupon.isActive ?
-                              "Active"
-                            : "Off"}
-                          </Badge>
-                          {coupon.showOnStorefront === false ?
-                            <Badge variant='secondary' className='text-xs'>
-                              Code only
-                            </Badge>
-                          : <Badge
-                              variant='outline'
-                              className='text-xs text-gray-500'
-                            >
-                              Public
-                            </Badge>
-                          }
-                        </div>
-                      </td>
-                      <td className='px-5 py-3.5'>
-                        <div className='flex items-center justify-end gap-1'>
-                          <button
-                            type='button'
+                            label={
+                              isExpired
+                                ? "Expired"
+                                : coupon.isActive
+                                  ? "Active"
+                                  : "Off"
+                            }
+                          />
+                          <Badge
+                            variant={
+                              coupon.showOnStorefront === false
+                                ? "neutral"
+                                : "info"
+                            }
+                            label={
+                              coupon.showOnStorefront === false
+                                ? "Code only"
+                                : "Public"
+                            }
+                          />
+                        </HStack>
+                      </TableCell>
+                      <TableCell style={{ textAlign: "right" }}>
+                        <HStack gap={1} hAlign="end" vAlign="center">
+                          <IconButton
+                            label="Edit coupon"
+                            variant="ghost"
+                            size="sm"
+                            icon={<Icon icon={Pencil as IconType} size="sm" />}
                             onClick={() => {
                               setEditCoupon(coupon);
                               setIsModalOpen(true);
                             }}
-                            className='p-2 text-gray-400 hover:text-brand-700 hover:bg-brand-50 rounded-lg transition-colors'
-                          >
-                            <Pencil className='h-4 w-4' />
-                          </button>
-                          <button
-                            type='button'
-                            title='Archive'
-                            onClick={() =>
-                              handleArchive(coupon._id, coupon.code)
-                            }
-                            className='p-2 text-gray-400 hover:text-amber-700 hover:bg-amber-50 rounded-lg transition-colors'
-                          >
-                            <Archive className='h-4 w-4' />
-                          </button>
-                          <button
-                            type='button'
-                            title='Delete'
+                          />
+                          <IconButton
+                            label="Archive"
+                            tooltip="Archive"
+                            variant="ghost"
+                            size="sm"
+                            icon={<Icon icon={Archive as IconType} size="sm" />}
+                            onClick={() => handleArchive(coupon._id, coupon.code)}
+                          />
+                          <IconButton
+                            label="Delete"
+                            tooltip="Delete"
+                            variant="ghost"
+                            size="sm"
+                            icon={<Icon icon={Trash2 as IconType} size="sm" />}
                             onClick={() => handleDelete(coupon._id)}
-                            className='p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors'
-                          >
-                            <Trash2 className='h-4 w-4' />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
+                          />
+                        </HStack>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
-        }
-      </div>
+        )}
+      </AstryxSection>
 
       {isModalOpen && (
         <CouponFormModal
@@ -236,6 +287,6 @@ export default function AdminCouponsPage() {
           }}
         />
       )}
-    </div>
+    </AstryxPageFrame>
   );
 }

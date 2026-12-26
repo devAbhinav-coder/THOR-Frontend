@@ -2,16 +2,25 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Sparkles,
-  Loader2,
+  Bot,
   AlertTriangle,
   RefreshCw,
   X,
   Search,
 } from "lucide-react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { HStack, VStack } from "@astryxdesign/core/Layout";
+import { RadioList, RadioListItem } from "@astryxdesign/core/RadioList";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import { adminAiApi } from "@/lib/adminAiApi";
 import { adminApi } from "@/lib/api";
-import { Button } from "@/components/ui/button";
 import toast from "react-hot-toast";
 import { useAdminAiStatus, aiErrorMessage } from "./useAdminAi";
 import { BLOG_CATEGORIES } from "@/lib/blogHelpers";
@@ -106,22 +115,24 @@ export function AdminAiBlogDraftSection({ onApply, prefill, compact }: Props) {
 
   if (statusLoading) {
     return (
-      <div className='rounded-2xl border border-violet-100 bg-violet-50/50 p-4 flex items-center gap-2 text-sm text-violet-700'>
-        <Loader2 className='w-4 h-4 animate-spin' />
-        AI status check ho raha hai…
-      </div>
+      <Card variant="muted" padding={4}>
+        <HStack gap={2} vAlign="center">
+          <Spinner size="sm" label="AI status check ho raha hai…" />
+          <Text type="supporting" color="secondary">
+            AI status check ho raha hai…
+          </Text>
+        </HStack>
+      </Card>
     );
   }
 
   if (!status?.blogEnabled) {
     return (
-      <div className='rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 leading-relaxed'>
-        <strong>Blog AI off.</strong> Backend{" "}
-        <code className='text-[10px]'>.env</code> mein{" "}
-        <code className='text-[10px]'>GEMINI_API_KEY</code> set karo,{" "}
-        <code className='text-[10px]'>GEMINI_MODEL=gemini-2.5-flash</code>, phir
-        server restart.
-      </div>
+      <Banner
+        status="warning"
+        title="Blog AI off."
+        description="Backend .env mein GEMINI_API_KEY set karo, GEMINI_MODEL=gemini-2.5-flash, phir server restart."
+      />
     );
   }
 
@@ -158,9 +169,9 @@ export function AdminAiBlogDraftSection({ onApply, prefill, compact }: Props) {
         setKeywordSuggestions(d.keywordSuggestions);
       setLastDraft(d);
       toast.success(
-        regenerate ?
-          "New draft generated"
-        : "Blog draft ready - pick a title below",
+        regenerate
+          ? "New draft generated"
+          : "Blog draft ready - pick a title below",
       );
     } catch (e) {
       toast.error(aiErrorMessage(e));
@@ -174,11 +185,11 @@ export function AdminAiBlogDraftSection({ onApply, prefill, compact }: Props) {
       toast.error("Pehle draft generate karo");
       return;
     }
-    const title = selectedTitle || lastDraft.title;
+    const nextTitle = selectedTitle || lastDraft.title;
     onApply({
       ...lastDraft,
-      title,
-      seoTitle: title?.slice(0, 70),
+      title: nextTitle,
+      seoTitle: nextTitle?.slice(0, 70),
       linkProductIds: selectedProducts.map((p) => p._id),
       aiPromptSnapshot: topic.trim(),
     });
@@ -192,237 +203,241 @@ export function AdminAiBlogDraftSection({ onApply, prefill, compact }: Props) {
     setProductResults([]);
   };
 
-  return (
-    <div
-      className={`space-y-4 w-full ${compact ? "" : "rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50/80 to-white p-4 sm:p-5"}`}
-    >
+  const body = (
+    <VStack gap={4} style={{ width: "100%" }}>
       {!compact && (
-        <div className='flex items-start gap-2'>
-          <Sparkles className='w-4 h-4 text-violet-600 mt-0.5 shrink-0' />
-          <p className='text-xs text-violet-900 leading-relaxed'>
-            <strong>AI Journal Writer:</strong> Enter a topic, generate a draft,
-            then apply it to the form.
-          </p>
-        </div>
+        <HStack gap={2} vAlign="start">
+          <Icon icon={Bot as IconType} size="sm" color="secondary" />
+          <Text type="supporting" color="secondary">
+            <Text type="supporting" color="primary" weight="semibold">
+              AI journal writer:
+            </Text>{" "}
+            Enter a topic, generate a draft, and apply it to the form
+          </Text>
+        </HStack>
       )}
 
-      <input
+      <TextInput
+        label="Topic"
+        isLabelHidden
         value={topic}
-        onChange={(e) => setTopic(e.target.value)}
-        placeholder='Topic: Banarasi saree draping for wedding reception'
-        className='w-full rounded-xl border border-violet-200 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-300'
-        disabled={loading}
+        onChange={setTopic}
+        placeholder="Topic: Banarasi saree draping for wedding reception"
+        isDisabled={loading}
+        width="100%"
       />
 
-      <input
+      <TextInput
+        label="Keywords"
+        isLabelHidden
         value={keywordsText}
-        onChange={(e) => setKeywordsText(e.target.value)}
-        placeholder='Keywords: banarasi saree, wedding styling (comma separated)'
-        className='w-full rounded-xl border border-violet-200 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-300'
-        disabled={loading}
+        onChange={setKeywordsText}
+        placeholder="Keywords: banarasi saree, wedding styling (comma separated)"
+        isDisabled={loading}
+        width="100%"
       />
 
       {keywordSuggestions.length > 0 && (
-        <div className='flex flex-wrap gap-1.5'>
-          <span className='text-[10px] text-violet-700 font-semibold w-full'>
+        <VStack gap={1.5}>
+          <Text type="supporting" color="secondary" weight="semibold">
             RAG keyword ideas:
-          </span>
-          {keywordSuggestions.map((k) => (
-            <button
-              key={k}
-              type='button'
-              onClick={() => {
-                const parts = keywordsText
-                  .split(",")
-                  .map((s) => s.trim())
-                  .filter(Boolean);
-                if (!parts.includes(k))
-                  setKeywordsText([...parts, k].join(", "));
-              }}
-              className='text-[10px] uppercase tracking-wide bg-violet-100 hover:bg-violet-200 text-violet-800 px-2 py-0.5 rounded-full'
-            >
-              + {k}
-            </button>
-          ))}
-        </div>
+          </Text>
+          <HStack gap={1.5} wrap="wrap">
+            {keywordSuggestions.map((k) => (
+              <Button
+                key={k}
+                label={`+ ${k}`}
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  const parts = keywordsText
+                    .split(",")
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+                  if (!parts.includes(k))
+                    setKeywordsText([...parts, k].join(", "));
+                }}
+              />
+            ))}
+          </HStack>
+        </VStack>
       )}
 
-      <div className='flex flex-wrap gap-2'>
-        <select
+      <div className="astryx-grid-3" style={{ gap: "var(--spacing-3, 12px)" }}>
+        <Selector
+          label="Category"
+          isLabelHidden
+          options={BLOG_CATEGORIES.map((c) => ({
+            value: c.value,
+            label: c.label,
+          }))}
           value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          className='rounded-lg border border-violet-200 bg-white px-3 py-2 text-xs'
-          disabled={loading}
-        >
-          {BLOG_CATEGORIES.map((c) => (
-            <option key={c.value} value={c.value}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-        <select
+          onChange={setCategory}
+          isDisabled={loading}
+          width="100%"
+        />
+        <Selector
+          label="Tone"
+          isLabelHidden
+          options={TONE_OPTIONS}
           value={tone}
-          onChange={(e) => setTone(e.target.value)}
-          className='rounded-lg border border-violet-200 bg-white px-3 py-2 text-xs'
-          disabled={loading}
-        >
-          {TONE_OPTIONS.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
-            </option>
-          ))}
-        </select>
-        <select
+          onChange={setTone}
+          isDisabled={loading}
+          width="100%"
+        />
+        <Selector
+          label="Length"
+          isLabelHidden
+          options={[
+            { value: "short", label: "Short (~600 words)" },
+            { value: "medium", label: "Medium (~900 words)" },
+            { value: "long", label: "Long (~1300 words)" },
+          ]}
           value={targetLength}
-          onChange={(e) =>
-            setTargetLength(e.target.value as "short" | "medium" | "long")
-          }
-          className='rounded-lg border border-violet-200 bg-white px-3 py-2 text-xs'
-          disabled={loading}
-        >
-          <option value='short'>Short (~600 words)</option>
-          <option value='medium'>Medium (~900 words)</option>
-          <option value='long'>Long (~1300 words)</option>
-        </select>
+          onChange={(v) => setTargetLength(v as "short" | "medium" | "long")}
+          isDisabled={loading}
+          width="100%"
+        />
       </div>
 
-      <div className='space-y-2'>
-        <label className='text-xs font-semibold text-violet-900'>
-          Link products (multi-select)
-        </label>
-        <div className='relative'>
-          <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400' />
-          <input
-            value={productSearch}
-            onChange={(e) => {
-              setProductSearch(e.target.value);
-              void searchProducts(e.target.value);
-            }}
-            placeholder='Search products to link in article…'
-            className='w-full pl-9 pr-3 py-2 rounded-lg border border-violet-200 text-xs'
-            disabled={loading}
-          />
-        </div>
+      <VStack gap={2}>
+        <TextInput
+          label="Link products (multi-select)"
+          value={productSearch}
+          onChange={(val) => {
+            setProductSearch(val);
+            void searchProducts(val);
+          }}
+          placeholder="Search products to link in article…"
+          startIcon={Search as IconType}
+          isDisabled={loading}
+          width="100%"
+        />
+
         {searchingProducts && (
-          <p className='text-[10px] text-gray-500'>Searching…</p>
+          <Text type="supporting" color="secondary">
+            Searching…
+          </Text>
         )}
+
         {productResults.length > 0 && (
-          <ul className='border border-violet-100 rounded-lg bg-white max-h-36 overflow-y-auto text-xs'>
-            {productResults.map((p) => (
-              <li key={p._id}>
-                <button
-                  type='button'
+          <Card padding={1} style={{ maxHeight: 160, overflowY: "auto" }}>
+            <VStack gap={0.5}>
+              {productResults.map((p) => (
+                <Button
+                  key={p._id}
+                  label={p.name}
+                  variant="ghost"
+                  size="sm"
+                  width="100%"
                   onClick={() => addProduct(p)}
-                  className='w-full text-left px-3 py-2 hover:bg-violet-50 truncate'
-                >
-                  {p.name}
-                </button>
-              </li>
-            ))}
-          </ul>
+                  style={{ justifyContent: "flex-start" }}
+                />
+              ))}
+            </VStack>
+          </Card>
         )}
+
         {selectedProducts.length > 0 && (
-          <div className='flex flex-wrap gap-1.5'>
+          <HStack gap={1.5} wrap="wrap">
             {selectedProducts.map((p) => (
-              <span
+              <Badge
                 key={p._id}
-                className='inline-flex items-center gap-1 bg-white border border-violet-200 rounded-full px-2.5 py-1 text-[11px]'
-              >
-                {p.name.slice(0, 28)}
-                <button
-                  type='button'
-                  onClick={() =>
-                    setSelectedProducts((prev) =>
-                      prev.filter((x) => x._id !== p._id),
-                    )
-                  }
-                >
-                  <X className='w-3 h-3' />
-                </button>
-              </span>
+                variant="neutral"
+                label={
+                  <HStack gap={1} vAlign="center">
+                    <span>{p.name.slice(0, 28)}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedProducts((prev) =>
+                          prev.filter((x) => x._id !== p._id),
+                        )
+                      }
+                      aria-label={`Remove ${p.name}`}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        cursor: "pointer",
+                        background: "transparent",
+                        border: "none",
+                        padding: 0,
+                        color: "inherit",
+                      }}
+                    >
+                      <Icon icon={X as IconType} size="xsm" />
+                    </button>
+                  </HStack>
+                }
+              />
             ))}
-          </div>
+          </HStack>
         )}
-      </div>
+      </VStack>
 
       {warnings.length > 0 && (
-        <div className='rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 space-y-1'>
-          <div className='flex items-center gap-1.5 font-semibold'>
-            <AlertTriangle className='w-3.5 h-3.5' />
-            Similar posts - unique angle rakho
-          </div>
-          {warnings.map((w) => (
-            <p key={w}>{w}</p>
-          ))}
-        </div>
+        <Banner
+          status="warning"
+          icon={<Icon icon={AlertTriangle as IconType} size="sm" />}
+          title="Similar posts - unique angle rakho"
+          description={warnings.join(" · ")}
+        />
       )}
 
-      <div className='flex flex-wrap gap-2'>
+      <HStack gap={2} wrap="wrap">
         <Button
-          type='button'
-          variant='outline'
-          size='sm'
-          className='flex-1 min-w-[140px] rounded-xl border-violet-300 bg-white text-violet-900 gap-1.5'
+          label="Generate draft"
+          variant="primary"
+          size="sm"
+          isLoading={loading}
+          icon={<Icon icon={Bot as IconType} size="sm" />}
           onClick={() => void run(false)}
-          disabled={loading}
-        >
-          {loading ?
-            <Loader2 className='h-4 w-4 animate-spin' />
-          : <Sparkles className='h-4 w-4' />}
-          Generate draft
-        </Button>
+        />
         <Button
-          type='button'
-          variant='outline'
-          size='sm'
-          className='rounded-xl border-violet-300 gap-1.5'
+          label="Regenerate"
+          variant="secondary"
+          size="sm"
+          isDisabled={loading || !topic.trim()}
+          tooltip="Regenerate (skip cache)"
+          icon={<Icon icon={RefreshCw as IconType} size="sm" />}
           onClick={() => void run(true)}
-          disabled={loading || !topic.trim()}
-          title='Regenerate (skip cache)'
-        >
-          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          Regenerate
-        </Button>
-      </div>
+        />
+      </HStack>
 
       {titleOptions.length > 0 && (
-        <div className='rounded-xl border border-violet-100 bg-white p-3 space-y-2'>
-          <p className='text-xs font-bold text-violet-900'>
-            A/B Title - pick best headline
-          </p>
-          {titleOptions.map((t) => (
-            <label
-              key={t}
-              className='flex items-start gap-2 text-sm cursor-pointer'
+        <Card variant="muted" padding={4}>
+          <VStack gap={3}>
+            <Text type="label" weight="semibold" color="primary">
+              A/B Title - pick best headline
+            </Text>
+            <RadioList
+              label="Headline options"
+              isLabelHidden
+              value={selectedTitle}
+              onChange={setSelectedTitle}
             >
-              <input
-                type='radio'
-                name='titleOption'
-                checked={selectedTitle === t}
-                onChange={() => setSelectedTitle(t)}
-                className='mt-1'
-              />
-              <span
-                className={
-                  selectedTitle === t ?
-                    "font-semibold text-violet-900"
-                  : "text-gray-700"
-                }
-              >
-                {t}
-              </span>
-            </label>
-          ))}
-          <Button
-            type='button'
-            size='sm'
-            className='w-full mt-2'
-            onClick={applyDraft}
-          >
-            Apply selected draft to form
-          </Button>
-        </div>
+              {titleOptions.map((t) => (
+                <RadioListItem key={t} value={t} label={t} />
+              ))}
+            </RadioList>
+            <Button
+              label="Apply selected draft to form"
+              variant="primary"
+              size="sm"
+              width="100%"
+              onClick={applyDraft}
+            />
+          </VStack>
+        </Card>
       )}
-    </div>
+    </VStack>
+  );
+
+  if (compact) return body;
+
+  return (
+    <Card padding={5} className="astryx-section-card">
+      {body}
+    </Card>
   );
 }

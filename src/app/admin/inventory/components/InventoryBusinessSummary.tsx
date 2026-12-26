@@ -13,12 +13,19 @@ import {
   Equal,
 } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
-import { cn } from "@/lib/utils";
 import MetricTooltip from "@/components/admin/inventory/MetricTooltip";
 import {
   INVENTORY_METRIC_NOTES,
   summaryTooltipLines,
 } from "@/lib/inventoryMetrics";
+import { AstryxAnimatedItem } from "@/components/admin/astryx";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { HStack, Stack, VStack } from "@astryxdesign/core/Layout";
+import { Text } from "@astryxdesign/core/Text";
 
 export interface InventoryBusinessSummaryData {
   totalProducts: number;
@@ -68,35 +75,68 @@ function PrimaryKpi({
   label,
   sublabel,
   value,
-  icon: Icon,
-  accent,
+  icon: KpiIcon,
   tooltip,
+  index,
 }: {
   label: string;
   sublabel: string;
   value: string;
   icon: React.ComponentType<{ className?: string }>;
-  accent: string;
   tooltip?: React.ReactNode;
+  index: number;
 }) {
   return (
-    <div className='bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex flex-col min-h-[108px] hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 group overflow-visible'>
-      <div className='flex items-start justify-between gap-2'>
-        <div>
-          <p className='text-[11px] font-bold text-gray-500 uppercase tracking-wide inline-flex items-center gap-1'>
-            {label}
-            {tooltip}
-          </p>
-          <p className='text-[10px] text-gray-400 mt-0.5'>{sublabel}</p>
-        </div>
-        <div className={cn("p-2 rounded-xl", accent)}>
-          <Icon className='h-4 w-4' />
-        </div>
-      </div>
-      <p className='text-2xl sm:text-[1.65rem] font-extrabold text-gray-900 mt-auto pt-3 tracking-tight tabular-nums'>
-        {value}
-      </p>
-    </div>
+    <AstryxAnimatedItem index={index}>
+      <Card
+        padding={5}
+        className="astryx-interactive-card"
+        style={{ height: "100%", overflow: "visible" }}
+      >
+        <VStack gap={3} style={{ height: "100%", justifyContent: "space-between" }}>
+          <HStack hAlign="between" vAlign="start" gap={2}>
+            <VStack gap={0.5}>
+              <HStack gap={1} vAlign="center">
+                <Text type="supporting" weight="semibold" color="secondary">
+                  {label}
+                </Text>
+                {tooltip}
+              </HStack>
+              <Text type="supporting" color="disabled">
+                {sublabel}
+              </Text>
+            </VStack>
+            <span
+              className="astryx-card-icon"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: 30,
+                height: 30,
+                borderRadius: "var(--radius-element, 8px)",
+                backgroundColor: "var(--color-background-muted)",
+                color: "var(--color-text-secondary)",
+                flexShrink: 0,
+              }}
+            >
+              <Icon icon={KpiIcon as IconType} size="sm" />
+            </span>
+          </HStack>
+          <Text
+            type="body"
+            size="2xl"
+            weight="semibold"
+            color="primary"
+            hasTabularNumbers
+            as="div"
+            style={{ lineHeight: 1.1, letterSpacing: "-0.02em" }}
+          >
+            {value}
+          </Text>
+        </VStack>
+      </Card>
+    </AstryxAnimatedItem>
   );
 }
 
@@ -104,30 +144,51 @@ function SecondaryStat({
   label,
   value,
   hint,
-  className,
+  valueColor,
   tooltip,
+  withDivider = false,
 }: {
   label: string;
   value: string;
   hint?: string;
-  className?: string;
+  valueColor?: string;
   tooltip?: React.ReactNode;
+  withDivider?: boolean;
 }) {
   return (
-    <div className='flex flex-col justify-center px-4 py-3 min-w-[110px] flex-1 basis-[140px] hover:bg-gray-50/60 transition-colors'>
-      <p className='text-[10px] font-semibold text-gray-400 uppercase tracking-wide inline-flex items-center gap-1'>
-        {label}
+    <div
+      className="astryx-pulse-cell"
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        paddingInline: "var(--spacing-4, 16px)",
+        paddingBlock: "var(--spacing-3, 12px)",
+        minWidth: 120,
+        flex: "1 1 140px",
+        borderLeft: withDivider ? "1px solid var(--color-border)" : undefined,
+      }}
+    >
+      <HStack gap={1} vAlign="center">
+        <Text type="supporting" weight="semibold" color="secondary">
+          {label}
+        </Text>
         {tooltip}
-      </p>
-      <p
-        className={cn(
-          "text-sm font-bold mt-0.5 tabular-nums",
-          className ?? "text-gray-800",
-        )}
+      </HStack>
+      <Text
+        type="body"
+        weight="semibold"
+        color="primary"
+        hasTabularNumbers
+        style={valueColor ? { color: valueColor, marginTop: 2 } : { marginTop: 2 }}
       >
         {value}
-      </p>
-      {hint && <p className='text-[9px] text-gray-400 mt-0.5'>{hint}</p>}
+      </Text>
+      {hint ? (
+        <Text type="supporting" color="disabled">
+          {hint}
+        </Text>
+      ) : null}
     </div>
   );
 }
@@ -141,21 +202,44 @@ function FlowMini({
   value: string;
   tone: "base" | "minus" | "result";
 }) {
-  const styles = {
-    base: "border-brand-200 bg-brand-50/60 text-gray-900",
-    minus: "border-red-200 bg-red-50/50 text-gray-900",
-    result: "border-emerald-200 bg-emerald-50/60 text-emerald-800",
-  };
+  const borderColor =
+    tone === "minus"
+      ? "var(--color-border-error)"
+      : tone === "result"
+        ? "var(--color-border-success)"
+        : "var(--color-border-emphasized)";
+  const valueColor =
+    tone === "result"
+      ? "var(--color-text-success)"
+      : tone === "minus"
+        ? "var(--color-text-error)"
+        : undefined;
+
   return (
-    <div
-      className={cn(
-        "rounded-xl border px-3 py-2 min-w-[7rem] flex-1",
-        styles[tone],
-      )}
+    <Card
+      variant="muted"
+      padding={3}
+      style={{
+        minWidth: 112,
+        flex: 1,
+        borderColor,
+      }}
     >
-      <p className='text-[9px] font-bold uppercase text-gray-500'>{label}</p>
-      <p className='text-sm font-bold tabular-nums mt-0.5'>{value}</p>
-    </div>
+      <VStack gap={0.5}>
+        <Text type="supporting" weight="semibold" color="secondary">
+          {label}
+        </Text>
+        <Text
+          type="body"
+          weight="semibold"
+          color="primary"
+          hasTabularNumbers
+          style={valueColor ? { color: valueColor } : undefined}
+        >
+          {value}
+        </Text>
+      </VStack>
+    </Card>
   );
 }
 
@@ -191,72 +275,98 @@ export default function InventoryBusinessSummary({
   });
 
   const infoIcon = (
-    <Info className='h-3 w-3 text-gray-300 group-hover:text-brand-500 transition-colors shrink-0' />
+    <span
+      style={{
+        color: "var(--color-text-disabled)",
+        display: "inline-flex",
+        flexShrink: 0,
+      }}
+    >
+      <Icon icon={Info as IconType} size="sm" />
+    </span>
   );
 
   return (
-    <div className='space-y-3'>
-      <div className='flex flex-wrap items-start justify-between gap-3 px-1'>
-        <div>
-          <h2 className='text-sm font-bold text-navy-900'>Catalog snapshot</h2>
-          <p className='text-xs text-gray-500 max-w-xl'>
+    <VStack gap={3}>
+      <Stack
+        direction="horizontal"
+        hAlign="between"
+        vAlign="start"
+        gap={3}
+        wrap="wrap"
+      >
+        <VStack gap={1} style={{ maxWidth: 640 }}>
+          <Heading level={2} color="primary" style={{ fontSize: "var(--font-size-base, 14px)" }}>
+            Catalog snapshot
+          </Heading>
+          <Text type="supporting" color="secondary">
             Sold, revenue &amp; profit for{" "}
-            <strong>{summary.periodLabel ?? "all time"}</strong> from{" "}
-            <strong>paid order lines</strong> (website + offline/POS + B2B) -
-            the same source as Revenue, Analytics and the dashboard. Stock
-            values are the current snapshot. Click any Sold number below to
-            see the orders behind it.{" "}
-            For cash from orders use{" "}
+            <strong style={{ color: "var(--color-text-primary)" }}>
+              {summary.periodLabel ?? "all time"}
+            </strong>{" "}
+            from{" "}
+            <strong style={{ color: "var(--color-text-primary)" }}>
+              paid order lines
+            </strong>{" "}
+            (website + offline/POS + B2B) - the same source as Revenue,
+            Analytics and the dashboard. Stock values are the current snapshot.
+            Click any Sold number below to see the orders behind it. For cash
+            from orders use{" "}
             <Link
-              href='/admin/revenue'
-              className='text-brand-600 font-semibold hover:underline'
+              href="/admin/revenue"
+              style={{
+                color: "var(--color-text-primary)",
+                fontWeight: "var(--font-weight-semibold, 600)",
+                textDecoration: "underline",
+                textUnderlineOffset: 2,
+              }}
             >
               Revenue
             </Link>
             .
-          </p>
-        </div>
-        <div className='flex flex-wrap items-center gap-2'>
-          {summary.costMethod === "weighted_average" && (
-            <span className='text-xs font-semibold text-purple-700 bg-purple-50 border border-purple-100 px-2.5 py-1 rounded-full'>
-              WAC costing
-            </span>
-          )}
-          {sold > 0 && (
-            <span className='text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2.5 py-1 rounded-full'>
-              {summary.productsWithSales ?? 0} products with sales
-            </span>
-          )}
-          <Link
-            href='/admin/expenses'
-            className='inline-flex items-center gap-1.5 text-xs font-bold text-gray-700 bg-white border border-gray-200 px-3 py-1.5 rounded-full hover:border-brand-300 shadow-sm'
-          >
-            <Receipt className='h-3.5 w-3.5 text-brand-600' />
-            Operating costs
-            {opexYtd > 0 && (
-              <span className='text-red-600 tabular-nums'>
-                · {formatPrice(opexYtd)} YTD
-              </span>
-            )}
-            <ArrowUpRight className='h-3 w-3' />
-          </Link>
-        </div>
-      </div>
+          </Text>
+        </VStack>
 
-      <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 overflow-visible'>
+        <HStack gap={2} vAlign="center" wrap="wrap">
+          {summary.costMethod === "weighted_average" ? (
+            <Badge variant="purple" label="WAC costing" />
+          ) : null}
+          {sold > 0 ? (
+            <Badge
+              variant="success"
+              label={`${summary.productsWithSales ?? 0} products with sales`}
+            />
+          ) : null}
+          <Button
+            label={
+              opexYtd > 0
+                ? `Operating costs · ${formatPrice(opexYtd)} YTD`
+                : "Operating costs"
+            }
+            variant="secondary"
+            size="sm"
+            as={Link}
+            href="/admin/expenses"
+            icon={<Icon icon={Receipt as IconType} size="sm" />}
+            endContent={<Icon icon={ArrowUpRight as IconType} size="sm" />}
+          />
+        </HStack>
+      </Stack>
+
+      <div className="astryx-grid-4" style={{ overflow: "visible" }}>
         <PrimaryKpi
+          index={0}
           label={isPeriod ? "Units sold" : "Units sold (lifetime)"}
           sublabel={
-            isPeriod ?
-              "Paid orders in selected period"
-            : "Paid orders · all time"
+            isPeriod
+              ? "Paid orders in selected period"
+              : "Paid orders · all time"
           }
           value={sold.toLocaleString("en-IN")}
           icon={ShoppingBag}
-          accent='bg-navy-100 text-navy-700'
           tooltip={
             <MetricTooltip
-              title='Units sold'
+              title="Units sold"
               lines={tips.unitsSold}
               note={INVENTORY_METRIC_NOTES.productLevelSales}
             >
@@ -265,14 +375,14 @@ export default function InventoryBusinessSummary({
           }
         />
         <PrimaryKpi
-          label='Gross revenue'
-          sublabel='Σ paid line totals (qty × price)'
+          index={1}
+          label="Gross revenue"
+          sublabel="Σ paid line totals (qty × price)"
           value={formatPrice(grossRevenue)}
           icon={IndianRupee}
-          accent='bg-brand-100 text-brand-700'
           tooltip={
             <MetricTooltip
-              title='Gross revenue'
+              title="Gross revenue"
               lines={tips.grossRevenue}
               note={INVENTORY_METRIC_NOTES.estMeaning}
             >
@@ -281,14 +391,14 @@ export default function InventoryBusinessSummary({
           }
         />
         <PrimaryKpi
-          label='Gross profit'
-          sublabel='Revenue − COGS (cost at sale)'
+          index={2}
+          label="Gross profit"
+          sublabel="Revenue − COGS (cost at sale)"
           value={formatPrice(grossProfit)}
           icon={TrendingUp}
-          accent='bg-emerald-100 text-emerald-700'
           tooltip={
             <MetricTooltip
-              title='Gross profit'
+              title="Gross profit"
               lines={tips.grossProfit}
               note={INVENTORY_METRIC_NOTES.avgCost}
             >
@@ -297,134 +407,165 @@ export default function InventoryBusinessSummary({
           }
         />
         <PrimaryKpi
-          label='Gross margin'
-          sublabel='Gross profit ÷ revenue'
+          index={3}
+          label="Gross margin"
+          sublabel="Gross profit ÷ revenue"
           value={margin != null && grossRevenue > 0 ? `${margin}%` : "-"}
           icon={Percent}
-          accent='bg-purple-100 text-purple-700'
           tooltip={
-            <MetricTooltip title='Gross margin' lines={tips.margin}>
+            <MetricTooltip title="Gross margin" lines={tips.margin}>
               {infoIcon}
             </MetricTooltip>
           }
         />
       </div>
 
-      {/* Profit flow breakdown - mirrors Revenue page style */}
-      {sold > 0 && (
-        <div className='rounded-[1.25rem] border border-gray-200/80 bg-white/80 backdrop-blur-sm p-4 shadow-sm overflow-visible'>
-          <p className='text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2.5'>
-            Profit flow (paid orders)
-          </p>
-          <div className='flex flex-wrap items-center gap-2'>
-            <FlowMini
-              label='Revenue'
-              value={formatPrice(grossRevenue)}
-              tone='base'
-            />
-            <div className='flex items-center text-gray-300 px-0.5 shrink-0'>
-              <Minus className='h-3.5 w-3.5' />
-            </div>
-            <FlowMini
-              label='COGS (sold)'
-              value={formatPrice(grossCost)}
-              tone='minus'
-            />
-            <div className='flex items-center text-gray-300 px-0.5 shrink-0'>
-              <Equal className='h-3.5 w-3.5' />
-            </div>
-            <FlowMini
-              label='Gross profit'
-              value={formatPrice(grossProfit)}
-              tone='result'
-            />
-            {margin != null && grossRevenue > 0 && (
-              <span className='text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-100 px-2 py-1 rounded-full shrink-0'>
-                {margin}% margin
-              </span>
-            )}
-          </div>
-          <p className='text-[10px] text-gray-400 mt-2.5 leading-relaxed'>
-            Gross figures only (line price × qty, cost frozen at sale). Shipping,
-            COD fees, discounts, refunds and operating costs are netted on the{" "}
-            <Link
-              href='/admin/revenue'
-              className='text-brand-600 font-semibold hover:underline'
-            >
-              Revenue
-            </Link>{" "}
-            page.
-          </p>
-        </div>
-      )}
+      {sold > 0 ? (
+        <AstryxAnimatedItem index={4}>
+          <Card
+            padding={4}
+            className="astryx-section-card"
+            style={{ overflow: "visible" }}
+          >
+            <VStack gap={2}>
+              <Text type="supporting" weight="semibold" color="secondary">
+                Profit flow (paid orders)
+              </Text>
+              <HStack gap={2} vAlign="center" wrap="wrap">
+                <FlowMini
+                  label="Revenue"
+                  value={formatPrice(grossRevenue)}
+                  tone="base"
+                />
+                <span
+                  style={{
+                    color: "var(--color-text-disabled)",
+                    display: "inline-flex",
+                    flexShrink: 0,
+                  }}
+                >
+                  <Icon icon={Minus as IconType} size="sm" />
+                </span>
+                <FlowMini
+                  label="COGS (sold)"
+                  value={formatPrice(grossCost)}
+                  tone="minus"
+                />
+                <span
+                  style={{
+                    color: "var(--color-text-disabled)",
+                    display: "inline-flex",
+                    flexShrink: 0,
+                  }}
+                >
+                  <Icon icon={Equal as IconType} size="sm" />
+                </span>
+                <FlowMini
+                  label="Gross profit"
+                  value={formatPrice(grossProfit)}
+                  tone="result"
+                />
+                {margin != null && grossRevenue > 0 ? (
+                  <Badge variant="purple" label={`${margin}% margin`} />
+                ) : null}
+              </HStack>
+              <Text type="supporting" color="disabled">
+                Gross figures only (line price × qty, cost frozen at sale).
+                Shipping, COD fees, discounts, refunds and operating costs are
+                netted on the{" "}
+                <Link
+                  href="/admin/revenue"
+                  style={{
+                    color: "var(--color-text-primary)",
+                    fontWeight: "var(--font-weight-semibold, 600)",
+                    textDecoration: "underline",
+                    textUnderlineOffset: 2,
+                  }}
+                >
+                  Revenue
+                </Link>{" "}
+                page.
+              </Text>
+            </VStack>
+          </Card>
+        </AstryxAnimatedItem>
+      ) : null}
 
-      <div className='bg-white rounded-2xl border border-gray-100 shadow-sm overflow-visible'>
-        <div className='flex flex-wrap divide-x divide-gray-100'>
-          <SecondaryStat
-            label='Active SKUs'
-            value={summary.totalProducts.toLocaleString("en-IN")}
-            hint={`${summary.totalUnits.toLocaleString("en-IN")} pcs in stock`}
-          />
-          <SecondaryStat
-            label='Stock @ cost'
-            value={formatPrice(stockAtCost)}
-            hint='Godown investment'
-            className='text-purple-700'
-            tooltip={
-              <MetricTooltip
-                title='Stock @ cost'
-                lines={tips.stockAtCost}
-                note={INVENTORY_METRIC_NOTES.variantStock}
-              >
-                {infoIcon}
-              </MetricTooltip>
-            }
-          />
-          <SecondaryStat
-            label='Stock @ MRP'
-            value={formatPrice(stockAtMrp)}
-            hint='If all stock sells'
-            className='text-blue-700'
-            tooltip={
-              <MetricTooltip
-                title='Stock @ MRP'
-                lines={tips.stockAtMrp}
-                note={INVENTORY_METRIC_NOTES.effectiveSellPrice}
-              >
-                {infoIcon}
-              </MetricTooltip>
-            }
-          />
-          <SecondaryStat
-            label='COGS (sold)'
-            value={formatPrice(grossCost)}
-            hint='Cost of sold units'
-            className='text-gray-700'
-            tooltip={
-              <MetricTooltip
-                title='COGS on sold units'
-                lines={tips.grossProfit.slice(1, 2)}
-              >
-                {infoIcon}
-              </MetricTooltip>
-            }
-          />
-          <SecondaryStat
-            label='Alerts'
-            value={`${summary.lowStock} low · ${summary.outOfStock} out`}
-            hint='Needs reorder'
-            className='text-amber-700'
-          />
-          {opexYtd > 0 && (
+      <AstryxAnimatedItem index={5}>
+        <Card
+          padding={0}
+          className="astryx-section-card"
+          style={{ overflow: "visible" }}
+        >
+          <div style={{ display: "flex", flexWrap: "wrap" }}>
             <SecondaryStat
-              label='Operating costs'
-              value={formatPrice(opexYtd)}
-              hint={`${formatPrice(operatingCosts?.monthToDateTotal ?? 0)} this month · separate log`}
-              className='text-red-700'
+              label="Active SKUs"
+              value={summary.totalProducts.toLocaleString("en-IN")}
+              hint={`${summary.totalUnits.toLocaleString("en-IN")} pcs in stock`}
             />
-          )}
-        </div>
-      </div>
-    </div>
+            <SecondaryStat
+              withDivider
+              label="Stock @ cost"
+              value={formatPrice(stockAtCost)}
+              hint="Godown investment"
+              tooltip={
+                <MetricTooltip
+                  title="Stock @ cost"
+                  lines={tips.stockAtCost}
+                  note={INVENTORY_METRIC_NOTES.variantStock}
+                >
+                  {infoIcon}
+                </MetricTooltip>
+              }
+            />
+            <SecondaryStat
+              withDivider
+              label="Stock @ MRP"
+              value={formatPrice(stockAtMrp)}
+              hint="If all stock sells"
+              tooltip={
+                <MetricTooltip
+                  title="Stock @ MRP"
+                  lines={tips.stockAtMrp}
+                  note={INVENTORY_METRIC_NOTES.effectiveSellPrice}
+                >
+                  {infoIcon}
+                </MetricTooltip>
+              }
+            />
+            <SecondaryStat
+              withDivider
+              label="COGS (sold)"
+              value={formatPrice(grossCost)}
+              hint="Cost of sold units"
+              tooltip={
+                <MetricTooltip
+                  title="COGS on sold units"
+                  lines={tips.grossProfit.slice(1, 2)}
+                >
+                  {infoIcon}
+                </MetricTooltip>
+              }
+            />
+            <SecondaryStat
+              withDivider
+              label="Alerts"
+              value={`${summary.lowStock} low · ${summary.outOfStock} out`}
+              hint="Needs reorder"
+              valueColor="var(--color-text-warning)"
+            />
+            {opexYtd > 0 ? (
+              <SecondaryStat
+                withDivider
+                label="Operating costs"
+                value={formatPrice(opexYtd)}
+                hint={`${formatPrice(operatingCosts?.monthToDateTotal ?? 0)} this month · separate log`}
+                valueColor="var(--color-text-error)"
+              />
+            ) : null}
+          </div>
+        </Card>
+      </AstryxAnimatedItem>
+    </VStack>
   );
 }

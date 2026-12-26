@@ -1,37 +1,91 @@
-import { cn } from '@/lib/utils';
+"use client";
+
+import { Card } from "@astryxdesign/core/Card";
+import { VStack } from "@astryxdesign/core/Layout";
+import { Text } from "@astryxdesign/core/Text";
+import { cn } from "@/lib/utils";
 
 interface LeakCardProps {
   label: string;
   value: string;
   sub?: string;
-  tone?: 'red' | 'emerald' | 'amber' | 'default';
+  tone?: "red" | "emerald" | "amber" | "default";
   className?: string;
 }
 
-export function LeakCard({ label, value, sub, tone = 'default', className }: LeakCardProps) {
-  const toneClasses = {
-    default: 'text-gray-900 border-gray-100 bg-gray-50/50',
-    red: 'text-red-600 border-red-100 bg-red-50/50',
-    emerald: 'text-emerald-700 border-emerald-100 bg-emerald-50/50',
-    amber: 'text-amber-800 border-amber-100 bg-amber-50/50',
-  };
+const toneStyles: Record<
+  NonNullable<LeakCardProps["tone"]>,
+  {
+    borderColor?: string;
+    labelColor?: string;
+    valueColor?: string;
+  }
+> = {
+  default: {},
+  red: {
+    borderColor: "var(--color-border-error)",
+    labelColor: "var(--color-text-error)",
+    valueColor: "var(--color-text-error)",
+  },
+  emerald: {
+    borderColor: "var(--color-border-success)",
+    labelColor: "var(--color-text-success)",
+    valueColor: "var(--color-text-success)",
+  },
+  amber: {
+    borderColor: "var(--color-border-warning)",
+    labelColor: "var(--color-text-warning)",
+    valueColor: "var(--color-text-warning)",
+  },
+};
 
-  const labelClasses = {
-    default: 'text-gray-500',
-    red: 'text-red-500',
-    emerald: 'text-emerald-600',
-    amber: 'text-amber-600',
-  };
-
+export function LeakCard({
+  label,
+  value,
+  sub,
+  tone = "default",
+  className,
+}: LeakCardProps) {
+  const s = toneStyles[tone];
   return (
-    <div className={cn("rounded-xl border p-4 shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 group cursor-pointer", toneClasses[tone], className)}>
-      <p className={cn("text-[10px] font-bold uppercase tracking-wider mb-1.5 transition-colors", labelClasses[tone], tone === 'default' && 'group-hover:text-brand-500')}>
-        {label}
-      </p>
-      <p className="text-xl font-bold tabular-nums">
-        {value}
-      </p>
-      {sub && <p className="text-[10px] text-gray-400 mt-1">{sub}</p>}
-    </div>
+    <Card
+      padding={4}
+      className={cn("astryx-interactive-card", className)}
+      style={{
+        height: "100%",
+        borderColor: s.borderColor,
+      }}
+    >
+      <VStack gap={2}>
+        <Text
+          type="supporting"
+          weight="medium"
+          color="secondary"
+          style={s.labelColor ? { color: s.labelColor } : undefined}
+        >
+          {label}
+        </Text>
+        <Text
+          type="body"
+          size="xl"
+          weight="semibold"
+          color="primary"
+          hasTabularNumbers
+          as="div"
+          style={{
+            lineHeight: 1.15,
+            letterSpacing: "-0.02em",
+            ...(s.valueColor ? { color: s.valueColor } : undefined),
+          }}
+        >
+          {value}
+        </Text>
+        {sub ? (
+          <Text type="supporting" color="secondary">
+            {sub}
+          </Text>
+        ) : null}
+      </VStack>
+    </Card>
   );
 }

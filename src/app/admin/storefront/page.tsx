@@ -2,6 +2,23 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
+import { Card } from "@astryxdesign/core/Card";
+import { Divider } from "@astryxdesign/core/Divider";
+import { HStack, VStack, Stack } from "@astryxdesign/core/Layout";
+import { Center } from "@astryxdesign/core/Center";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { ButtonGroup } from "@astryxdesign/core/ButtonGroup";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { NumberInput } from "@astryxdesign/core/NumberInput";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Switch } from "@astryxdesign/core/Switch";
+import { Spinner } from "@astryxdesign/core/Spinner";
 import StorefrontAdminShell from "@/components/admin/storefront/StorefrontAdminShell";
 import StorefrontSectionPanel from "@/components/admin/storefront/StorefrontSectionPanel";
 import {
@@ -25,38 +42,9 @@ import {
   resolveSaleCardImage,
 } from "@/lib/shopSpecialCollections";
 import { revalidateStorefrontCache } from "@/actions/revalidateStorefrontCache";
-import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
 
-/* ─── Shared styles & small form primitives ─────────────────── */
-
-const inputCls =
-  "w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-gray-900 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-400/60 focus:border-transparent transition-all placeholder:text-gray-400";
-
-/** Labeled field - every input gets a visible label so the form stays readable after typing. */
-function Field({
-  label,
-  hint,
-  children,
-  className,
-}: {
-  label: string;
-  hint?: string;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={className}>
-      <label className='mb-1.5 block text-xs font-semibold text-gray-600'>
-        {label}
-      </label>
-      {children}
-      {hint && (
-        <p className='mt-1 text-[11px] leading-relaxed text-gray-400'>{hint}</p>
-      )}
-    </div>
-  );
-}
+/* ─── Shared Astryx form primitives ─────────────────────────── */
 
 /** Accessible on/off switch - clearer than a bare checkbox. */
 function Toggle({
@@ -71,37 +59,17 @@ function Toggle({
   description?: string;
 }) {
   return (
-    <button
-      type='button'
-      role='switch'
-      aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      className='flex w-full items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-left transition hover:border-gray-300'
-    >
-      <span className='min-w-0'>
-        <span className='block text-sm font-semibold text-gray-800'>
-          {label}
-        </span>
-        {description && (
-          <span className='mt-0.5 block text-xs text-gray-500'>
-            {description}
-          </span>
-        )}
-      </span>
-      <span
-        className={cn(
-          "relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200",
-          checked ? "bg-brand-600" : "bg-gray-300",
-        )}
-      >
-        <span
-          className={cn(
-            "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all duration-200",
-            checked ? "left-[calc(100%-1.375rem)]" : "left-0.5",
-          )}
-        />
-      </span>
-    </button>
+    <Card padding={3} className="astryx-section-card">
+      <Switch
+        label={label}
+        description={description}
+        value={checked}
+        onChange={onChange}
+        labelPosition="start"
+        labelSpacing="spread"
+        width="100%"
+      />
+    </Card>
   );
 }
 
@@ -133,80 +101,130 @@ function ItemCard({
   const showReorder = onMoveUp != null || onMoveDown != null;
 
   return (
-    <div className='rounded-xl border border-gray-200 bg-white overflow-hidden'>
-      <div className='flex items-center justify-between gap-2 border-b border-gray-100 bg-gray-50/70 px-4 py-2.5'>
-        <div className='flex min-w-0 items-center gap-2'>
-          {position != null && (
-            <span
-              className='flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-navy-900 text-xs font-bold text-white'
-              title={`Homepage position ${position}`}
-            >
-              {position}
-            </span>
-          )}
-          <p className='truncate text-sm font-bold text-navy-900'>{title}</p>
-          {badge}
-        </div>
-        <div className='flex shrink-0 items-center gap-1'>
-          {showReorder && (
-            <div className='flex items-center rounded-lg border border-gray-200 bg-white'>
-              <button
-                type='button'
-                onClick={onMoveUp}
-                disabled={moveUpDisabled || !onMoveUp}
-                className='rounded-l-lg p-1.5 text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-30'
-                aria-label='Move up (earlier on homepage)'
-                title='Move up'
+    <Card
+      padding={0}
+      className="astryx-section-card"
+      style={{ overflow: "hidden" }}
+    >
+      <div
+        style={{
+          paddingInline: "var(--spacing-4, 16px)",
+          paddingBlock: "var(--spacing-2, 10px)",
+          backgroundColor: "var(--color-background-muted)",
+        }}
+      >
+        <Stack
+          direction="horizontal"
+          hAlign="between"
+          vAlign="center"
+          gap={2}
+          wrap="wrap"
+        >
+          <HStack gap={2} vAlign="center" style={{ minWidth: 0, flex: "1 1 auto" }}>
+            {position != null && (
+              <span
+                title={`Homepage position ${position}`}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  width: 26,
+                  height: 26,
+                  borderRadius: "var(--radius-element, 6px)",
+                  backgroundColor: "var(--color-text-primary)",
+                  color: "var(--color-background-surface)",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  flexShrink: 0,
+                  fontVariantNumeric: "tabular-nums",
+                }}
               >
-                <ChevronUp className='h-4 w-4' />
-              </button>
-              <span className='h-5 w-px bg-gray-200' aria-hidden />
-              <button
-                type='button'
-                onClick={onMoveDown}
-                disabled={moveDownDisabled || !onMoveDown}
-                className='rounded-r-lg p-1.5 text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-30'
-                aria-label='Move down (later on homepage)'
-                title='Move down'
-              >
-                <ChevronDown className='h-4 w-4' />
-              </button>
-            </div>
-          )}
-          {onDelete && (
-            <button
-              type='button'
-              onClick={onDelete}
-              className='inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50'
-            >
-              <Trash2 className='h-3.5 w-3.5' />
-              {deleteLabel ?? "Remove"}
-            </button>
-          )}
-        </div>
+                {position}
+              </span>
+            )}
+            <Text type="body" color="primary" weight="semibold" maxLines={1}>
+              {title}
+            </Text>
+            {badge}
+          </HStack>
+          <HStack gap={1.5} vAlign="center" style={{ flexShrink: 0 }}>
+            {showReorder && (
+              <ButtonGroup label="Reorder item" size="sm">
+                <IconButton
+                  label="Move up (earlier on homepage)"
+                  tooltip="Move up"
+                  variant="secondary"
+                  isDisabled={moveUpDisabled || !onMoveUp}
+                  icon={<Icon icon={ChevronUp as IconType} size="sm" />}
+                  onClick={onMoveUp}
+                />
+                <IconButton
+                  label="Move down (later on homepage)"
+                  tooltip="Move down"
+                  variant="secondary"
+                  isDisabled={moveDownDisabled || !onMoveDown}
+                  icon={<Icon icon={ChevronDown as IconType} size="sm" />}
+                  onClick={onMoveDown}
+                />
+              </ButtonGroup>
+            )}
+            {onDelete && (
+              <Button
+                label={deleteLabel ?? "Remove"}
+                variant="ghost"
+                size="sm"
+                icon={
+                  <Icon
+                    icon={Trash2 as IconType}
+                    size="sm"
+                    color="error"
+                  />
+                }
+                onClick={onDelete}
+                style={{ color: "var(--color-text-error)" }}
+              />
+            )}
+          </HStack>
+        </Stack>
       </div>
-      <div className='space-y-3 p-4'>{children}</div>
-    </div>
+      <Divider />
+      <div style={{ padding: "var(--spacing-4, 16px)" }}>
+        <VStack gap={3}>{children}</VStack>
+      </div>
+    </Card>
   );
 }
 
 function AddButton({ onClick, label }: { onClick: () => void; label: string }) {
   return (
-    <button
-      type='button'
+    <Button
+      label={label}
+      variant="secondary"
+      size="sm"
+      icon={<Icon icon={Plus as IconType} size="sm" />}
       onClick={onClick}
-      className='inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2 text-sm font-semibold text-brand-700 transition hover:bg-brand-100'
-    >
-      <Plus className='h-4 w-4' /> {label}
-    </button>
+      style={{ flexShrink: 0 }}
+    />
   );
 }
 
 function EmptyListHint({ children }: { children: React.ReactNode }) {
   return (
-    <div className='rounded-xl border border-dashed border-gray-300 bg-gray-50/60 px-4 py-8 text-center text-sm text-gray-500'>
-      {children}
-    </div>
+    <Card
+      variant="muted"
+      padding={6}
+      style={{
+        borderStyle: "dashed",
+        borderWidth: 1,
+        borderColor: "var(--color-border-emphasized)",
+      }}
+    >
+      <Center>
+        <Text type="supporting" color="secondary" justify="center">
+          {children}
+        </Text>
+      </Center>
+    </Card>
   );
 }
 
@@ -217,19 +235,20 @@ function QuickLinkChips({ onPick }: { onPick: (value: string) => void }) {
     ["Bestsellers", "/shop/collections?bestsellers=true&sort=-soldCount"],
   ];
   return (
-    <div className='flex flex-wrap items-center gap-1.5 text-xs'>
-      <span className='text-gray-500'>Quick fill:</span>
+    <HStack gap={1.5} vAlign="center" wrap="wrap">
+      <Text type="supporting" color="secondary">
+        Quick fill:
+      </Text>
       {presets.map(([label, value]) => (
-        <button
+        <Button
           key={value}
-          type='button'
+          label={label}
+          variant="secondary"
+          size="sm"
           onClick={() => onPick(value)}
-          className='rounded-md bg-gray-100 px-2 py-1 font-medium text-gray-600 transition hover:bg-gray-200'
-        >
-          {label}
-        </button>
+        />
       ))}
-    </div>
+    </HStack>
   );
 }
 
@@ -240,6 +259,25 @@ type ShopBannerFields = NonNullable<StorefrontSettings["shopBanner"]>;
 type PromoBannerFields = StorefrontSettings["promoBanner"];
 type FooterFields = StorefrontSettings["footer"];
 type MiddleBannerFields = NonNullable<StorefrontSettings["homeMiddleBanner"]>;
+
+const TEXT_ALIGNMENT_OPTIONS = [
+  { value: "left", label: "Left aligned" },
+  { value: "center", label: "Center aligned" },
+  { value: "right", label: "Right aligned" },
+];
+
+const TEXT_COLOR_OPTIONS = [
+  { value: "light", label: "Light text (for dark images)" },
+  { value: "dark", label: "Dark text (for light images)" },
+];
+
+const AUDIENCE_OPTIONS = [
+  { value: "all", label: "All (/premium)" },
+  { value: "women", label: "Women" },
+  { value: "men", label: "Men" },
+  { value: "kids", label: "Kids" },
+  { value: "couple", label: "Couple" },
+];
 
 const emptySlide: HeroSlide = {
   title: "",
@@ -456,6 +494,14 @@ export default function AdminStorefrontPage() {
     [categories, settings?.homeExploreHouse, exploreHouseGiftingPreviewImage],
   );
 
+  const categoryOptions = useMemo(
+    () => [
+      { value: "", label: "Category…" },
+      ...categories.map((cat) => ({ value: cat.name, label: cat.name })),
+    ],
+    [categories],
+  );
+
   useEffect(() => {
     Promise.all([
       adminApi.getStorefrontSettings(),
@@ -645,22 +691,19 @@ export default function AdminStorefrontPage() {
     }));
     return JSON.stringify({
       ...s,
-      shopBanner:
-        sb ?
-          {
+      shopBanner: sb
+        ? {
             ...sb,
             leftImagePublicId: sb.leftImagePublicId ?? undefined,
             centerImagePublicId: sb.centerImagePublicId ?? undefined,
             rightImagePublicId: sb.rightImagePublicId ?? undefined,
           }
         : sb,
-      homeEditorialGallery:
-        s.homeEditorialGallery ?
-          { ...s.homeEditorialGallery, tiles: editorialTiles }
+      homeEditorialGallery: s.homeEditorialGallery
+        ? { ...s.homeEditorialGallery, tiles: editorialTiles }
         : { isActive: true, tiles: editorialTiles },
-      homeExploreHouse:
-        s.homeExploreHouse ?
-          {
+      homeExploreHouse: s.homeExploreHouse
+        ? {
             ...s.homeExploreHouse,
             saleImagePublicId:
               s.homeExploreHouse.saleImagePublicId ?? undefined,
@@ -668,16 +711,14 @@ export default function AdminStorefrontPage() {
               s.homeExploreHouse.giftingImagePublicId ?? undefined,
           }
         : s.homeExploreHouse,
-      premiumEditorial:
-        s.premiumEditorial ?
-          {
+      premiumEditorial: s.premiumEditorial
+        ? {
             ...s.premiumEditorial,
             imagePublicId: s.premiumEditorial.imagePublicId ?? undefined,
           }
         : s.premiumEditorial,
-      premiumStory:
-        s.premiumStory ?
-          {
+      premiumStory: s.premiumStory
+        ? {
             ...s.premiumStory,
             imagePublicId: s.premiumStory.imagePublicId ?? undefined,
           }
@@ -765,11 +806,15 @@ export default function AdminStorefrontPage() {
 
   if (isLoading || !settings) {
     return (
-      <div className='flex flex-col items-center justify-center gap-4 p-16 text-center'>
-        <div className='h-10 w-10 rounded-full border-2 border-brand-200 border-t-brand-600 animate-spin' />
-        <p className='text-sm font-medium text-gray-500'>
-          Loading storefront settings…
-        </p>
+      <div className="astryx-admin-page">
+        <Center style={{ minHeight: 320 }}>
+          <VStack gap={3} hAlign="center">
+            <Spinner size="lg" aria-label="Loading storefront settings" />
+            <Text type="supporting" color="secondary">
+              Loading storefront settings…
+            </Text>
+          </VStack>
+        </Center>
       </div>
     );
   }
@@ -803,81 +848,88 @@ export default function AdminStorefrontPage() {
           description={sectionMeta.description}
           icon={sectionMeta.icon}
         >
-          <div className='space-y-4'>
-            <Field
-              label='New announcement'
-              hint='Press Enter or click Add. Messages rotate in the top bar of every page.'
-            >
-              <div className='flex flex-col gap-2 sm:flex-row'>
-                <input
-                  className={inputCls}
+          <VStack gap={4}>
+            <Stack direction="horizontal" vAlign="end" gap={2} wrap="wrap">
+              <div style={{ flex: "1 1 260px", minWidth: 0 }}>
+                <TextInput
+                  label="New announcement"
+                  description="Press Enter or click Add. Messages rotate in the top bar of every page."
                   value={announcementDraft}
-                  onChange={(e) => setAnnouncementDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      addAnnouncement();
-                    }
-                  }}
-                  placeholder='e.g. Use code WELCOME10 on first order'
+                  onChange={setAnnouncementDraft}
+                  onEnter={addAnnouncement}
+                  placeholder="e.g. Use code WELCOME10 on first order"
+                  width="100%"
                 />
-                <button
-                  type='button'
-                  onClick={addAnnouncement}
-                  disabled={!announcementDraft.trim()}
-                  className='shrink-0 rounded-xl bg-navy-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-40'
-                >
-                  Add
-                </button>
               </div>
-            </Field>
+              <Button
+                label="Add"
+                variant="primary"
+                size="md"
+                isDisabled={!announcementDraft.trim()}
+                onClick={addAnnouncement}
+              />
+            </Stack>
 
-            {settings.announcementMessages.length === 0 ?
+            {settings.announcementMessages.length === 0 ? (
               <EmptyListHint>
                 No announcements yet - add one above to show a message bar on
                 the site.
               </EmptyListHint>
-            : <div className='space-y-2'>
+            ) : (
+              <VStack gap={2}>
                 {settings.announcementMessages.map((msg, idx) => (
-                  <div
-                    key={idx}
-                    className='flex items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2'
-                  >
-                    <span className='w-5 shrink-0 text-xs font-semibold text-gray-400'>
-                      {idx + 1}.
-                    </span>
-                    <input
-                      className='min-w-0 flex-1 bg-transparent text-sm text-gray-800 focus:outline-none'
-                      value={msg}
-                      onChange={(e) =>
-                        mutate((s) => {
-                          const next = [...s.announcementMessages];
-                          next[idx] = e.target.value;
-                          return { ...s, announcementMessages: next };
-                        })
-                      }
-                      aria-label={`Announcement ${idx + 1}`}
-                    />
-                    <button
-                      type='button'
-                      onClick={() =>
-                        mutate((s) => ({
-                          ...s,
-                          announcementMessages: s.announcementMessages.filter(
-                            (_, i) => i !== idx,
-                          ),
-                        }))
-                      }
-                      className='shrink-0 rounded-lg p-1.5 text-red-500 transition hover:bg-red-50'
-                      aria-label={`Delete announcement ${idx + 1}`}
-                    >
-                      <Trash2 className='h-4 w-4' />
-                    </button>
-                  </div>
+                  <Card key={idx} variant="muted" padding={2}>
+                    <HStack gap={2} vAlign="center">
+                      <Text
+                        type="supporting"
+                        color="secondary"
+                        weight="semibold"
+                        hasTabularNumbers
+                        style={{ width: 24, textAlign: "center", flexShrink: 0 }}
+                      >
+                        {idx + 1}.
+                      </Text>
+                      <div style={{ flex: "1 1 auto", minWidth: 0 }}>
+                        <TextInput
+                          label={`Announcement ${idx + 1}`}
+                          isLabelHidden
+                          value={msg}
+                          onChange={(val) =>
+                            mutate((s) => {
+                              const next = [...s.announcementMessages];
+                              next[idx] = val;
+                              return { ...s, announcementMessages: next };
+                            })
+                          }
+                          width="100%"
+                        />
+                      </div>
+                      <IconButton
+                        label={`Delete announcement ${idx + 1}`}
+                        variant="ghost"
+                        size="sm"
+                        icon={
+                          <Icon
+                            icon={Trash2 as IconType}
+                            size="sm"
+                            color="error"
+                          />
+                        }
+                        onClick={() =>
+                          mutate((s) => ({
+                            ...s,
+                            announcementMessages: s.announcementMessages.filter(
+                              (_, i) => i !== idx,
+                            ),
+                          }))
+                        }
+                      />
+                    </HStack>
+                  </Card>
                 ))}
-              </div>
-            }
-          </div>
+              </VStack>
+            )}
+          </VStack>
         </StorefrontSectionPanel>
       )}
 
@@ -888,16 +940,32 @@ export default function AdminStorefrontPage() {
           description={`${sectionMeta.description} - ${settings.heroSlides.length} slide${settings.heroSlides.length !== 1 ? "s" : ""}`}
           icon={sectionMeta.icon}
         >
-          <div className='space-y-4'>
-            <div className='flex items-center justify-between gap-2'>
-              <p className='text-xs text-gray-500'>
+          <VStack gap={4}>
+            <Stack
+              direction="horizontal"
+              hAlign="between"
+              vAlign="center"
+              gap={3}
+              wrap="wrap"
+            >
+              <Text
+                type="supporting"
+                color="secondary"
+                style={{ flex: "1 1 280px" }}
+              >
                 Slides rotate automatically on the homepage. Use the{" "}
-                <strong>position number</strong> and ↑↓ buttons to set order —
-                position <strong>1</strong> shows first, then 2, 3, and so on.
-                Inactive slides stay saved but hidden.
-              </p>
+                <Text type="supporting" color="primary" weight="semibold">
+                  position number
+                </Text>{" "}
+                and ↑↓ buttons to set order — position{" "}
+                <Text type="supporting" color="primary" weight="semibold">
+                  1
+                </Text>{" "}
+                shows first, then 2, 3, and so on. Inactive slides stay saved
+                but hidden.
+              </Text>
               <AddButton
-                label='Add slide'
+                label="Add slide"
                 onClick={() => {
                   setPendingFocusSlide(settings.heroSlides.length);
                   mutate((s) => ({
@@ -906,7 +974,7 @@ export default function AdminStorefrontPage() {
                   }));
                 }}
               />
-            </div>
+            </Stack>
 
             {settings.heroSlides.length === 0 && (
               <EmptyListHint>
@@ -928,19 +996,15 @@ export default function AdminStorefrontPage() {
                   onMoveUp={() => moveHeroSlide(index, "up")}
                   onMoveDown={() => moveHeroSlide(index, "down")}
                   moveUpDisabled={index === 0}
-                  moveDownDisabled={
-                    index === settings.heroSlides.length - 1
-                  }
+                  moveDownDisabled={index === settings.heroSlides.length - 1}
                   badge={
-                    slide.isActive === false ?
-                      <span className='rounded-full bg-gray-200 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-gray-500'>
-                        Hidden
-                      </span>
-                    : <span className='rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700'>
-                        Live
-                      </span>
+                    slide.isActive === false ? (
+                      <Badge variant="neutral" label="Hidden" />
+                    ) : (
+                      <Badge variant="success" label="Live" />
+                    )
                   }
-                  deleteLabel='Delete slide'
+                  deleteLabel="Delete slide"
                   onDelete={() => {
                     setHeroImageFiles((prev) =>
                       remapFilesAfterRemoval(prev, index),
@@ -957,96 +1021,81 @@ export default function AdminStorefrontPage() {
                     onChange={(checked) =>
                       updateSlide(index, { isActive: checked })
                     }
-                    label='Show this slide on the homepage'
+                    label="Show this slide on the homepage"
                   />
 
-                  <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
-                    <Field label='Title'>
-                      <input
-                        className={inputCls}
-                        value={slide.title}
-                        onChange={(e) =>
-                          updateSlide(index, { title: e.target.value })
-                        }
-                        placeholder='e.g. Elegance in Every Thread'
-                      />
-                    </Field>
-                    <Field label='Primary button text'>
-                      <input
-                        className={inputCls}
-                        value={slide.ctaText || ""}
-                        onChange={(e) =>
-                          updateSlide(index, { ctaText: e.target.value })
-                        }
-                        placeholder='e.g. Shop Sarees'
-                      />
-                    </Field>
-                    <Field label='Primary button link'>
-                      <input
-                        className={inputCls}
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    <TextInput
+                      label="Title"
+                      value={slide.title}
+                      onChange={(val) => updateSlide(index, { title: val })}
+                      placeholder="e.g. Elegance in Every Thread"
+                      width="100%"
+                    />
+                    <TextInput
+                      label="Primary button text"
+                      value={slide.ctaText || ""}
+                      onChange={(val) => updateSlide(index, { ctaText: val })}
+                      placeholder="e.g. Shop Sarees"
+                      width="100%"
+                    />
+                    <VStack gap={1.5}>
+                      <TextInput
+                        label="Primary button link"
                         value={slide.ctaLink || ""}
-                        onChange={(e) =>
-                          updateSlide(index, { ctaLink: e.target.value })
-                        }
-                        placeholder='e.g. /shop?category=Sarees'
+                        onChange={(val) => updateSlide(index, { ctaLink: val })}
+                        placeholder="e.g. /shop?category=Sarees"
+                        width="100%"
                       />
-                      <div className='mt-1.5'>
-                        <QuickLinkChips
-                          onPick={(value) =>
-                            updateSlide(index, { ctaLink: value })
-                          }
-                        />
-                      </div>
-                    </Field>
-                    <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 md:col-span-1'>
-                      <Field label='Secondary button text'>
-                        <input
-                          className={inputCls}
-                          value={slide.secondaryCtaText || ""}
-                          onChange={(e) =>
-                            updateSlide(index, {
-                              secondaryCtaText: e.target.value,
-                            })
-                          }
-                          placeholder='e.g. View All'
-                        />
-                      </Field>
-                      <Field label='Secondary button link'>
-                        <input
-                          className={inputCls}
-                          value={slide.secondaryCtaLink || ""}
-                          onChange={(e) =>
-                            updateSlide(index, {
-                              secondaryCtaLink: e.target.value,
-                            })
-                          }
-                          placeholder='e.g. /shop'
-                        />
-                      </Field>
+                      <QuickLinkChips
+                        onPick={(value) =>
+                          updateSlide(index, { ctaLink: value })
+                        }
+                      />
+                    </VStack>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:col-span-1">
+                      <TextInput
+                        label="Secondary button text"
+                        value={slide.secondaryCtaText || ""}
+                        onChange={(val) =>
+                          updateSlide(index, { secondaryCtaText: val })
+                        }
+                        placeholder="e.g. View All"
+                        width="100%"
+                      />
+                      <TextInput
+                        label="Secondary button link"
+                        value={slide.secondaryCtaLink || ""}
+                        onChange={(val) =>
+                          updateSlide(index, { secondaryCtaLink: val })
+                        }
+                        placeholder="e.g. /shop"
+                        width="100%"
+                      />
                     </div>
                   </div>
 
-                  <Field label='Description'>
-                    <textarea
-                      rows={2}
-                      className={inputCls}
-                      value={slide.description || ""}
-                      onChange={(e) =>
-                        updateSlide(index, { description: e.target.value })
-                      }
-                      placeholder='Short supporting text under the title'
-                    />
-                  </Field>
+                  <TextArea
+                    label="Description"
+                    rows={2}
+                    value={slide.description || ""}
+                    onChange={(val) =>
+                      updateSlide(index, { description: val })
+                    }
+                    placeholder="Short supporting text under the title"
+                    width="100%"
+                  />
 
                   <ImageUploader
                     maxFiles={1}
-                    aspectRatio='16:9'
+                    aspectRatio="16:9"
                     maxSizeMB={5}
                     existingImages={
-                      heroImageFiles[index] ? []
-                      : slide.image ?
-                        [slide.image]
-                      : []
+                      heroImageFiles[index]
+                        ? []
+                        : slide.image
+                          ? [slide.image]
+                          : []
                     }
                     onRemoveExisting={() => {
                       updateSlide(index, {
@@ -1062,13 +1111,13 @@ export default function AdminStorefrontPage() {
                       }));
                       markDirty();
                     }}
-                    label='Slide background image (16:9)'
-                    hint='Crop 16:9 in the uploader (1920×1080+). That full frame shows on the homepage with no crop. Saves when you press Save.'
+                    label="Slide background image (16:9)"
+                    hint="Crop 16:9 in the uploader (1920×1080+). That full frame shows on the homepage with no crop. Saves when you press Save."
                   />
                 </ItemCard>
               </div>
             ))}
-          </div>
+          </VStack>
         </StorefrontSectionPanel>
       )}
 
@@ -1102,50 +1151,47 @@ export default function AdminStorefrontPage() {
           description={sectionMeta.description}
           icon={sectionMeta.icon}
         >
-          <div className='space-y-5'>
-            <p className='text-xs text-gray-500'>
+          <VStack gap={5}>
+            <Text type="supporting" color="secondary" as="p">
               Upload portrait images (3:4) and edit card labels. Sale appears
               first; Premium last. Links are fixed - Sale → shop offers, Premium
               → premium page.
-            </p>
+            </Text>
 
-            <div className='grid gap-5 md:grid-cols-2'>
-              <ItemCard title='Sale card'>
-                <div className='grid gap-3 sm:grid-cols-2'>
-                  <Field label='Title'>
-                    <input
-                      className={inputCls}
-                      value={settings.homeExploreHouse?.saleName ?? "Sale"}
-                      onChange={(e) =>
-                        patchHomeExploreHouse({ saleName: e.target.value })
-                      }
-                      placeholder='Sale'
-                      maxLength={48}
-                    />
-                  </Field>
-                  <Field label='Label'>
-                    <input
-                      className={inputCls}
-                      value={
-                        settings.homeExploreHouse?.saleSubtitle ?? "ON OFFER"
-                      }
-                      onChange={(e) =>
-                        patchHomeExploreHouse({ saleSubtitle: e.target.value })
-                      }
-                      placeholder='ON OFFER'
-                      maxLength={48}
-                    />
-                  </Field>
+            <div className="grid gap-5 md:grid-cols-2">
+              <ItemCard title="Sale card">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <TextInput
+                    label="Title"
+                    value={settings.homeExploreHouse?.saleName ?? "Sale"}
+                    onChange={(val) =>
+                      patchHomeExploreHouse({ saleName: val.slice(0, 48) })
+                    }
+                    placeholder="Sale"
+                    width="100%"
+                  />
+                  <TextInput
+                    label="Label"
+                    value={
+                      settings.homeExploreHouse?.saleSubtitle ?? "ON OFFER"
+                    }
+                    onChange={(val) =>
+                      patchHomeExploreHouse({ saleSubtitle: val.slice(0, 48) })
+                    }
+                    placeholder="ON OFFER"
+                    width="100%"
+                  />
                 </div>
                 <ImageUploader
                   maxFiles={1}
-                  aspectRatio='3:4'
+                  aspectRatio="3:4"
                   maxSizeMB={5}
                   existingImages={
-                    homeExploreHouseSaleFile ? []
-                    : settings.homeExploreHouse?.saleImage ?
-                      [settings.homeExploreHouse.saleImage]
-                    : []
+                    homeExploreHouseSaleFile
+                      ? []
+                      : settings.homeExploreHouse?.saleImage
+                        ? [settings.homeExploreHouse.saleImage]
+                        : []
                   }
                   onRemoveExisting={() => {
                     patchHomeExploreHouse({
@@ -1158,52 +1204,47 @@ export default function AdminStorefrontPage() {
                     setHomeExploreHouseSaleFile(files[0] || null);
                     markDirty();
                   }}
-                  label='Sale image (first card)'
-                  hint='Shown before category cards on homepage & shop.'
+                  label="Sale image (first card)"
+                  hint="Shown before category cards on homepage & shop."
                 />
               </ItemCard>
 
-              <ItemCard title='Premium card'>
-                <div className='grid gap-3 sm:grid-cols-2'>
-                  <Field label='Title'>
-                    <input
-                      className={inputCls}
-                      value={
-                        settings.homeExploreHouse?.giftingName ?? "Premium"
-                      }
-                      onChange={(e) =>
-                        patchHomeExploreHouse({ giftingName: e.target.value })
-                      }
-                      placeholder='Premium'
-                      maxLength={48}
-                    />
-                  </Field>
-                  <Field label='Label'>
-                    <input
-                      className={inputCls}
-                      value={
-                        settings.homeExploreHouse?.giftingSubtitle ??
-                        "THE COLLECTION"
-                      }
-                      onChange={(e) =>
-                        patchHomeExploreHouse({
-                          giftingSubtitle: e.target.value,
-                        })
-                      }
-                      placeholder='THE COLLECTION'
-                      maxLength={48}
-                    />
-                  </Field>
+              <ItemCard title="Premium card">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <TextInput
+                    label="Title"
+                    value={settings.homeExploreHouse?.giftingName ?? "Premium"}
+                    onChange={(val) =>
+                      patchHomeExploreHouse({ giftingName: val.slice(0, 48) })
+                    }
+                    placeholder="Premium"
+                    width="100%"
+                  />
+                  <TextInput
+                    label="Label"
+                    value={
+                      settings.homeExploreHouse?.giftingSubtitle ??
+                      "THE COLLECTION"
+                    }
+                    onChange={(val) =>
+                      patchHomeExploreHouse({
+                        giftingSubtitle: val.slice(0, 48),
+                      })
+                    }
+                    placeholder="THE COLLECTION"
+                    width="100%"
+                  />
                 </div>
                 <ImageUploader
                   maxFiles={1}
-                  aspectRatio='3:4'
+                  aspectRatio="3:4"
                   maxSizeMB={5}
                   existingImages={
-                    homeExploreHouseGiftingFile ? []
-                    : settings.homeExploreHouse?.giftingImage ?
-                      [settings.homeExploreHouse.giftingImage]
-                    : []
+                    homeExploreHouseGiftingFile
+                      ? []
+                      : settings.homeExploreHouse?.giftingImage
+                        ? [settings.homeExploreHouse.giftingImage]
+                        : []
                   }
                   onRemoveExisting={() => {
                     patchHomeExploreHouse({
@@ -1216,33 +1257,45 @@ export default function AdminStorefrontPage() {
                     setHomeExploreHouseGiftingFile(files[0] || null);
                     markDirty();
                   }}
-                  label='Premium image (last card)'
-                  hint='Links to /premium on homepage & shop.'
+                  label="Premium image (last card)"
+                  hint="Links to /premium on homepage & shop."
                 />
               </ItemCard>
             </div>
 
-            <div className='rounded-xl border border-dashed border-emerald-200 bg-[#f9f9f9] p-4'>
-              <p className='text-xs font-semibold uppercase tracking-wide text-gray-600'>
-                Homepage label preview
-              </p>
-              <p className='mt-1 text-xs text-gray-500'>
-                Live preview of card title + label - updates as you type.
-              </p>
-              <div className='mt-4 flex flex-wrap items-end justify-center gap-4'>
-                <ExploreHouseShowcaseCard
-                  disableLoader
-                  className='!w-[112px] !min-w-0 !max-w-[112px] !flex-none sm:!w-[128px] sm:!max-w-[128px]'
-                  card={exploreHouseSalePreviewCard}
-                />
-                <ExploreHouseShowcaseCard
-                  disableLoader
-                  className='!w-[112px] !min-w-0 !max-w-[112px] !flex-none sm:!w-[128px] sm:!max-w-[128px]'
-                  card={exploreHouseGiftingPreviewCard}
-                />
-              </div>
-            </div>
-          </div>
+            <Card
+              variant="muted"
+              padding={4}
+              style={{
+                borderStyle: "dashed",
+                borderWidth: 1,
+                borderColor: "var(--color-border-emphasized)",
+              }}
+            >
+              <VStack gap={1}>
+                <Text type="label" color="primary">
+                  Homepage label preview
+                </Text>
+                <Text type="supporting" color="secondary">
+                  Live preview of card title + label - updates as you type.
+                </Text>
+                <Center style={{ paddingTop: 12 }}>
+                  <HStack gap={4} vAlign="end" wrap="wrap" hAlign="center">
+                    <ExploreHouseShowcaseCard
+                      disableLoader
+                      className="!w-[112px] !min-w-0 !max-w-[112px] !flex-none sm:!w-[128px] sm:!max-w-[128px]"
+                      card={exploreHouseSalePreviewCard}
+                    />
+                    <ExploreHouseShowcaseCard
+                      disableLoader
+                      className="!w-[112px] !min-w-0 !max-w-[112px] !flex-none sm:!w-[128px] sm:!max-w-[128px]"
+                      card={exploreHouseGiftingPreviewCard}
+                    />
+                  </HStack>
+                </Center>
+              </VStack>
+            </Card>
+          </VStack>
         </StorefrontSectionPanel>
       )}
 
@@ -1253,16 +1306,17 @@ export default function AdminStorefrontPage() {
           description={sectionMeta.description}
           icon={sectionMeta.icon}
         >
-          <div className='space-y-4'>
+          <VStack gap={4}>
             <ImageUploader
               maxFiles={1}
-              aspectRatio='16:9'
+              aspectRatio="16:9"
               maxSizeMB={5}
               existingImages={
-                promoBgFile ? []
-                : settings.promoBanner.backgroundImage ?
-                  [settings.promoBanner.backgroundImage]
-                : []
+                promoBgFile
+                  ? []
+                  : settings.promoBanner.backgroundImage
+                    ? [settings.promoBanner.backgroundImage]
+                    : []
               }
               onRemoveExisting={() => {
                 patchPromo({
@@ -1275,195 +1329,177 @@ export default function AdminStorefrontPage() {
                 setPromoBgFile(files[0] || null);
                 markDirty();
               }}
-              label='Promo background image'
+              label="Promo background image"
             />
 
-            <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
-              <Field label='Eyebrow text' hint='Small line above the title.'>
-                <input
-                  className={inputCls}
-                  value={settings.promoBanner.eyebrow || ""}
-                  onChange={(e) => patchPromo({ eyebrow: e.target.value })}
-                  placeholder='e.g. The House of Rani'
-                />
-              </Field>
-              <Field label='Title'>
-                <input
-                  className={inputCls}
-                  value={settings.promoBanner.title || ""}
-                  onChange={(e) => patchPromo({ title: e.target.value })}
-                  placeholder='e.g. Festive-ready pieces'
-                />
-              </Field>
-              <Field label='Primary button text'>
-                <input
-                  className={inputCls}
-                  value={settings.promoBanner.primaryButtonText || ""}
-                  onChange={(e) =>
-                    patchPromo({ primaryButtonText: e.target.value })
-                  }
-                  placeholder='e.g. Shop New Arrivals'
-                />
-              </Field>
-              <Field label='Primary button link'>
-                <input
-                  className={inputCls}
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <TextInput
+                label="Eyebrow text"
+                description="Small line above the title."
+                value={settings.promoBanner.eyebrow || ""}
+                onChange={(val) => patchPromo({ eyebrow: val })}
+                placeholder="e.g. The House of Rani"
+                width="100%"
+              />
+              <TextInput
+                label="Title"
+                value={settings.promoBanner.title || ""}
+                onChange={(val) => patchPromo({ title: val })}
+                placeholder="e.g. Festive-ready pieces"
+                width="100%"
+              />
+              <TextInput
+                label="Primary button text"
+                value={settings.promoBanner.primaryButtonText || ""}
+                onChange={(val) => patchPromo({ primaryButtonText: val })}
+                placeholder="e.g. Shop New Arrivals"
+                width="100%"
+              />
+              <VStack gap={1.5}>
+                <TextInput
+                  label="Primary button link"
                   value={settings.promoBanner.primaryButtonLink || ""}
-                  onChange={(e) =>
-                    patchPromo({ primaryButtonLink: e.target.value })
-                  }
-                  placeholder='e.g. /shop?sort=-createdAt'
+                  onChange={(val) => patchPromo({ primaryButtonLink: val })}
+                  placeholder="e.g. /shop?sort=-createdAt"
+                  width="100%"
                 />
-                <div className='mt-1.5 flex flex-wrap items-center gap-2'>
+                <HStack gap={2} vAlign="center" wrap="wrap">
                   <QuickLinkChips
                     onPick={(value) => patchPromo({ primaryButtonLink: value })}
                   />
-                  <select
-                    className='h-7 rounded-md border border-gray-200 bg-white px-2 text-xs text-gray-600'
-                    onChange={(e) => {
-                      if (!e.target.value) return;
+                  <Selector
+                    label="Fill link from category"
+                    isLabelHidden
+                    size="sm"
+                    options={categoryOptions}
+                    value=""
+                    placeholder="Category…"
+                    onChange={(val) => {
+                      if (!val) return;
                       patchPromo({
-                        primaryButtonLink: `/shop?category=${encodeURIComponent(e.target.value)}`,
+                        primaryButtonLink: `/shop?category=${encodeURIComponent(val)}`,
                       });
-                      e.target.value = "";
                     }}
-                    defaultValue=''
-                    aria-label='Fill link from category'
-                  >
-                    <option value=''>Category…</option>
-                    {categories.map((cat) => (
-                      <option key={cat._id} value={cat.name}>
-                        {cat.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </Field>
-              <Field label='Secondary button text'>
-                <input
-                  className={inputCls}
-                  value={settings.promoBanner.secondaryButtonText || ""}
-                  onChange={(e) =>
-                    patchPromo({ secondaryButtonText: e.target.value })
-                  }
-                  placeholder='e.g. Browse All'
-                />
-              </Field>
-              <Field label='Secondary button link'>
-                <input
-                  className={inputCls}
-                  value={settings.promoBanner.secondaryButtonLink || ""}
-                  onChange={(e) =>
-                    patchPromo({ secondaryButtonLink: e.target.value })
-                  }
-                  placeholder='e.g. /shop'
-                />
-              </Field>
+                  />
+                </HStack>
+              </VStack>
+              <TextInput
+                label="Secondary button text"
+                value={settings.promoBanner.secondaryButtonText || ""}
+                onChange={(val) => patchPromo({ secondaryButtonText: val })}
+                placeholder="e.g. Browse All"
+                width="100%"
+              />
+              <TextInput
+                label="Secondary button link"
+                value={settings.promoBanner.secondaryButtonLink || ""}
+                onChange={(val) => patchPromo({ secondaryButtonLink: val })}
+                placeholder="e.g. /shop"
+                width="100%"
+              />
             </div>
 
-            <Field label='Description'>
-              <textarea
-                className={inputCls}
-                rows={2}
-                value={settings.promoBanner.description || ""}
-                onChange={(e) => patchPromo({ description: e.target.value })}
-                placeholder='Short promo description'
-              />
-            </Field>
+            <TextArea
+              label="Description"
+              rows={2}
+              value={settings.promoBanner.description || ""}
+              onChange={(val) => patchPromo({ description: val })}
+              placeholder="Short promo description"
+              width="100%"
+            />
 
-            <Field
-              label='Perks'
-              hint='Comma separated - each perk shows as a small highlight, e.g. “Premium fabrics, Curated colors”.'
-            >
-              <input
-                className={inputCls}
-                value={(settings.promoBanner.perks || []).join(", ")}
-                onChange={(e) =>
-                  patchPromo({
-                    perks: e.target.value
-                      .split(",")
-                      .map((s) => s.trim())
-                      .filter(Boolean),
-                  })
-                }
-                placeholder='Premium fabrics, Curated colors, Easy to shop'
-              />
-            </Field>
+            <TextInput
+              label="Perks"
+              description='Comma separated - each perk shows as a small highlight, e.g. “Premium fabrics, Curated colors”.'
+              value={(settings.promoBanner.perks || []).join(", ")}
+              onChange={(val) =>
+                patchPromo({
+                  perks: val
+                    .split(",")
+                    .map((s) => s.trim())
+                    .filter(Boolean),
+                })
+              }
+              placeholder="Premium fabrics, Curated colors, Easy to shop"
+              width="100%"
+            />
 
             {/* Editorial gallery */}
-            <div className='mt-6 space-y-4 rounded-xl border border-rose-100 bg-rose-50/40 p-4'>
-              <div>
-                <p className='text-sm font-semibold text-gray-900'>
-                  Editorial image grid
-                </p>
-                <p className='mt-1 text-xs text-gray-500'>
-                  Shown below the promo hero on the homepage. Upload only the
-                  images you want - empty slots stay hidden. Each tile can link
-                  anywhere.
-                </p>
-              </div>
+            <Card
+              variant="muted"
+              padding={4}
+              style={{
+                marginTop: 8,
+                borderWidth: 1,
+                borderStyle: "solid",
+                borderColor: "var(--color-border-emphasized)",
+              }}
+            >
+              <VStack gap={4}>
+                <VStack gap={1}>
+                  <Heading
+                    level={3}
+                    color="primary"
+                    style={{ fontSize: "var(--font-size-base, 14px)" }}
+                  >
+                    Editorial image grid
+                  </Heading>
+                  <Text type="supporting" color="secondary">
+                    Shown below the promo hero on the homepage. Upload only the
+                    images you want - empty slots stay hidden. Each tile can
+                    link anywhere.
+                  </Text>
+                </VStack>
 
-              <Toggle
-                checked={settings.homeEditorialGallery?.isActive !== false}
-                onChange={(checked) => patchEditorial({ isActive: checked })}
-                label='Show editorial gallery on homepage'
-              />
+                <Toggle
+                  checked={settings.homeEditorialGallery?.isActive !== false}
+                  onChange={(checked) => patchEditorial({ isActive: checked })}
+                  label="Show editorial gallery on homepage"
+                />
 
-              <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
-                <Field label='Eyebrow'>
-                  <input
-                    className={inputCls}
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <TextInput
+                    label="Eyebrow"
                     value={settings.homeEditorialGallery?.eyebrow || ""}
-                    onChange={(e) =>
-                      patchEditorial({ eyebrow: e.target.value })
-                    }
-                    placeholder='e.g. Editorial Edit'
+                    onChange={(val) => patchEditorial({ eyebrow: val })}
+                    placeholder="e.g. Editorial Edit"
+                    width="100%"
                   />
-                </Field>
-                <Field label='Section title'>
-                  <input
-                    className={inputCls}
+                  <TextInput
+                    label="Section title"
                     value={settings.homeEditorialGallery?.title || ""}
-                    onChange={(e) => patchEditorial({ title: e.target.value })}
-                    placeholder='Section title'
+                    onChange={(val) => patchEditorial({ title: val })}
+                    placeholder="Section title"
+                    width="100%"
                   />
-                </Field>
-                <Field label='Section subtitle (optional)'>
-                  <input
-                    className={inputCls}
+                  <TextInput
+                    label="Section subtitle (optional)"
                     value={settings.homeEditorialGallery?.subtitle || ""}
-                    onChange={(e) =>
-                      patchEditorial({ subtitle: e.target.value })
-                    }
-                    placeholder='Section subtitle'
+                    onChange={(val) => patchEditorial({ subtitle: val })}
+                    placeholder="Section subtitle"
+                    width="100%"
                   />
-                </Field>
-                <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
-                  <Field label='Header link text'>
-                    <input
-                      className={inputCls}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <TextInput
+                      label="Header link text"
                       value={settings.homeEditorialGallery?.ctaText || ""}
-                      onChange={(e) =>
-                        patchEditorial({ ctaText: e.target.value })
-                      }
-                      placeholder='e.g. Shop Now'
+                      onChange={(val) => patchEditorial({ ctaText: val })}
+                      placeholder="e.g. Shop Now"
+                      width="100%"
                     />
-                  </Field>
-                  <Field label='Header link URL'>
-                    <input
-                      className={inputCls}
+                    <TextInput
+                      label="Header link URL"
                       value={settings.homeEditorialGallery?.ctaLink || ""}
-                      onChange={(e) =>
-                        patchEditorial({ ctaLink: e.target.value })
-                      }
-                      placeholder='e.g. /shop'
+                      onChange={(val) => patchEditorial({ ctaLink: val })}
+                      placeholder="e.g. /shop"
+                      width="100%"
                     />
-                  </Field>
+                  </div>
                 </div>
-              </div>
 
-              {padHomeEditorialTiles(settings.homeEditorialGallery?.tiles).map(
-                (tile, index) => {
+                {padHomeEditorialTiles(
+                  settings.homeEditorialGallery?.tiles,
+                ).map((tile, index) => {
                   const tileLabels = [
                     "Large left image (desktop layout)",
                     "Top right image",
@@ -1473,13 +1509,14 @@ export default function AdminStorefrontPage() {
                     <ItemCard key={index} title={tileLabels[index]!}>
                       <ImageUploader
                         maxFiles={1}
-                        aspectRatio='3:4'
+                        aspectRatio="3:4"
                         maxSizeMB={5}
                         existingImages={
-                          homeEditorialTileFiles[index] ? []
-                          : tile.image ?
-                            [tile.image]
-                          : []
+                          homeEditorialTileFiles[index]
+                            ? []
+                            : tile.image
+                              ? [tile.image]
+                              : []
                         }
                         onRemoveExisting={() => {
                           patchEditorialTile(index, {
@@ -1498,42 +1535,36 @@ export default function AdminStorefrontPage() {
                           }));
                           markDirty();
                         }}
-                        label='Tile image (3:4)'
-                        hint='Saved on Save. Removing clears the old file from Cloudinary on save.'
+                        label="Tile image (3:4)"
+                        hint="Saved on Save. Removing clears the old file from Cloudinary on save."
                       />
-                      <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
-                        <Field label='Tile link'>
-                          <input
-                            className={inputCls}
-                            value={tile.link || ""}
-                            onChange={(e) =>
-                              patchEditorialTile(index, {
-                                link: e.target.value,
-                              })
-                            }
-                            placeholder='e.g. /shop?category=Sarees'
-                          />
-                        </Field>
-                        <Field
-                          label='Image alt text'
-                          hint='Describes the image for accessibility & SEO.'
-                        >
-                          <input
-                            className={inputCls}
-                            value={tile.alt || ""}
-                            onChange={(e) =>
-                              patchEditorialTile(index, { alt: e.target.value })
-                            }
-                            placeholder='e.g. Model wearing red silk saree'
-                          />
-                        </Field>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <TextInput
+                          label="Tile link"
+                          value={tile.link || ""}
+                          onChange={(val) =>
+                            patchEditorialTile(index, { link: val })
+                          }
+                          placeholder="e.g. /shop?category=Sarees"
+                          width="100%"
+                        />
+                        <TextInput
+                          label="Image alt text"
+                          description="Describes the image for accessibility & SEO."
+                          value={tile.alt || ""}
+                          onChange={(val) =>
+                            patchEditorialTile(index, { alt: val })
+                          }
+                          placeholder="e.g. Model wearing red silk saree"
+                          width="100%"
+                        />
                       </div>
                     </ItemCard>
                   );
-                },
-              )}
-            </div>
-          </div>
+                })}
+              </VStack>
+            </Card>
+          </VStack>
         </StorefrontSectionPanel>
       )}
 
@@ -1544,17 +1575,18 @@ export default function AdminStorefrontPage() {
           description={sectionMeta.description}
           icon={sectionMeta.icon}
         >
-          <div className='space-y-4'>
-            <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
+          <VStack gap={4}>
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <ImageUploader
                 maxFiles={1}
-                aspectRatio='4:5'
+                aspectRatio="4:5"
                 maxSizeMB={5}
                 existingImages={
-                  blogMainFile ? []
-                  : settings.blogBanner?.mainImage ?
-                    [settings.blogBanner.mainImage]
-                  : []
+                  blogMainFile
+                    ? []
+                    : settings.blogBanner?.mainImage
+                      ? [settings.blogBanner.mainImage]
+                      : []
                 }
                 onRemoveExisting={() => {
                   patchBlog({ mainImage: "", mainImagePublicId: undefined });
@@ -1564,18 +1596,19 @@ export default function AdminStorefrontPage() {
                   setBlogMainFile(files[0] || null);
                   markDirty();
                 }}
-                label='Main image (portrait)'
+                label="Main image (portrait)"
               />
 
               <ImageUploader
                 maxFiles={1}
-                aspectRatio='1:1'
+                aspectRatio="1:1"
                 maxSizeMB={5}
                 existingImages={
-                  blogSideFile ? []
-                  : settings.blogBanner?.sideImage ?
-                    [settings.blogBanner.sideImage]
-                  : []
+                  blogSideFile
+                    ? []
+                    : settings.blogBanner?.sideImage
+                      ? [settings.blogBanner.sideImage]
+                      : []
                 }
                 onRemoveExisting={() => {
                   patchBlog({ sideImage: "", sideImagePublicId: undefined });
@@ -1585,55 +1618,50 @@ export default function AdminStorefrontPage() {
                   setBlogSideFile(files[0] || null);
                   markDirty();
                 }}
-                label='Side floating image (square)'
+                label="Side floating image (square)"
               />
             </div>
 
-            <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
-              <Field label='Eyebrow text'>
-                <input
-                  className={inputCls}
-                  value={settings.blogBanner?.eyebrow || ""}
-                  onChange={(e) => patchBlog({ eyebrow: e.target.value })}
-                  placeholder='e.g. Journal & Stories'
-                />
-              </Field>
-              <Field label='Title'>
-                <input
-                  className={inputCls}
-                  value={settings.blogBanner?.title || ""}
-                  onChange={(e) => patchBlog({ title: e.target.value })}
-                  placeholder='e.g. Discover the Art of Ethnic'
-                />
-              </Field>
-              <Field label='Button text'>
-                <input
-                  className={inputCls}
-                  value={settings.blogBanner?.buttonText || ""}
-                  onChange={(e) => patchBlog({ buttonText: e.target.value })}
-                  placeholder='e.g. Visit Our Blog'
-                />
-              </Field>
-              <Field label='Button link'>
-                <input
-                  className={inputCls}
-                  value={settings.blogBanner?.buttonLink || ""}
-                  onChange={(e) => patchBlog({ buttonLink: e.target.value })}
-                  placeholder='e.g. /blog'
-                />
-              </Field>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <TextInput
+                label="Eyebrow text"
+                value={settings.blogBanner?.eyebrow || ""}
+                onChange={(val) => patchBlog({ eyebrow: val })}
+                placeholder="e.g. Journal & Stories"
+                width="100%"
+              />
+              <TextInput
+                label="Title"
+                value={settings.blogBanner?.title || ""}
+                onChange={(val) => patchBlog({ title: val })}
+                placeholder="e.g. Discover the Art of Ethnic"
+                width="100%"
+              />
+              <TextInput
+                label="Button text"
+                value={settings.blogBanner?.buttonText || ""}
+                onChange={(val) => patchBlog({ buttonText: val })}
+                placeholder="e.g. Visit Our Blog"
+                width="100%"
+              />
+              <TextInput
+                label="Button link"
+                value={settings.blogBanner?.buttonLink || ""}
+                onChange={(val) => patchBlog({ buttonLink: val })}
+                placeholder="e.g. /blog"
+                width="100%"
+              />
             </div>
 
-            <Field label='Description'>
-              <textarea
-                className={inputCls}
-                rows={2}
-                value={settings.blogBanner?.description || ""}
-                onChange={(e) => patchBlog({ description: e.target.value })}
-                placeholder='Short banner description'
-              />
-            </Field>
-          </div>
+            <TextArea
+              label="Description"
+              rows={2}
+              value={settings.blogBanner?.description || ""}
+              onChange={(val) => patchBlog({ description: val })}
+              placeholder="Short banner description"
+              width="100%"
+            />
+          </VStack>
         </StorefrontSectionPanel>
       )}
 
@@ -1644,48 +1672,45 @@ export default function AdminStorefrontPage() {
           description={sectionMeta.description}
           icon={sectionMeta.icon}
         >
-          <div className='space-y-4'>
+          <VStack gap={4}>
             <Toggle
               checked={settings.shopBanner?.isActive !== false}
               onChange={(checked) => patchShopBanner({ isActive: checked })}
-              label='Show this banner on the shop page'
+              label="Show this banner on the shop page"
             />
 
-            <p className='text-xs text-gray-500'>
+            <Text type="supporting" color="secondary" as="p">
               Prefer one full-width banner image. If the main image is set, it
               overrides the two side images.
-            </p>
+            </Text>
 
-            <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
-              <Field label='Title'>
-                <input
-                  className={inputCls}
-                  value={settings.shopBanner?.title || ""}
-                  onChange={(e) => patchShopBanner({ title: e.target.value })}
-                  placeholder='e.g. Sara Ali Khan Spotted'
-                />
-              </Field>
-              <Field label='Subtitle'>
-                <input
-                  className={inputCls}
-                  value={settings.shopBanner?.subtitle || ""}
-                  onChange={(e) =>
-                    patchShopBanner({ subtitle: e.target.value })
-                  }
-                  placeholder='e.g. Shop all celebrity styles'
-                />
-              </Field>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <TextInput
+                label="Title"
+                value={settings.shopBanner?.title || ""}
+                onChange={(val) => patchShopBanner({ title: val })}
+                placeholder="e.g. Sara Ali Khan Spotted"
+                width="100%"
+              />
+              <TextInput
+                label="Subtitle"
+                value={settings.shopBanner?.subtitle || ""}
+                onChange={(val) => patchShopBanner({ subtitle: val })}
+                placeholder="e.g. Shop all celebrity styles"
+                width="100%"
+              />
             </div>
 
             <ImageUploader
               maxFiles={1}
-              aspectRatio='5:1'
+              aspectRatio="5:1"
               maxSizeMB={5}
               existingImages={
-                shopBannerCenterFile ? []
-                : settings.shopBanner?.centerImage ?
-                  [settings.shopBanner.centerImage]
-                : []
+                shopBannerCenterFile
+                  ? []
+                  : settings.shopBanner?.centerImage
+                    ? [settings.shopBanner.centerImage]
+                    : []
               }
               onRemoveExisting={() => {
                 patchShopBanner({
@@ -1698,20 +1723,21 @@ export default function AdminStorefrontPage() {
                 setShopBannerCenterFile(files[0] || null);
                 markDirty();
               }}
-              label='Main full-width banner image (recommended)'
-              hint='When set, this one image is used full-width on the shop banner.'
+              label="Main full-width banner image (recommended)"
+              hint="When set, this one image is used full-width on the shop banner."
             />
 
-            <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <ImageUploader
                 maxFiles={1}
-                aspectRatio='3:4'
+                aspectRatio="3:4"
                 maxSizeMB={5}
                 existingImages={
-                  shopBannerLeftFile ? []
-                  : settings.shopBanner?.leftImage ?
-                    [settings.shopBanner.leftImage]
-                  : []
+                  shopBannerLeftFile
+                    ? []
+                    : settings.shopBanner?.leftImage
+                      ? [settings.shopBanner.leftImage]
+                      : []
                 }
                 onRemoveExisting={() => {
                   patchShopBanner({
@@ -1724,18 +1750,19 @@ export default function AdminStorefrontPage() {
                   setShopBannerLeftFile(files[0] || null);
                   markDirty();
                 }}
-                label='Left side image'
-                hint='Used only when the main full-width image is not set.'
+                label="Left side image"
+                hint="Used only when the main full-width image is not set."
               />
               <ImageUploader
                 maxFiles={1}
-                aspectRatio='3:4'
+                aspectRatio="3:4"
                 maxSizeMB={5}
                 existingImages={
-                  shopBannerRightFile ? []
-                  : settings.shopBanner?.rightImage ?
-                    [settings.shopBanner.rightImage]
-                  : []
+                  shopBannerRightFile
+                    ? []
+                    : settings.shopBanner?.rightImage
+                      ? [settings.shopBanner.rightImage]
+                      : []
                 }
                 onRemoveExisting={() => {
                   patchShopBanner({
@@ -1748,11 +1775,11 @@ export default function AdminStorefrontPage() {
                   setShopBannerRightFile(files[0] || null);
                   markDirty();
                 }}
-                label='Right side image'
-                hint='Used only when the main full-width image is not set.'
+                label="Right side image"
+                hint="Used only when the main full-width image is not set."
               />
             </div>
-          </div>
+          </VStack>
         </StorefrontSectionPanel>
       )}
 
@@ -1763,22 +1790,23 @@ export default function AdminStorefrontPage() {
           description={sectionMeta.description}
           icon={sectionMeta.icon}
         >
-          <div className='space-y-4'>
+          <VStack gap={4}>
             <Toggle
               checked={settings.homeMiddleBanner?.isActive !== false}
               onChange={(checked) => patchMiddleBanner({ isActive: checked })}
-              label='Show middle banner on homepage'
+              label="Show middle banner on homepage"
             />
 
             <ImageUploader
               maxFiles={1}
-              aspectRatio='11:5'
+              aspectRatio="11:5"
               maxSizeMB={5}
               existingImages={
-                homeMiddleBannerFile ? []
-                : settings.homeMiddleBanner?.image ?
-                  [settings.homeMiddleBanner.image]
-                : []
+                homeMiddleBannerFile
+                  ? []
+                  : settings.homeMiddleBanner?.image
+                    ? [settings.homeMiddleBanner.image]
+                    : []
               }
               onRemoveExisting={() => {
                 patchMiddleBanner({ image: "", imagePublicId: undefined });
@@ -1788,19 +1816,20 @@ export default function AdminStorefrontPage() {
                 setHomeMiddleBannerFile(files[0] || null);
                 markDirty();
               }}
-              label='Middle banner — mobile only (2.2:1 panoramic)'
-              hint='Export exactly 1100×500 px (or any 2.2:1). Shown only below lg — matches the live mobile frame, no surprise crop if ratio is exact.'
+              label="Middle banner — mobile only (2.2:1 panoramic)"
+              hint="Export exactly 1100×500 px (or any 2.2:1). Shown only below lg — matches the live mobile frame, no surprise crop if ratio is exact."
             />
 
             <ImageUploader
               maxFiles={1}
-              aspectRatio='22:5'
+              aspectRatio="22:5"
               maxSizeMB={5}
               existingImages={
-                homeMiddleBannerDesktopFile ? []
-                : settings.homeMiddleBanner?.imageDesktop ?
-                  [settings.homeMiddleBanner.imageDesktop]
-                : []
+                homeMiddleBannerDesktopFile
+                  ? []
+                  : settings.homeMiddleBanner?.imageDesktop
+                    ? [settings.homeMiddleBanner.imageDesktop]
+                    : []
               }
               onRemoveExisting={() => {
                 patchMiddleBanner({
@@ -1813,88 +1842,65 @@ export default function AdminStorefrontPage() {
                 setHomeMiddleBannerDesktopFile(files[0] || null);
                 markDirty();
               }}
-              label='Middle banner — laptop only (4.4:1 low strip, half mobile height)'
-              hint='Separate file from mobile. Export 1920×436 px (4.4:1 = same width, half height). Shown from lg+ only. Optional fallback: mobile art is cropped into this strip if empty.'
+              label="Middle banner — laptop only (4.4:1 low strip, half mobile height)"
+              hint="Separate file from mobile. Export 1920×436 px (4.4:1 = same width, half height). Shown from lg+ only. Optional fallback: mobile art is cropped into this strip if empty."
             />
 
-            <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
-              <Field label='Banner title'>
-                <input
-                  className={inputCls}
-                  value={settings.homeMiddleBanner?.title || ""}
-                  onChange={(e) => patchMiddleBanner({ title: e.target.value })}
-                  placeholder='e.g. Timeless Craftsmanship'
-                />
-              </Field>
-              <Field
-                label='Banner subtitle'
-                hint='Saved in CMS but not shown on the homepage (title + button only).'
-              >
-                <input
-                  className={inputCls}
-                  value={settings.homeMiddleBanner?.subtitle || ""}
-                  onChange={(e) =>
-                    patchMiddleBanner({ subtitle: e.target.value })
-                  }
-                  placeholder='e.g. A modern homage to our cultural legacy.'
-                />
-              </Field>
-              <Field label='Button text'>
-                <input
-                  className={inputCls}
-                  value={settings.homeMiddleBanner?.linkText || ""}
-                  onChange={(e) =>
-                    patchMiddleBanner({ linkText: e.target.value })
-                  }
-                  placeholder='e.g. Discover the Story'
-                />
-              </Field>
-              <Field label='Button link URL'>
-                <input
-                  className={inputCls}
-                  value={settings.homeMiddleBanner?.linkUrl || ""}
-                  onChange={(e) =>
-                    patchMiddleBanner({ linkUrl: e.target.value })
-                  }
-                  placeholder='e.g. /about'
-                />
-              </Field>
-              <Field label='Text alignment'>
-                <select
-                  className={inputCls}
-                  value={settings.homeMiddleBanner?.textAlignment || "center"}
-                  onChange={(e) =>
-                    patchMiddleBanner({
-                      textAlignment: e.target
-                        .value as MiddleBannerFields["textAlignment"],
-                    })
-                  }
-                >
-                  <option value='left'>Left aligned</option>
-                  <option value='center'>Center aligned</option>
-                  <option value='right'>Right aligned</option>
-                </select>
-              </Field>
-              <Field
-                label='Text color'
-                hint='Pick light text for dark images, dark text for light images.'
-              >
-                <select
-                  className={inputCls}
-                  value={settings.homeMiddleBanner?.textColor || "light"}
-                  onChange={(e) =>
-                    patchMiddleBanner({
-                      textColor: e.target
-                        .value as MiddleBannerFields["textColor"],
-                    })
-                  }
-                >
-                  <option value='light'>Light text (for dark images)</option>
-                  <option value='dark'>Dark text (for light images)</option>
-                </select>
-              </Field>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <TextInput
+                label="Banner title"
+                value={settings.homeMiddleBanner?.title || ""}
+                onChange={(val) => patchMiddleBanner({ title: val })}
+                placeholder="e.g. Timeless Craftsmanship"
+                width="100%"
+              />
+              <TextInput
+                label="Banner subtitle"
+                description="Saved in CMS but not shown on the homepage (title + button only)."
+                value={settings.homeMiddleBanner?.subtitle || ""}
+                onChange={(val) => patchMiddleBanner({ subtitle: val })}
+                placeholder="e.g. A modern homage to our cultural legacy."
+                width="100%"
+              />
+              <TextInput
+                label="Button text"
+                value={settings.homeMiddleBanner?.linkText || ""}
+                onChange={(val) => patchMiddleBanner({ linkText: val })}
+                placeholder="e.g. Discover the Story"
+                width="100%"
+              />
+              <TextInput
+                label="Button link URL"
+                value={settings.homeMiddleBanner?.linkUrl || ""}
+                onChange={(val) => patchMiddleBanner({ linkUrl: val })}
+                placeholder="e.g. /about"
+                width="100%"
+              />
+              <Selector
+                label="Text alignment"
+                options={TEXT_ALIGNMENT_OPTIONS}
+                value={settings.homeMiddleBanner?.textAlignment || "center"}
+                onChange={(val) =>
+                  patchMiddleBanner({
+                    textAlignment: val as MiddleBannerFields["textAlignment"],
+                  })
+                }
+                width="100%"
+              />
+              <Selector
+                label="Text color"
+                description="Pick light text for dark images, dark text for light images."
+                options={TEXT_COLOR_OPTIONS}
+                value={settings.homeMiddleBanner?.textColor || "light"}
+                onChange={(val) =>
+                  patchMiddleBanner({
+                    textColor: val as MiddleBannerFields["textColor"],
+                  })
+                }
+                width="100%"
+              />
             </div>
-          </div>
+          </VStack>
         </StorefrontSectionPanel>
       )}
 
@@ -1905,24 +1911,25 @@ export default function AdminStorefrontPage() {
           description={sectionMeta.description}
           icon={sectionMeta.icon}
         >
-          <div className='space-y-4'>
+          <VStack gap={4}>
             <Toggle
               checked={settings.homePremiumShowcase?.isActive !== false}
               onChange={(checked) =>
                 patchHomePremiumShowcase({ isActive: checked })
               }
-              label='Show Premium showcase on homepage (above blog)'
+              label="Show Premium showcase on homepage (above blog)"
             />
 
             <ImageUploader
               maxFiles={1}
-              aspectRatio='4:5'
+              aspectRatio="4:5"
               maxSizeMB={5}
               existingImages={
-                homePremiumShowcaseFile ? []
-                : settings.homePremiumShowcase?.image ?
-                  [settings.homePremiumShowcase.image]
-                : []
+                homePremiumShowcaseFile
+                  ? []
+                  : settings.homePremiumShowcase?.image
+                    ? [settings.homePremiumShowcase.image]
+                    : []
               }
               onRemoveExisting={() => {
                 patchHomePremiumShowcase({
@@ -1935,66 +1942,53 @@ export default function AdminStorefrontPage() {
                 setHomePremiumShowcaseFile(files[0] || null);
                 markDirty();
               }}
-              label='Premium showcase image (portrait 4:5)'
-              hint='Same Cloudinary upload flow as other storefront images. Shown left of the copy on desktop.'
+              label="Premium showcase image (portrait 4:5)"
+              hint="Same Cloudinary upload flow as other storefront images. Shown left of the copy on desktop."
             />
 
-            <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
-              <Field label='Pre-heading (eyebrow)'>
-                <input
-                  className={inputCls}
-                  value={settings.homePremiumShowcase?.preHeading || ""}
-                  onChange={(e) =>
-                    patchHomePremiumShowcase({ preHeading: e.target.value })
-                  }
-                  placeholder='e.g. The Rani Edit'
-                />
-              </Field>
-              <Field label='Heading'>
-                <input
-                  className={inputCls}
-                  value={settings.homePremiumShowcase?.heading || ""}
-                  onChange={(e) =>
-                    patchHomePremiumShowcase({ heading: e.target.value })
-                  }
-                  placeholder='e.g. The Premium Collection'
-                />
-              </Field>
-            </div>
-            <Field label='Body text'>
-              <textarea
-                className={inputCls}
-                rows={4}
-                value={settings.homePremiumShowcase?.text || ""}
-                onChange={(e) =>
-                  patchHomePremiumShowcase({ text: e.target.value })
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <TextInput
+                label="Pre-heading (eyebrow)"
+                value={settings.homePremiumShowcase?.preHeading || ""}
+                onChange={(val) =>
+                  patchHomePremiumShowcase({ preHeading: val })
                 }
-                placeholder='Handwoven sarees, rare silks, loom hours…'
+                placeholder="e.g. The Rani Edit"
+                width="100%"
               />
-            </Field>
-            <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
-              <Field label='Button text'>
-                <input
-                  className={inputCls}
-                  value={settings.homePremiumShowcase?.linkText || ""}
-                  onChange={(e) =>
-                    patchHomePremiumShowcase({ linkText: e.target.value })
-                  }
-                  placeholder='e.g. Explore Premium'
-                />
-              </Field>
-              <Field label='Button link URL'>
-                <input
-                  className={inputCls}
-                  value={settings.homePremiumShowcase?.linkUrl || ""}
-                  onChange={(e) =>
-                    patchHomePremiumShowcase({ linkUrl: e.target.value })
-                  }
-                  placeholder='/premium'
-                />
-              </Field>
+              <TextInput
+                label="Heading"
+                value={settings.homePremiumShowcase?.heading || ""}
+                onChange={(val) => patchHomePremiumShowcase({ heading: val })}
+                placeholder="e.g. The Premium Collection"
+                width="100%"
+              />
             </div>
-          </div>
+            <TextArea
+              label="Body text"
+              rows={4}
+              value={settings.homePremiumShowcase?.text || ""}
+              onChange={(val) => patchHomePremiumShowcase({ text: val })}
+              placeholder="Handwoven sarees, rare silks, loom hours…"
+              width="100%"
+            />
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <TextInput
+                label="Button text"
+                value={settings.homePremiumShowcase?.linkText || ""}
+                onChange={(val) => patchHomePremiumShowcase({ linkText: val })}
+                placeholder="e.g. Explore Premium"
+                width="100%"
+              />
+              <TextInput
+                label="Button link URL"
+                value={settings.homePremiumShowcase?.linkUrl || ""}
+                onChange={(val) => patchHomePremiumShowcase({ linkUrl: val })}
+                placeholder="/premium"
+                width="100%"
+              />
+            </div>
+          </VStack>
         </StorefrontSectionPanel>
       )}
 
@@ -2005,16 +1999,29 @@ export default function AdminStorefrontPage() {
           description={sectionMeta.description}
           icon={sectionMeta.icon}
         >
-          <div className='space-y-4'>
-            <div className='flex items-center justify-between gap-2'>
-              <p className='text-xs text-gray-500'>
-                Storefront shows this image at <strong>21:9</strong> with side
-                margins (not full screen). Crop the photo to 21:9 here - that
-                exact frame is what appears on the premium page for the selected
-                audience tab.
-              </p>
+          <VStack gap={4}>
+            <Stack
+              direction="horizontal"
+              hAlign="between"
+              vAlign="center"
+              gap={3}
+              wrap="wrap"
+            >
+              <Text
+                type="supporting"
+                color="secondary"
+                style={{ flex: "1 1 280px" }}
+              >
+                Storefront shows this image at{" "}
+                <Text type="supporting" color="primary" weight="semibold">
+                  21:9
+                </Text>{" "}
+                with side margins (not full screen). Crop the photo to 21:9 here
+                - that exact frame is what appears on the premium page for the
+                selected audience tab.
+              </Text>
               <AddButton
-                label='Add premium banner'
+                label="Add premium banner"
                 onClick={() =>
                   mutate((s) => ({
                     ...s,
@@ -2025,7 +2032,7 @@ export default function AdminStorefrontPage() {
                   }))
                 }
               />
-            </div>
+            </Stack>
 
             {(settings.premiumAudienceBanners || []).map((banner, index) => (
               <ItemCard
@@ -2038,7 +2045,7 @@ export default function AdminStorefrontPage() {
                 moveDownDisabled={
                   index === (settings.premiumAudienceBanners?.length ?? 0) - 1
                 }
-                deleteLabel='Delete banner'
+                deleteLabel="Delete banner"
                 onDelete={() => {
                   setPremiumAudienceBannerFiles((prev) =>
                     remapFilesAfterRemoval(prev, index),
@@ -2056,18 +2063,19 @@ export default function AdminStorefrontPage() {
                   onChange={(checked) =>
                     patchPremiumAudienceBanner(index, { isActive: checked })
                   }
-                  label='Show this banner'
+                  label="Show this banner"
                 />
 
                 <ImageUploader
                   maxFiles={1}
-                  aspectRatio='21:9'
+                  aspectRatio="21:9"
                   maxSizeMB={5}
                   existingImages={
-                    premiumAudienceBannerFiles[index] ? []
-                    : banner.image ?
-                      [banner.image]
-                    : []
+                    premiumAudienceBannerFiles[index]
+                      ? []
+                      : banner.image
+                        ? [banner.image]
+                        : []
                   }
                   onRemoveExisting={() => {
                     patchPremiumAudienceBanner(index, {
@@ -2086,76 +2094,75 @@ export default function AdminStorefrontPage() {
                     }));
                     markDirty();
                   }}
-                  label='Hero image (21:9 - same crop as storefront)'
+                  label="Hero image (21:9 - same crop as storefront)"
                 />
-                <p className='text-[11px] leading-snug text-gray-500'>
+                <Text type="supporting" color="secondary">
                   Preview above matches the live banner frame. Avoid faces or
                   logos near the very bottom - title/subtitle overlay sits
                   there.
-                </p>
+                </Text>
 
-                <Field label='Target Audience'>
-                  <select
-                    className={inputCls}
-                    value={banner.audience || "all"}
-                    onChange={(e) =>
-                      patchPremiumAudienceBanner(index, {
-                        audience: e.target.value as any,
-                      })
-                    }
-                  >
-                    <option value='all'>All (/premium)</option>
-                    <option value='women'>Women</option>
-                    <option value='men'>Men</option>
-                    <option value='kids'>Kids</option>
-                    <option value='couple'>Couple</option>
-                  </select>
-                </Field>
+                <Selector
+                  label="Target Audience"
+                  options={AUDIENCE_OPTIONS}
+                  value={banner.audience || "all"}
+                  onChange={(val) =>
+                    patchPremiumAudienceBanner(index, {
+                      audience: val as NonNullable<
+                        StorefrontSettings["premiumAudienceBanners"]
+                      >[0]["audience"],
+                    })
+                  }
+                  width="100%"
+                />
 
-                <Field label='Hero Title'>
-                  <input
-                    className={inputCls}
-                    value={banner.title || ""}
-                    onChange={(e) =>
-                      patchPremiumAudienceBanner(index, {
-                        title: e.target.value,
-                      })
-                    }
-                    placeholder='e.g. The Menswear Edit'
-                  />
-                </Field>
+                <TextInput
+                  label="Hero Title"
+                  value={banner.title || ""}
+                  onChange={(val) =>
+                    patchPremiumAudienceBanner(index, { title: val })
+                  }
+                  placeholder="e.g. The Menswear Edit"
+                  width="100%"
+                />
 
-                <Field label='Hero Subtitle'>
-                  <input
-                    className={inputCls}
-                    value={banner.subtitle || ""}
-                    onChange={(e) =>
-                      patchPremiumAudienceBanner(index, {
-                        subtitle: e.target.value,
-                      })
-                    }
-                    placeholder='e.g. Timeless kurtas for modern gentlemen.'
-                  />
-                </Field>
+                <TextInput
+                  label="Hero Subtitle"
+                  value={banner.subtitle || ""}
+                  onChange={(val) =>
+                    patchPremiumAudienceBanner(index, { subtitle: val })
+                  }
+                  placeholder="e.g. Timeless kurtas for modern gentlemen."
+                  width="100%"
+                />
               </ItemCard>
             ))}
+          </VStack>
+
+          <div style={{ marginTop: 24 }}>
+            <Divider />
           </div>
 
-          <div className='mt-12 space-y-6 border-t border-gray-100 pt-10'>
-            <h3 className='text-sm font-semibold uppercase tracking-wider text-gray-900'>
+          <VStack gap={4} style={{ paddingTop: 12 }}>
+            <Heading
+              level={3}
+              color="primary"
+              style={{ fontSize: "var(--font-size-base, 14px)" }}
+            >
               Premium Editorial Sections
-            </h3>
+            </Heading>
 
-            <ItemCard title='Editorial Feature Block'>
+            <ItemCard title="Editorial Feature Block">
               <ImageUploader
                 maxFiles={1}
-                aspectRatio='4:5'
+                aspectRatio="4:5"
                 maxSizeMB={5}
                 existingImages={
-                  premiumEditorialFile ? []
-                  : settings.premiumEditorial?.image ?
-                    [settings.premiumEditorial.image]
-                  : []
+                  premiumEditorialFile
+                    ? []
+                    : settings.premiumEditorial?.image
+                      ? [settings.premiumEditorial.image]
+                      : []
                 }
                 onRemoveExisting={() => {
                   patchPremiumEditorial({
@@ -2168,62 +2175,51 @@ export default function AdminStorefrontPage() {
                   setPremiumEditorialFile(files[0] || null);
                   markDirty();
                 }}
-                label='Editorial Lifestyle Image'
-                hint='Portrait 4:5 crop - matches the Premium page editorial block.'
+                label="Editorial Lifestyle Image"
+                hint="Portrait 4:5 crop - matches the Premium page editorial block."
               />
-              <Field label='Pre-Heading (Eyebrow)'>
-                <input
-                  className={inputCls}
-                  value={settings.premiumEditorial?.preHeading || ""}
-                  onChange={(e) =>
-                    patchPremiumEditorial({ preHeading: e.target.value })
-                  }
-                  placeholder='e.g. The Rani Edit'
-                />
-              </Field>
-              <Field label='Heading'>
-                <input
-                  className={inputCls}
-                  value={settings.premiumEditorial?.heading || ""}
-                  onChange={(e) =>
-                    patchPremiumEditorial({ heading: e.target.value })
-                  }
-                  placeholder='e.g. CRAFTED FOR THE EXTRAORDINARY'
-                />
-              </Field>
-              <Field label='Paragraph Description'>
-                <textarea
-                  className={inputCls}
-                  rows={4}
-                  value={settings.premiumEditorial?.text || ""}
-                  onChange={(e) =>
-                    patchPremiumEditorial({ text: e.target.value })
-                  }
-                  placeholder='Write about the legacy and artisanship...'
-                />
-              </Field>
-              <Field label='CTA Link Text'>
-                <input
-                  className={inputCls}
-                  value={settings.premiumEditorial?.linkText || ""}
-                  onChange={(e) =>
-                    patchPremiumEditorial({ linkText: e.target.value })
-                  }
-                  placeholder='e.g. View Collection'
-                />
-              </Field>
+              <TextInput
+                label="Pre-Heading (Eyebrow)"
+                value={settings.premiumEditorial?.preHeading || ""}
+                onChange={(val) => patchPremiumEditorial({ preHeading: val })}
+                placeholder="e.g. The Rani Edit"
+                width="100%"
+              />
+              <TextInput
+                label="Heading"
+                value={settings.premiumEditorial?.heading || ""}
+                onChange={(val) => patchPremiumEditorial({ heading: val })}
+                placeholder="e.g. CRAFTED FOR THE EXTRAORDINARY"
+                width="100%"
+              />
+              <TextArea
+                label="Paragraph Description"
+                rows={4}
+                value={settings.premiumEditorial?.text || ""}
+                onChange={(val) => patchPremiumEditorial({ text: val })}
+                placeholder="Write about the legacy and artisanship..."
+                width="100%"
+              />
+              <TextInput
+                label="CTA Link Text"
+                value={settings.premiumEditorial?.linkText || ""}
+                onChange={(val) => patchPremiumEditorial({ linkText: val })}
+                placeholder="e.g. View Collection"
+                width="100%"
+              />
             </ItemCard>
 
-            <ItemCard title='Story Discovery Block'>
+            <ItemCard title="Story Discovery Block">
               <ImageUploader
                 maxFiles={1}
-                aspectRatio='21:9'
+                aspectRatio="21:9"
                 maxSizeMB={5}
                 existingImages={
-                  premiumStoryFile ? []
-                  : settings.premiumStory?.image ?
-                    [settings.premiumStory.image]
-                  : []
+                  premiumStoryFile
+                    ? []
+                    : settings.premiumStory?.image
+                      ? [settings.premiumStory.image]
+                      : []
                 }
                 onRemoveExisting={() => {
                   patchPremiumStory({ image: "", imagePublicId: undefined });
@@ -2233,62 +2229,49 @@ export default function AdminStorefrontPage() {
                   setPremiumStoryFile(files[0] || null);
                   markDirty();
                 }}
-                label='Story Craft Image'
+                label="Story Craft Image"
               />
-              <Field label='Heading'>
-                <input
-                  className={inputCls}
-                  value={settings.premiumStory?.heading || ""}
-                  onChange={(e) =>
-                    patchPremiumStory({ heading: e.target.value })
-                  }
-                  placeholder='e.g. MORE THAN A SAREE'
-                />
-              </Field>
-              <Field label='Story Description'>
-                <textarea
-                  className={inputCls}
-                  rows={3}
-                  value={settings.premiumStory?.text || ""}
-                  onChange={(e) => patchPremiumStory({ text: e.target.value })}
-                  placeholder='Write the secondary brand messaging...'
-                />
-              </Field>
+              <TextInput
+                label="Heading"
+                value={settings.premiumStory?.heading || ""}
+                onChange={(val) => patchPremiumStory({ heading: val })}
+                placeholder="e.g. MORE THAN A SAREE"
+                width="100%"
+              />
+              <TextArea
+                label="Story Description"
+                rows={3}
+                value={settings.premiumStory?.text || ""}
+                onChange={(val) => patchPremiumStory({ text: val })}
+                placeholder="Write the secondary brand messaging..."
+                width="100%"
+              />
             </ItemCard>
 
-            <ItemCard title='Final Journey CTA'>
-              <Field label='Heading'>
-                <input
-                  className={inputCls}
-                  value={settings.premiumFinalCta?.heading || ""}
-                  onChange={(e) =>
-                    patchPremiumFinalCta({ heading: e.target.value })
-                  }
-                  placeholder='e.g. DISCOVER THE RANI PREMIUM EDIT'
-                />
-              </Field>
-              <Field label='Subtext'>
-                <input
-                  className={inputCls}
-                  value={settings.premiumFinalCta?.text || ""}
-                  onChange={(e) =>
-                    patchPremiumFinalCta({ text: e.target.value })
-                  }
-                  placeholder='e.g. Exceptional pieces, thoughtfully curated for your legacy.'
-                />
-              </Field>
-              <Field label='Primary button text'>
-                <input
-                  className={inputCls}
-                  value={settings.premiumFinalCta?.linkText || ""}
-                  onChange={(e) =>
-                    patchPremiumFinalCta({ linkText: e.target.value })
-                  }
-                  placeholder='e.g. Explore Collection'
-                />
-              </Field>
+            <ItemCard title="Final Journey CTA">
+              <TextInput
+                label="Heading"
+                value={settings.premiumFinalCta?.heading || ""}
+                onChange={(val) => patchPremiumFinalCta({ heading: val })}
+                placeholder="e.g. DISCOVER THE RANI PREMIUM EDIT"
+                width="100%"
+              />
+              <TextInput
+                label="Subtext"
+                value={settings.premiumFinalCta?.text || ""}
+                onChange={(val) => patchPremiumFinalCta({ text: val })}
+                placeholder="e.g. Exceptional pieces, thoughtfully curated for your legacy."
+                width="100%"
+              />
+              <TextInput
+                label="Primary button text"
+                value={settings.premiumFinalCta?.linkText || ""}
+                onChange={(val) => patchPremiumFinalCta({ linkText: val })}
+                placeholder="e.g. Explore Collection"
+                width="100%"
+              />
             </ItemCard>
-          </div>
+          </VStack>
         </StorefrontSectionPanel>
       )}
 
@@ -2299,125 +2282,98 @@ export default function AdminStorefrontPage() {
           description={sectionMeta.description}
           icon={sectionMeta.icon}
         >
-          <div className='space-y-4'>
-            <Field label='Footer description'>
-              <textarea
-                className={inputCls}
-                rows={2}
-                value={settings.footer.description || ""}
-                onChange={(e) => patchFooter({ description: e.target.value })}
-                placeholder='Celebrating the queen in every woman'
+          <VStack gap={4}>
+            <TextArea
+              label="Footer description"
+              rows={2}
+              value={settings.footer.description || ""}
+              onChange={(val) => patchFooter({ description: val })}
+              placeholder="Celebrating the queen in every woman"
+              width="100%"
+            />
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <TextInput
+                label="Contact address"
+                value={settings.footer.contactAddress || ""}
+                onChange={(val) => patchFooter({ contactAddress: val })}
+                placeholder="Street, city, state, PIN"
+                width="100%"
               />
-            </Field>
-
-            <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
-              <Field label='Contact address'>
-                <input
-                  className={inputCls}
-                  value={settings.footer.contactAddress || ""}
-                  onChange={(e) =>
-                    patchFooter({ contactAddress: e.target.value })
-                  }
-                  placeholder='Street, city, state, PIN'
-                />
-              </Field>
-              <Field label='Contact phone'>
-                <input
-                  className={inputCls}
-                  type='tel'
-                  value={settings.footer.contactPhone || ""}
-                  onChange={(e) =>
-                    patchFooter({ contactPhone: e.target.value })
-                  }
-                  placeholder='+91 98765 43210'
-                />
-              </Field>
-              <Field label='Contact email'>
-                <input
-                  className={inputCls}
-                  type='email'
-                  value={settings.footer.contactEmail || ""}
-                  onChange={(e) =>
-                    patchFooter({ contactEmail: e.target.value })
-                  }
-                  placeholder='hello@example.com'
-                />
-              </Field>
-              <Field
-                label='Category links to show'
-                hint='How many category links appear in the footer list.'
-              >
-                <input
-                  className={inputCls}
-                  type='number'
-                  min={1}
-                  max={12}
-                  value={settings.footer.categoryLimit || 5}
-                  onChange={(e) =>
-                    patchFooter({ categoryLimit: Number(e.target.value) || 5 })
-                  }
-                />
-              </Field>
+              <TextInput
+                label="Contact phone"
+                type="tel"
+                value={settings.footer.contactPhone || ""}
+                onChange={(val) => patchFooter({ contactPhone: val })}
+                placeholder="+91 98765 43210"
+                width="100%"
+              />
+              <TextInput
+                label="Contact email"
+                type="email"
+                value={settings.footer.contactEmail || ""}
+                onChange={(val) => patchFooter({ contactEmail: val })}
+                placeholder="hello@example.com"
+                width="100%"
+              />
+              <NumberInput
+                label="Category links to show"
+                description="How many category links appear in the footer list."
+                min={1}
+                max={12}
+                isIntegerOnly
+                hasNumberSteppers
+                value={settings.footer.categoryLimit || 5}
+                onChange={(val) => patchFooter({ categoryLimit: val || 5 })}
+                width="100%"
+              />
             </div>
 
-            <div className='space-y-3 rounded-xl border border-gray-100 bg-gray-50/60 p-4'>
-              <p className='text-xs font-bold uppercase tracking-wide text-gray-500'>
-                Social links
-              </p>
-              <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
-                <Field label='Pinterest URL'>
-                  <input
-                    className={inputCls}
+            <Card variant="muted" padding={4}>
+              <VStack gap={3}>
+                <Text type="label" color="secondary">
+                  Social links
+                </Text>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <TextInput
+                    label="Pinterest URL"
                     value={settings.footer.pinterestUrl || ""}
-                    onChange={(e) =>
-                      patchFooter({ pinterestUrl: e.target.value })
-                    }
-                    placeholder='https://pinterest.com/…'
+                    onChange={(val) => patchFooter({ pinterestUrl: val })}
+                    placeholder="https://pinterest.com/…"
+                    width="100%"
                   />
-                </Field>
-                <Field label='Facebook URL'>
-                  <input
-                    className={inputCls}
+                  <TextInput
+                    label="Facebook URL"
                     value={settings.footer.facebookUrl || ""}
-                    onChange={(e) =>
-                      patchFooter({ facebookUrl: e.target.value })
-                    }
-                    placeholder='https://facebook.com/…'
+                    onChange={(val) => patchFooter({ facebookUrl: val })}
+                    placeholder="https://facebook.com/…"
+                    width="100%"
                   />
-                </Field>
-                <Field label='Instagram URL'>
-                  <input
-                    className={inputCls}
+                  <TextInput
+                    label="Instagram URL"
                     value={settings.footer.instagramUrl || ""}
-                    onChange={(e) =>
-                      patchFooter({ instagramUrl: e.target.value })
-                    }
-                    placeholder='https://instagram.com/…'
+                    onChange={(val) => patchFooter({ instagramUrl: val })}
+                    placeholder="https://instagram.com/…"
+                    width="100%"
                   />
-                </Field>
-                <Field label='Twitter / X URL'>
-                  <input
-                    className={inputCls}
+                  <TextInput
+                    label="Twitter / X URL"
                     value={settings.footer.twitterUrl || ""}
-                    onChange={(e) =>
-                      patchFooter({ twitterUrl: e.target.value })
-                    }
-                    placeholder='https://x.com/…'
+                    onChange={(val) => patchFooter({ twitterUrl: val })}
+                    placeholder="https://x.com/…"
+                    width="100%"
                   />
-                </Field>
-                <Field label='YouTube URL'>
-                  <input
-                    className={inputCls}
+                  <TextInput
+                    label="YouTube URL"
                     value={settings.footer.youtubeUrl || ""}
-                    onChange={(e) =>
-                      patchFooter({ youtubeUrl: e.target.value })
-                    }
-                    placeholder='https://youtube.com/…'
+                    onChange={(val) => patchFooter({ youtubeUrl: val })}
+                    placeholder="https://youtube.com/…"
+                    width="100%"
                   />
-                </Field>
-              </div>
-            </div>
-          </div>
+                </div>
+              </VStack>
+            </Card>
+          </VStack>
         </StorefrontSectionPanel>
       )}
     </StorefrontAdminShell>

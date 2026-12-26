@@ -1,11 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw, Download, FileSpreadsheet } from "lucide-react";
 import { inventoryApi } from "@/lib/api";
-import { Button } from "@/components/ui/button";
 import toast from "react-hot-toast";
+import {
+  AstryxFilterBar,
+  AstryxSection,
+  AstryxStatCard,
+} from "@/components/admin/astryx";
+import { Button } from "@astryxdesign/core/Button";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { HStack, VStack } from "@astryxdesign/core/Layout";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from "@astryxdesign/core/Table";
+import { Text } from "@astryxdesign/core/Text";
 
 const MONTHS = [
   "January",
@@ -135,247 +154,329 @@ export default function GstSummaryTab() {
   const monthly = data?.monthly ?? [];
   const totals = data?.totals ?? null;
 
-  const years = Array.from(
-    { length: 5 },
-    (_, i) => new Date().getFullYear() - i,
+  const years = useMemo(
+    () => Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i),
+    [],
+  );
+
+  const yearOptions = useMemo(
+    () => years.map((y) => ({ value: String(y), label: String(y) })),
+    [years],
+  );
+
+  const monthOptions = useMemo(
+    () => [
+      { value: "all", label: "All Months" },
+      ...MONTHS.map((m, i) => ({ value: String(i + 1), label: m })),
+    ],
+    [],
+  );
+
+  const quarterOptions = useMemo(
+    () => [
+      { value: "all", label: "All Quarters" },
+      { value: "1", label: "Q1 (Apr–Jun)" },
+      { value: "2", label: "Q2 (Jul–Sep)" },
+      { value: "3", label: "Q3 (Oct–Dec)" },
+      { value: "4", label: "Q4 (Jan–Mar)" },
+    ],
+    [],
   );
 
   return (
-    <div className='space-y-5'>
-      {/* Controls */}
-      <div className='bg-white rounded-xl border border-gray-100 shadow-sm p-4'>
-        <div className='flex flex-wrap gap-3 items-end'>
-          <div>
-            <label className='text-xs font-semibold text-gray-600 mb-1 block'>
-              Year
-            </label>
-            <select
-              value={year}
-              onChange={(e) => {
-                setYear(Number(e.target.value));
+    <VStack gap={5}>
+      <AstryxFilterBar index={0}>
+        <HStack gap={3} vAlign="end" wrap="wrap">
+          <div style={{ width: 120 }}>
+            <Selector
+              label="Year"
+              size="sm"
+              options={yearOptions}
+              value={String(year)}
+              onChange={(val) => {
+                setYear(Number(val));
                 setMonth("all");
                 setQuarter("all");
               }}
-              className='h-9 px-3 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none'
-            >
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className='text-xs font-semibold text-gray-600 mb-1 block'>
-              Month
-            </label>
-            <select
-              value={month}
-              onChange={(e) => {
-                setMonth(e.target.value);
-                if (e.target.value !== "all") setQuarter("all");
-              }}
-              className='h-9 px-3 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none'
-            >
-              <option value='all'>All Months</option>
-              {MONTHS.map((m, i) => (
-                <option key={i + 1} value={String(i + 1)}>
-                  {m}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className='text-xs font-semibold text-gray-600 mb-1 block'>
-              Quarter
-            </label>
-            <select
-              value={quarter}
-              onChange={(e) => {
-                setQuarter(e.target.value);
-                if (e.target.value !== "all") setMonth("all");
-              }}
-              className='h-9 px-3 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none'
-            >
-              <option value='all'>All Quarters</option>
-              <option value='1'>Q1 (Apr–Jun)</option>
-              <option value='2'>Q2 (Jul–Sep)</option>
-              <option value='3'>Q3 (Oct–Dec)</option>
-              <option value='4'>Q4 (Jan–Mar)</option>
-            </select>
-          </div>
-          <button
-            onClick={() => void refetch()}
-            className='p-2 rounded-xl border border-gray-200 hover:bg-gray-50'
-          >
-            <RefreshCw
-              className={`h-4 w-4 text-gray-500 ${isFetching ? "animate-spin" : ""}`}
             />
-          </button>
+          </div>
+          <div style={{ width: 160 }}>
+            <Selector
+              label="Month"
+              size="sm"
+              options={monthOptions}
+              value={month}
+              onChange={(val) => {
+                setMonth(val);
+                if (val !== "all") setQuarter("all");
+              }}
+            />
+          </div>
+          <div style={{ width: 168 }}>
+            <Selector
+              label="Quarter"
+              size="sm"
+              options={quarterOptions}
+              value={quarter}
+              onChange={(val) => {
+                setQuarter(val);
+                if (val !== "all") setMonth("all");
+              }}
+            />
+          </div>
           <Button
-            variant='outline'
-            size='sm'
-            className='rounded-xl ml-auto'
-            onClick={() => exportCsv(bySupplier, year)}
-            disabled={bySupplier.length === 0}
-          >
-            <Download className='h-4 w-4 mr-1' /> Export CSV
-          </Button>
-        </div>
-      </div>
+            label="Refresh GST summary"
+            isIconOnly
+            size="sm"
+            variant="secondary"
+            isLoading={isFetching}
+            icon={
+              !isFetching ? (
+                <Icon icon={RefreshCw as IconType} size="sm" />
+              ) : undefined
+            }
+            onClick={() => void refetch()}
+          />
+          <div style={{ marginLeft: "auto" }}>
+            <Button
+              label="Export CSV"
+              variant="secondary"
+              size="sm"
+              icon={<Icon icon={Download as IconType} size="sm" />}
+              onClick={() => exportCsv(bySupplier, year)}
+              isDisabled={bySupplier.length === 0}
+            />
+          </div>
+        </HStack>
+      </AstryxFilterBar>
 
-      {/* Totals bar */}
-      {totals && (
-        <div className='grid grid-cols-2 sm:grid-cols-6 gap-3'>
+      {totals ? (
+        <Grid columns={{ minWidth: 165, max: 6 }} gap={3}>
           {[
             {
               label: "Total Taxable",
               value: totals.taxable,
-              color: "text-gray-900",
+              variant: "default" as const,
             },
-            { label: "CGST", value: totals.cgst, color: "text-blue-700" },
-            { label: "SGST", value: totals.sgst, color: "text-purple-700" },
-            { label: "IGST", value: totals.igst, color: "text-orange-700" },
-            { label: "Total Tax", value: totals.tax, color: "text-red-600" },
+            {
+              label: "CGST",
+              value: totals.cgst,
+              variant: "default" as const,
+            },
+            {
+              label: "SGST",
+              value: totals.sgst,
+              variant: "default" as const,
+            },
+            {
+              label: "IGST",
+              value: totals.igst,
+              variant: "warning" as const,
+            },
+            {
+              label: "Total Tax",
+              value: totals.tax,
+              variant: "danger" as const,
+            },
             {
               label: "Grand Total",
               value: totals.grand,
-              color: "text-emerald-700",
+              variant: "success" as const,
             },
-          ].map((c) => (
-            <div
+          ].map((c, idx) => (
+            <AstryxStatCard
               key={c.label}
-              className='bg-white rounded-2xl border border-gray-100 p-3 shadow-sm'
-            >
-              <p className='text-[10px] text-gray-400 uppercase tracking-wide'>
-                {c.label}
-              </p>
-              <p className={`text-base font-bold mt-0.5 ${c.color}`}>
-                {fmt(c.value)}
-              </p>
-            </div>
+              label={c.label}
+              value={fmt(c.value)}
+              variant={c.variant}
+              compact
+              index={idx}
+            />
           ))}
-        </div>
-      )}
+        </Grid>
+      ) : null}
 
-      {/* By Supplier table */}
-      <div className='bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden'>
-        <div className='px-4 py-3 border-b border-gray-100 flex items-center gap-2'>
-          <FileSpreadsheet className='h-4 w-4 text-gray-500' />
-          <h3 className='font-semibold text-gray-900 text-sm'>
-            By Supplier / GSTIN
-          </h3>
-        </div>
-        <div className='overflow-x-auto'>
-          <table className='w-full text-sm min-w-[680px]'>
-            <thead>
-              <tr className='bg-gray-50 text-xs text-gray-500 uppercase tracking-wider'>
-                <th className='text-left px-4 py-3'>Supplier</th>
-                <th className='text-left px-4 py-3'>GSTIN</th>
-                <th className='text-right px-4 py-3'>Inv</th>
-                <th className='text-right px-4 py-3'>Taxable</th>
-                <th className='text-right px-4 py-3'>CGST</th>
-                <th className='text-right px-4 py-3'>SGST</th>
-                <th className='text-right px-4 py-3'>IGST</th>
-                <th className='text-right px-4 py-3'>Grand Total</th>
-              </tr>
-            </thead>
-            <tbody className='divide-y divide-gray-50'>
-              {loading ?
+      <AstryxSection
+        title="By Supplier / GSTIN"
+        icon={FileSpreadsheet}
+        padding={0}
+        index={1}
+      >
+        <div style={{ overflowX: "auto" }}>
+          <Table density="balanced" dividers="rows" hasHover>
+            <TableHeader>
+              <TableRow isHeaderRow>
+                <TableHeaderCell>Supplier</TableHeaderCell>
+                <TableHeaderCell>GSTIN</TableHeaderCell>
+                <TableHeaderCell style={{ textAlign: "right" }}>
+                  Inv
+                </TableHeaderCell>
+                <TableHeaderCell style={{ textAlign: "right" }}>
+                  Taxable
+                </TableHeaderCell>
+                <TableHeaderCell style={{ textAlign: "right" }}>
+                  CGST
+                </TableHeaderCell>
+                <TableHeaderCell style={{ textAlign: "right" }}>
+                  SGST
+                </TableHeaderCell>
+                <TableHeaderCell style={{ textAlign: "right" }}>
+                  IGST
+                </TableHeaderCell>
+                <TableHeaderCell style={{ textAlign: "right" }}>
+                  Grand Total
+                </TableHeaderCell>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
                 [...Array(5)].map((_, i) => (
-                  <tr key={i}>
-                    <td colSpan={8} className='px-4 py-3'>
-                      <div className='h-4 bg-gray-100 rounded animate-pulse' />
-                    </td>
-                  </tr>
+                  <TableRow key={i}>
+                    <TableCell colSpan={8}>
+                      <Skeleton width="100%" height={16} radius={1} index={i} />
+                    </TableCell>
+                  </TableRow>
                 ))
-              : bySupplier.length === 0 ?
-                <tr>
-                  <td
+              ) : bySupplier.length === 0 ? (
+                <TableRow>
+                  <TableCell
                     colSpan={8}
-                    className='py-12 text-center text-sm text-gray-400'
+                    style={{ textAlign: "center", paddingBlock: 48 }}
                   >
-                    No purchase data for this period
-                  </td>
-                </tr>
-              : bySupplier.map((r, i) => (
-                  <tr key={i} className='hover:bg-gray-50 transition-colors'>
-                    <td className='px-4 py-3 font-medium text-gray-900'>
-                      {r.supplierName}
-                    </td>
-                    <td className='px-4 py-3 font-mono text-xs text-gray-500'>
-                      {r.gstin}
-                    </td>
-                    <td className='px-4 py-3 text-right text-gray-700'>
-                      {r.invoiceCount}
-                    </td>
-                    <td className='px-4 py-3 text-right text-gray-700'>
-                      {fmt(r.totalTaxable)}
-                    </td>
-                    <td className='px-4 py-3 text-right text-blue-700'>
-                      {fmt(r.totalCgst)}
-                    </td>
-                    <td className='px-4 py-3 text-right text-purple-700'>
-                      {fmt(r.totalSgst)}
-                    </td>
-                    <td className='px-4 py-3 text-right text-orange-700'>
-                      {fmt(r.totalIgst)}
-                    </td>
-                    <td className='px-4 py-3 text-right font-bold text-gray-900'>
-                      {fmt(r.grandTotal)}
-                    </td>
-                  </tr>
+                    <Text type="supporting" color="secondary">
+                      No purchase data for this period
+                    </Text>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                bySupplier.map((r, i) => (
+                  <TableRow key={i} className="astryx-row-interactive">
+                    <TableCell>
+                      <Text type="body" weight="medium" color="primary">
+                        {r.supplierName}
+                      </Text>
+                    </TableCell>
+                    <TableCell>
+                      <Text type="code" color="secondary">
+                        {r.gstin}
+                      </Text>
+                    </TableCell>
+                    <TableCell style={{ textAlign: "right" }}>
+                      <Text type="body" color="secondary" hasTabularNumbers>
+                        {r.invoiceCount}
+                      </Text>
+                    </TableCell>
+                    <TableCell style={{ textAlign: "right" }}>
+                      <Text type="body" color="secondary" hasTabularNumbers>
+                        {fmt(r.totalTaxable)}
+                      </Text>
+                    </TableCell>
+                    <TableCell style={{ textAlign: "right" }}>
+                      <Text type="body" color="primary" hasTabularNumbers>
+                        {fmt(r.totalCgst)}
+                      </Text>
+                    </TableCell>
+                    <TableCell style={{ textAlign: "right" }}>
+                      <Text type="body" color="primary" hasTabularNumbers>
+                        {fmt(r.totalSgst)}
+                      </Text>
+                    </TableCell>
+                    <TableCell style={{ textAlign: "right" }}>
+                      <Text
+                        type="body"
+                        hasTabularNumbers
+                        style={{ color: "var(--color-text-warning)" }}
+                      >
+                        {fmt(r.totalIgst)}
+                      </Text>
+                    </TableCell>
+                    <TableCell style={{ textAlign: "right" }}>
+                      <Text
+                        type="body"
+                        weight="semibold"
+                        color="primary"
+                        hasTabularNumbers
+                      >
+                        {fmt(r.grandTotal)}
+                      </Text>
+                    </TableCell>
+                  </TableRow>
                 ))
-              }
-            </tbody>
-          </table>
+              )}
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </AstryxSection>
 
-      {/* Monthly breakdown */}
-      {monthly.length > 0 && (
-        <div className='bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden'>
-          <div className='px-4 py-3 border-b border-gray-100'>
-            <h3 className='font-semibold text-gray-900 text-sm'>
-              Monthly Breakdown - {year}
-            </h3>
-          </div>
-          <div className='overflow-x-auto'>
-            <table className='w-full text-sm min-w-[600px]'>
-              <thead>
-                <tr className='bg-gray-50 text-xs text-gray-500 uppercase tracking-wider'>
-                  <th className='text-left px-4 py-3'>Month</th>
-                  <th className='text-right px-4 py-3'>Invoices</th>
-                  <th className='text-right px-4 py-3'>Taxable</th>
-                  <th className='text-right px-4 py-3'>Tax</th>
-                  <th className='text-right px-4 py-3'>Grand Total</th>
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-gray-50'>
+      {monthly.length > 0 ? (
+        <AstryxSection
+          title={`Monthly Breakdown - ${year}`}
+          padding={0}
+          index={2}
+        >
+          <div style={{ overflowX: "auto" }}>
+            <Table density="balanced" dividers="rows" hasHover>
+              <TableHeader>
+                <TableRow isHeaderRow>
+                  <TableHeaderCell>Month</TableHeaderCell>
+                  <TableHeaderCell style={{ textAlign: "right" }}>
+                    Invoices
+                  </TableHeaderCell>
+                  <TableHeaderCell style={{ textAlign: "right" }}>
+                    Taxable
+                  </TableHeaderCell>
+                  <TableHeaderCell style={{ textAlign: "right" }}>
+                    Tax
+                  </TableHeaderCell>
+                  <TableHeaderCell style={{ textAlign: "right" }}>
+                    Grand Total
+                  </TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {monthly.map((m, i) => (
-                  <tr key={i} className='hover:bg-gray-50 transition-colors'>
-                    <td className='px-4 py-3 font-medium text-gray-900'>
-                      {MONTHS[m._id.month - 1] ?? m._id.month} {m._id.year}
-                    </td>
-                    <td className='px-4 py-3 text-right text-gray-700'>
-                      {m.invoiceCount}
-                    </td>
-                    <td className='px-4 py-3 text-right text-gray-700'>
-                      {fmt(m.totalTaxable)}
-                    </td>
-                    <td className='px-4 py-3 text-right text-red-600'>
-                      {fmt(m.totalTax)}
-                    </td>
-                    <td className='px-4 py-3 text-right font-bold text-gray-900'>
-                      {fmt(m.grandTotal)}
-                    </td>
-                  </tr>
+                  <TableRow key={i} className="astryx-row-interactive">
+                    <TableCell>
+                      <Text type="body" weight="medium" color="primary">
+                        {MONTHS[m._id.month - 1] ?? m._id.month} {m._id.year}
+                      </Text>
+                    </TableCell>
+                    <TableCell style={{ textAlign: "right" }}>
+                      <Text type="body" color="secondary" hasTabularNumbers>
+                        {m.invoiceCount}
+                      </Text>
+                    </TableCell>
+                    <TableCell style={{ textAlign: "right" }}>
+                      <Text type="body" color="secondary" hasTabularNumbers>
+                        {fmt(m.totalTaxable)}
+                      </Text>
+                    </TableCell>
+                    <TableCell style={{ textAlign: "right" }}>
+                      <Text
+                        type="body"
+                        hasTabularNumbers
+                        style={{ color: "var(--color-text-error)" }}
+                      >
+                        {fmt(m.totalTax)}
+                      </Text>
+                    </TableCell>
+                    <TableCell style={{ textAlign: "right" }}>
+                      <Text
+                        type="body"
+                        weight="semibold"
+                        color="primary"
+                        hasTabularNumbers
+                      >
+                        {fmt(m.grandTotal)}
+                      </Text>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
-        </div>
-      )}
-    </div>
+        </AstryxSection>
+      ) : null}
+    </VStack>
   );
 }

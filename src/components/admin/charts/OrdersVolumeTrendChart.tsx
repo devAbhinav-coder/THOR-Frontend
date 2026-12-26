@@ -40,16 +40,14 @@ function OrdersTooltip({ active, payload }: TooltipProps<number, string>) {
   const heading = row?.name ?? "";
 
   return (
-    <div className='rounded-xl border border-gray-200/90 bg-white px-3.5 py-2.5 shadow-[0_12px_40px_-12px_rgba(15,23,42,0.25)]'>
-      <div className='flex items-center gap-2 text-sm font-semibold text-gray-900'>
-        <span className='text-indigo-600' aria-hidden>
-          <ShoppingBag className='h-3.5 w-3.5' strokeWidth={2.5} />
-        </span>
+    <div className='rounded-lg border border-black/[0.08] bg-white px-3 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.08)]'>
+      <div className='flex items-center gap-2 text-xs font-medium text-navy-900 tabular-nums'>
+        <ShoppingBag className='h-3.5 w-3.5 text-brand-700' strokeWidth={1.5} aria-hidden />
         <span>
           {heading} · {orderVal} {orderVal === 1 ? "order" : "orders"}
         </span>
       </div>
-      <p className='mt-1 text-[11px] text-gray-500'>Monthly order volume</p>
+      <p className='mt-0.5 text-xs text-zinc-500'>Monthly order volume</p>
     </div>
   );
 }
@@ -72,7 +70,6 @@ export function OrdersVolumeTrendChart({
   const [mounted, setMounted] = useState(false);
   const uid = useId().replace(/:/g, "");
   const gradId = `ordVolFill-${uid}`;
-  const strokeGradId = `ordVolStroke-${uid}`;
 
   useEffect(() => setMounted(true), []);
 
@@ -93,10 +90,7 @@ export function OrdersVolumeTrendChart({
   if (!mounted) {
     return (
       <div
-        className={cn(
-          "w-full rounded-2xl bg-gradient-to-br from-indigo-50/80 to-slate-50 animate-pulse",
-          className,
-        )}
+        className={cn("w-full rounded-lg bg-stone-100", className)}
         style={{ height }}
       />
     );
@@ -106,7 +100,7 @@ export function OrdersVolumeTrendChart({
     return (
       <div
         className={cn(
-          "flex items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50/80 text-sm text-gray-500",
+          "flex items-center justify-center rounded-lg border border-dashed border-black/[0.12] bg-stone-50 text-sm text-zinc-500",
           className,
         )}
         style={{ height }}
@@ -122,21 +116,21 @@ export function OrdersVolumeTrendChart({
   return (
     <div className={cn("w-full", className)}>
       {(title || subtitle || titleRight) && (
-        <div className='mb-4 flex items-start justify-between gap-3 px-0.5'>
+        <div className='mb-4 flex items-start justify-between gap-3'>
           <div className='min-w-0'>
             {title && (
-              <h3 className='font-serif text-lg font-bold tracking-tight text-gray-900 md:text-xl'>
+              <h3 className='text-sm font-medium text-navy-900'>
                 {title}
               </h3>
             )}
             {subtitle && (
-              <p className='mt-1 text-xs leading-relaxed text-gray-500'>
+              <p className='mt-0.5 text-xs text-zinc-500'>
                 {subtitle}
               </p>
             )}
           </div>
           {titleRight ?
-            <div className='shrink-0 pt-0.5 text-right'>{titleRight}</div>
+            <div className='shrink-0 text-right'>{titleRight}</div>
           : null}
         </div>
       )}
@@ -148,28 +142,19 @@ export function OrdersVolumeTrendChart({
               margin={{ top: 12, right: 8, left: 0, bottom: 4 }}
             >
               <defs>
-                {/* Top = dark / saturated, bottom = light / fade - classic area fill */}
                 <linearGradient id={gradId} x1='0' y1='0' x2='0' y2='1'>
-                  <stop offset='0%' stopColor='#312e81' stopOpacity={0.78} />
-                  <stop offset='22%' stopColor='#4f46e5' stopOpacity={0.52} />
-                  <stop offset='48%' stopColor='#6366f1' stopOpacity={0.28} />
-                  <stop offset='72%' stopColor='#bae6fd' stopOpacity={0.1} />
-                  <stop offset='100%' stopColor='#ffffff' stopOpacity={0} />
-                </linearGradient>
-                <linearGradient id={strokeGradId} x1='0' y1='0' x2='1' y2='0'>
-                  <stop offset='0%' stopColor='#4f46e5' />
-                  <stop offset='100%' stopColor='#06b6d4' />
+                  <stop offset='0%' stopColor='#14192f' stopOpacity={0.14} />
+                  <stop offset='100%' stopColor='#14192f' stopOpacity={0.01} />
                 </linearGradient>
               </defs>
               <CartesianGrid
-                strokeDasharray='2 6'
+                strokeDasharray='2 4'
                 stroke='#e7e5e4'
                 vertical={false}
-                strokeOpacity={0.95}
               />
               <XAxis
                 dataKey='tick'
-                tick={{ fill: "#78716c", fontSize: 10 }}
+                tick={{ fill: "#71717a", fontSize: 11, fontFamily: "ui-monospace, SFMono-Regular, monospace" }}
                 axisLine={{ stroke: "#e7e5e4" }}
                 tickLine={false}
                 interval='preserveStartEnd'
@@ -177,7 +162,7 @@ export function OrdersVolumeTrendChart({
               <YAxis
                 tickFormatter={(v) => (Number.isInteger(v) ? String(v) : "")}
                 domain={[0, yMax]}
-                tick={{ fill: "#78716c", fontSize: 11 }}
+                tick={{ fill: "#71717a", fontSize: 11, fontFamily: "ui-monospace, SFMono-Regular, monospace" }}
                 axisLine={false}
                 tickLine={false}
                 width={40}
@@ -186,37 +171,37 @@ export function OrdersVolumeTrendChart({
               <Tooltip
                 content={<OrdersTooltip />}
                 cursor={{
-                  stroke: "#6366f1",
+                  stroke: "#a1a1aa",
                   strokeWidth: 1,
-                  strokeDasharray: "4 4",
+                  strokeDasharray: "3 3",
                 }}
               />
               <Area
                 type='natural'
                 dataKey='orders'
                 name='Orders'
-                stroke={`url(#${strokeGradId})`}
-                strokeWidth={2.25}
+                stroke='#14192f'
+                strokeWidth={1.75}
                 fill={`url(#${gradId})`}
                 dot={false}
                 activeDot={{
-                  r: 5,
-                  fill: "#4f46e5",
+                  r: 4,
+                  fill: "#14192f",
                   stroke: "#fff",
                   strokeWidth: 2,
                 }}
-                isAnimationActive
+                isAnimationActive={false}
               />
             </AreaChart>
           </ResponsiveContainer>
         </div>
-        <div className='flex shrink-0 items-center justify-center gap-2 border-t border-slate-100/90 pt-3 text-[11px] text-slate-600'>
+        <div className='flex shrink-0 items-center justify-end gap-2 border-t border-black/[0.06] pt-3 text-xs text-zinc-600'>
           <span className='inline-flex items-center gap-2'>
             <span
-              className='h-2.5 w-5 rounded-sm bg-gradient-to-b from-indigo-900 via-indigo-400 to-white shadow-sm ring-1 ring-slate-200/80'
+              className='h-0.5 w-4 rounded-full bg-navy-900'
               aria-hidden
             />
-            <span className='font-medium text-slate-700'>Orders per month</span>
+            <span>Orders per month</span>
           </span>
         </div>
       </div>

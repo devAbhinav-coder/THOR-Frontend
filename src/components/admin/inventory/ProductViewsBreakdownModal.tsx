@@ -66,14 +66,14 @@ function Kpi({
         <Icon className='h-3.5 w-3.5' />
       </div>
       <div className='min-w-0'>
-        <p className='text-[10px] font-bold uppercase tracking-wide text-gray-400'>
+        <p className='text-xs font-bold text-gray-400'>
           {label}
         </p>
-        <p className='text-lg font-extrabold text-gray-900 tabular-nums leading-tight'>
+        <p className='text-lg font-medium text-gray-900 tabular-nums leading-tight'>
           {value}
         </p>
         {hint ?
-          <p className='text-[10px] text-gray-500 mt-0.5'>{hint}</p>
+          <p className='text-xs text-gray-500 mt-0.5'>{hint}</p>
         : null}
       </div>
     </div>
@@ -94,7 +94,7 @@ function BucketTable({
   return (
     <section className='rounded-xl border border-gray-100 overflow-hidden'>
       <div className='px-3.5 py-2 bg-gray-50 border-b border-gray-100'>
-        <p className='text-[11px] font-bold uppercase tracking-wide text-gray-600'>
+        <p className='text-xs font-bold text-gray-600'>
           {title}
         </p>
       </div>
@@ -102,7 +102,7 @@ function BucketTable({
         <p className='px-3.5 py-4 text-xs text-gray-500'>{emptyText}</p>
       : <table className='w-full text-xs'>
           <thead>
-            <tr className='text-[10px] uppercase tracking-wide text-gray-400'>
+            <tr className='text-xs text-gray-400'>
               <th className='text-left px-3.5 py-1.5 font-semibold'>Source</th>
               <th className='text-right px-3.5 py-1.5 font-semibold'>Views</th>
               <th className='text-right px-3.5 py-1.5 font-semibold'>People</th>
@@ -135,7 +135,7 @@ function BucketTable({
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <span className='tabular-nums text-[10px] text-gray-500 w-7 text-right'>
+                      <span className='tabular-nums text-xs text-gray-500 w-7 text-right'>
                         {pct}%
                       </span>
                     </div>
@@ -280,7 +280,7 @@ export default function ProductViewsBreakdownModal({
       aria-label='Product views breakdown'
     >
       <div
-        className='bg-white w-full sm:max-w-5xl max-h-[94vh] sm:max-h-[90vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden'
+        className='bg-white w-full sm:max-w-5xl max-h-[94vh] sm:max-h-[90vh] rounded-t-2xl sm:rounded-2xl shadow-sm flex flex-col overflow-hidden'
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -296,13 +296,13 @@ export default function ProductViewsBreakdownModal({
             </div>
           : null}
           <div className='min-w-0 flex-1'>
-            <p className='text-[10px] font-bold uppercase tracking-wide text-indigo-700'>
+            <p className='text-xs font-bold text-indigo-700'>
               Product views · where they came from
             </p>
             <h3 className='text-base font-bold text-gray-900 truncate'>
               {b?.product.name ?? target?.productName ?? "Loading…"}
             </h3>
-            <p className='text-[11px] text-gray-500'>
+            <p className='text-xs text-gray-500'>
               {b?.period.label ?? "—"} · from the storefront page-view log.
               Admin / staff visits are shown separately and never counted.
             </p>
@@ -312,7 +312,7 @@ export default function ProductViewsBreakdownModal({
               href={`/shop/${encodeURIComponent(b.product.slug)}`}
               target='_blank'
               rel='noreferrer'
-              className='h-8 px-2.5 rounded-lg border border-gray-200 inline-flex items-center gap-1 text-[11px] font-semibold text-gray-600 hover:bg-gray-50 shrink-0'
+              className='h-8 px-2.5 rounded-lg border border-gray-200 inline-flex items-center gap-1 text-xs font-semibold text-gray-600 hover:bg-gray-50 shrink-0'
               title='Open product page in a new tab'
             >
               PDP <ExternalLink className='h-3 w-3' />
@@ -342,7 +342,7 @@ export default function ProductViewsBreakdownModal({
           {isLoading ?
             <div className='space-y-3'>
               {[...Array(5)].map((_, i) => (
-                <div key={i} className='h-12 rounded-xl bg-gray-100 animate-pulse' />
+                <div key={i} className='h-12 rounded-xl bg-gray-100' />
               ))}
             </div>
           : isError || !b ?
@@ -414,7 +414,7 @@ export default function ProductViewsBreakdownModal({
                     </p>
                     <p
                       className={cn(
-                        "text-[11px] mt-0.5 leading-relaxed",
+                        "text-xs mt-0.5 leading-relaxed",
                         showDrift ? "text-amber-800" : "text-gray-500",
                       )}
                     >
@@ -458,7 +458,7 @@ export default function ProductViewsBreakdownModal({
                         type='button'
                         disabled={recounting}
                         onClick={handleRecountAll}
-                        className='text-[10px] font-semibold text-amber-800 underline underline-offset-2 hover:text-amber-950 disabled:opacity-50'
+                        className='text-xs font-semibold text-amber-800 underline underline-offset-2 hover:text-amber-950 disabled:opacity-50'
                       >
                         Recount all products
                       </button>
@@ -471,10 +471,10 @@ export default function ProductViewsBreakdownModal({
               {b.byDay.length > 0 && (
                 <section className='rounded-xl border border-gray-100 overflow-hidden'>
                   <div className='px-3.5 py-2 bg-gray-50 border-b border-gray-100 flex items-center justify-between'>
-                    <p className='text-[11px] font-bold uppercase tracking-wide text-gray-600'>
+                    <p className='text-xs font-bold text-gray-600'>
                       By day (IST)
                     </p>
-                    <p className='text-[10px] text-gray-400'>
+                    <p className='text-xs text-gray-400'>
                       last {b.byDay.length} active day{b.byDay.length === 1 ? "" : "s"}
                     </p>
                   </div>
@@ -492,7 +492,7 @@ export default function ProductViewsBreakdownModal({
                       </div>
                     ))}
                   </div>
-                  <div className='px-3.5 pb-2 flex justify-between text-[10px] text-gray-400'>
+                  <div className='px-3.5 pb-2 flex justify-between text-xs text-gray-400'>
                     <span>{b.byDay[0]?.date}</span>
                     <span>{b.byDay[b.byDay.length - 1]?.date}</span>
                   </div>
@@ -530,7 +530,7 @@ export default function ProductViewsBreakdownModal({
               {/* Recent views */}
               <section className='rounded-xl border border-gray-100 overflow-hidden'>
                 <div className='px-3.5 py-2 bg-gray-50 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2'>
-                  <p className='text-[11px] font-bold uppercase tracking-wide text-gray-600'>
+                  <p className='text-xs font-bold text-gray-600'>
                     Recent opens ({recent.length})
                   </p>
                   <div className='flex items-center gap-1'>
@@ -546,7 +546,7 @@ export default function ProductViewsBreakdownModal({
                         type='button'
                         onClick={() => setRecentFilter(f.id)}
                         className={cn(
-                          "px-2 py-0.5 rounded-md text-[10px] font-semibold border",
+                          "px-2 py-0.5 rounded-md text-xs font-semibold border",
                           recentFilter === f.id ?
                             "bg-indigo-600 text-white border-indigo-600"
                           : "bg-white text-gray-600 border-gray-200 hover:border-indigo-200",
@@ -564,7 +564,7 @@ export default function ProductViewsBreakdownModal({
                 : <div className='overflow-x-auto'>
                     <table className='w-full text-xs min-w-[720px]'>
                       <thead>
-                        <tr className='text-[10px] uppercase tracking-wide text-gray-400'>
+                        <tr className='text-xs text-gray-400'>
                           <th className='text-left px-3.5 py-2 font-semibold'>When</th>
                           <th className='text-left px-3.5 py-2 font-semibold'>Who</th>
                           <th className='text-left px-3.5 py-2 font-semibold'>Source</th>
@@ -591,7 +591,7 @@ export default function ProductViewsBreakdownModal({
                               <td className='px-3.5 py-2'>
                                 <span
                                   className={cn(
-                                    "inline-flex px-1.5 py-0.5 rounded-md border text-[10px] font-semibold whitespace-nowrap",
+                                    "inline-flex px-1.5 py-0.5 rounded-md border text-xs font-semibold whitespace-nowrap",
                                     r.isStaff ?
                                       "bg-gray-100 text-gray-500 border-gray-200"
                                     : r.loggedIn ?
@@ -611,7 +611,7 @@ export default function ProductViewsBreakdownModal({
                                   {r.referrerSource || "Direct"}
                                 </p>
                                 {r.utmSource || r.utmCampaign ?
-                                  <p className='text-[10px] text-gray-400 truncate max-w-[160px]'>
+                                  <p className='text-xs text-gray-400 truncate max-w-[160px]'>
                                     {[r.utmSource, r.utmMedium, r.utmCampaign]
                                       .filter(Boolean)
                                       .join(" / ")}
@@ -629,10 +629,10 @@ export default function ProductViewsBreakdownModal({
                                   <span className='text-gray-300'>-</span>
                                 )}
                               </td>
-                              <td className='px-3.5 py-2 font-mono text-[10px] text-gray-500 truncate max-w-[180px]'>
+                              <td className='px-3.5 py-2 font-mono text-xs text-gray-500 truncate max-w-[180px]'>
                                 {r.path}
                               </td>
-                              <td className='px-3.5 py-2 font-mono text-[10px] text-gray-400'>
+                              <td className='px-3.5 py-2 font-mono text-xs text-gray-400'>
                                 {r.sessionKey.slice(0, 8)}…
                               </td>
                             </tr>
@@ -643,7 +643,7 @@ export default function ProductViewsBreakdownModal({
                   </div>
                 }
                 {b.truncated && (
-                  <p className='px-3.5 py-2 text-[10px] text-amber-700 bg-amber-50 border-t border-amber-100'>
+                  <p className='px-3.5 py-2 text-xs text-amber-700 bg-amber-50 border-t border-amber-100'>
                     Analysed the latest 5,000 page opens only. Narrow the
                     period to see everything.
                   </p>

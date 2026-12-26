@@ -30,7 +30,7 @@ export default function ProductDetailsBulkFields({
       <p className='text-xs text-gray-500 leading-relaxed'>
         Enter the <strong>same number</strong> of keys and values. Use{" "}
         <strong>commas</strong> on one line (e.g.{" "}
-        <code className='text-[11px] bg-white px-1 py-0.5 rounded border border-gray-200'>
+        <code className='text-xs bg-white px-1 py-0.5 rounded border border-gray-200'>
           Fabric, Work, Length
         </code>
         ) or put <strong>one per line</strong> - line 1 key matches line 1
@@ -38,7 +38,7 @@ export default function ProductDetailsBulkFields({
       </p>
       <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
         <div>
-          <label className='block text-[10px] font-semibold text-gray-500 uppercase tracking-wider mb-1'>
+          <label className='block text-xs font-semibold text-gray-500 mb-1'>
             Keys
           </label>
           <textarea
@@ -53,7 +53,7 @@ export default function ProductDetailsBulkFields({
           />
         </div>
         <div>
-          <label className='block text-[10px] font-semibold text-gray-500 uppercase tracking-wider mb-1'>
+          <label className='block text-xs font-semibold text-gray-500 mb-1'>
             Values
           </label>
           <textarea

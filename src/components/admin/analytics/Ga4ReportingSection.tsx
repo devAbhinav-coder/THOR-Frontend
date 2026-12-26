@@ -112,7 +112,7 @@ export default function Ga4ReportingSection({
           description={`Property ${data.propertyId ?? ""} · last ${data.periodDays} days`}
         />
         <p className='text-xs text-red-800'>{data.lastError}</p>
-        <p className='text-[10px] text-red-700/80'>{data.setupHint}</p>
+        <p className='text-xs text-red-700/80'>{data.setupHint}</p>
         <Button
           type='button'
           size='sm'
@@ -151,7 +151,7 @@ export default function Ga4ReportingSection({
 
       <div className='grid grid-cols-2 lg:grid-cols-5 gap-2'>
         <div className='rounded-lg border border-gray-100 bg-gray-50/80 p-3'>
-          <p className='text-[10px] font-bold uppercase text-gray-500 flex items-center gap-1'>
+          <p className='text-xs font-bold text-gray-500 flex items-center gap-1'>
             <Users className='h-3 w-3' />
             Active users
           </p>
@@ -160,7 +160,7 @@ export default function Ga4ReportingSection({
           </p>
         </div>
         <div className='rounded-lg border border-gray-100 bg-gray-50/80 p-3'>
-          <p className='text-[10px] font-bold uppercase text-gray-500'>
+          <p className='text-xs font-bold text-gray-500'>
             Sessions
           </p>
           <p className='text-xl font-bold tabular-nums text-navy-900 mt-1'>
@@ -168,7 +168,7 @@ export default function Ga4ReportingSection({
           </p>
         </div>
         <div className='rounded-lg border border-gray-100 bg-gray-50/80 p-3'>
-          <p className='text-[10px] font-bold uppercase text-gray-500'>
+          <p className='text-xs font-bold text-gray-500'>
             Engagement rate
           </p>
           <p className='text-xl font-bold tabular-nums text-navy-900 mt-1'>
@@ -176,7 +176,7 @@ export default function Ga4ReportingSection({
           </p>
         </div>
         <div className='rounded-lg border border-gray-100 bg-gray-50/80 p-3'>
-          <p className='text-[10px] font-bold uppercase text-gray-500'>
+          <p className='text-xs font-bold text-gray-500'>
             Events
           </p>
           <p className='text-xl font-bold tabular-nums text-navy-900 mt-1'>
@@ -184,7 +184,7 @@ export default function Ga4ReportingSection({
           </p>
         </div>
         <div className='rounded-lg border border-gray-100 bg-gray-50/80 p-3'>
-          <p className='text-[10px] font-bold uppercase text-gray-500 flex items-center gap-1'>
+          <p className='text-xs font-bold text-gray-500 flex items-center gap-1'>
             <IndianRupee className='h-3 w-3' />
             Revenue
           </p>
@@ -197,7 +197,7 @@ export default function Ga4ReportingSection({
       </div>
 
       {ec ?
-        <div className='grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]'>
+        <div className='grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs'>
           <div className='rounded-lg border border-violet-100 bg-violet-50/50 p-2.5'>
             <p className='text-gray-500'>Items viewed</p>
             <p className='font-bold tabular-nums'>
@@ -293,7 +293,7 @@ export default function Ga4ReportingSection({
             {data.topPages.map((p) => (
               <li
                 key={p.path}
-                className='flex justify-between text-[11px] gap-2 border-b border-gray-50 pb-1'
+                className='flex justify-between text-xs gap-2 border-b border-gray-50 pb-1'
               >
                 <span className='text-gray-700 truncate'>{p.path}</span>
                 <span className='font-bold tabular-nums shrink-0'>

@@ -13,8 +13,9 @@ import {
   Wallet,
   XCircle,
 } from "lucide-react";
+import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
 import type { Order, OrderStatus, PaymentStatus } from "@/types";
-import { cn } from "@/lib/utils";
 import { getPaymentDisplay } from "@/lib/orderPaymentDisplay";
 
 export const ORDER_STATUSES: OrderStatus[] = [
@@ -41,7 +42,8 @@ export const NEXT_STATUS_MAP: Record<OrderStatus, OrderStatus[]> = {
 export type StatusMeta = {
   label: string;
   icon: LucideIcon;
-  /** solid pill */
+  badgeVariant: BadgeVariant;
+  /** solid pill (kept for backwards compatibility) */
   pill: string;
   /** dot colour */
   dot: string;
@@ -53,6 +55,7 @@ export const ORDER_STATUS_META: Record<OrderStatus, StatusMeta> = {
   pending: {
     label: "Pending",
     icon: Clock,
+    badgeVariant: "warning",
     pill: "bg-amber-100 text-amber-900 ring-amber-200",
     dot: "bg-amber-500",
     soft: "bg-amber-50 text-amber-900",
@@ -60,6 +63,7 @@ export const ORDER_STATUS_META: Record<OrderStatus, StatusMeta> = {
   confirmed: {
     label: "Confirmed",
     icon: CheckCircle2,
+    badgeVariant: "info",
     pill: "bg-sky-100 text-sky-900 ring-sky-200",
     dot: "bg-sky-500",
     soft: "bg-sky-50 text-sky-900",
@@ -67,6 +71,7 @@ export const ORDER_STATUS_META: Record<OrderStatus, StatusMeta> = {
   processing: {
     label: "Processing",
     icon: Package,
+    badgeVariant: "purple",
     pill: "bg-violet-100 text-violet-900 ring-violet-200",
     dot: "bg-violet-500",
     soft: "bg-violet-50 text-violet-900",
@@ -74,6 +79,7 @@ export const ORDER_STATUS_META: Record<OrderStatus, StatusMeta> = {
   shipped: {
     label: "Shipped",
     icon: Truck,
+    badgeVariant: "blue",
     pill: "bg-indigo-100 text-indigo-900 ring-indigo-200",
     dot: "bg-indigo-500",
     soft: "bg-indigo-50 text-indigo-900",
@@ -81,6 +87,7 @@ export const ORDER_STATUS_META: Record<OrderStatus, StatusMeta> = {
   delivered: {
     label: "Delivered",
     icon: PackageCheck,
+    badgeVariant: "success",
     pill: "bg-emerald-100 text-emerald-900 ring-emerald-200",
     dot: "bg-emerald-500",
     soft: "bg-emerald-50 text-emerald-900",
@@ -88,6 +95,7 @@ export const ORDER_STATUS_META: Record<OrderStatus, StatusMeta> = {
   cancelled: {
     label: "Cancelled",
     icon: XCircle,
+    badgeVariant: "error",
     pill: "bg-red-100 text-red-900 ring-red-200",
     dot: "bg-red-500",
     soft: "bg-red-50 text-red-900",
@@ -95,6 +103,7 @@ export const ORDER_STATUS_META: Record<OrderStatus, StatusMeta> = {
   refunded: {
     label: "Refunded",
     icon: Undo2,
+    badgeVariant: "neutral",
     pill: "bg-gray-200 text-gray-800 ring-gray-300",
     dot: "bg-gray-500",
     soft: "bg-gray-100 text-gray-800",
@@ -105,6 +114,7 @@ export const PAYMENT_STATUS_META: Record<PaymentStatus, StatusMeta> = {
   pending: {
     label: "Payment pending",
     icon: Clock,
+    badgeVariant: "warning",
     pill: "bg-amber-100 text-amber-900 ring-amber-200",
     dot: "bg-amber-500",
     soft: "bg-amber-50 text-amber-900",
@@ -112,6 +122,7 @@ export const PAYMENT_STATUS_META: Record<PaymentStatus, StatusMeta> = {
   paid: {
     label: "Paid",
     icon: Wallet,
+    badgeVariant: "success",
     pill: "bg-emerald-100 text-emerald-900 ring-emerald-200",
     dot: "bg-emerald-500",
     soft: "bg-emerald-50 text-emerald-900",
@@ -119,6 +130,7 @@ export const PAYMENT_STATUS_META: Record<PaymentStatus, StatusMeta> = {
   failed: {
     label: "Payment failed",
     icon: AlertCircle,
+    badgeVariant: "error",
     pill: "bg-red-100 text-red-900 ring-red-200",
     dot: "bg-red-500",
     soft: "bg-red-50 text-red-900",
@@ -126,6 +138,7 @@ export const PAYMENT_STATUS_META: Record<PaymentStatus, StatusMeta> = {
   refunded: {
     label: "Refunded",
     icon: RefreshCw,
+    badgeVariant: "neutral",
     pill: "bg-gray-200 text-gray-800 ring-gray-300",
     dot: "bg-gray-500",
     soft: "bg-gray-100 text-gray-800",
@@ -137,6 +150,7 @@ export function orderStatusMeta(status: string): StatusMeta {
     ORDER_STATUS_META[status as OrderStatus] ?? {
       label: status.replace(/_/g, " "),
       icon: Clock,
+      badgeVariant: "neutral",
       pill: "bg-gray-100 text-gray-800 ring-gray-200",
       dot: "bg-gray-400",
       soft: "bg-gray-50 text-gray-800",
@@ -180,15 +194,8 @@ export function primaryNextStatus(status: OrderStatus): {
 
 type BadgeSize = "sm" | "md" | "lg";
 
-const SIZE: Record<BadgeSize, string> = {
-  sm: "text-[11px] px-2 py-0.5 gap-1 [&>svg]:h-3 [&>svg]:w-3",
-  md: "text-xs px-2.5 py-1 gap-1.5 [&>svg]:h-3.5 [&>svg]:w-3.5",
-  lg: "text-sm px-3 py-1.5 gap-2 [&>svg]:h-4 [&>svg]:w-4",
-};
-
 export function OrderStatusBadge({
   status,
-  size = "md",
   className,
 }: {
   status: string;
@@ -196,26 +203,19 @@ export function OrderStatusBadge({
   className?: string;
 }) {
   const m = orderStatusMeta(status);
-  const Icon = m.icon;
   return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full font-semibold ring-1 ring-inset whitespace-nowrap",
-        m.pill,
-        SIZE[size],
-        className,
-      )}
-    >
-      <Icon aria-hidden />
-      {m.label}
-    </span>
+    <Badge
+      variant={m.badgeVariant}
+      className={className}
+      icon={<Icon icon={m.icon as IconType} size="xsm" />}
+      label={m.label}
+    />
   );
 }
 
 export function PaymentStatusBadge({
   status,
   order,
-  size = "md",
   className,
 }: {
   status: PaymentStatus;
@@ -224,21 +224,16 @@ export function PaymentStatusBadge({
   size?: BadgeSize;
   className?: string;
 }) {
-  const display =
-    order ? getPaymentDisplay(order) : { status, label: PAYMENT_STATUS_META[status]?.label ?? status };
+  const display = order
+    ? getPaymentDisplay(order)
+    : { status, label: PAYMENT_STATUS_META[status]?.label ?? status };
   const m = PAYMENT_STATUS_META[display.status] ?? PAYMENT_STATUS_META.pending;
-  const Icon = m.icon;
   return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full font-semibold ring-1 ring-inset whitespace-nowrap",
-        m.pill,
-        SIZE[size],
-        className,
-      )}
-    >
-      <Icon aria-hidden />
-      {display.label}
-    </span>
+    <Badge
+      variant={m.badgeVariant}
+      className={className}
+      icon={<Icon icon={m.icon as IconType} size="xsm" />}
+      label={display.label}
+    />
   );
 }

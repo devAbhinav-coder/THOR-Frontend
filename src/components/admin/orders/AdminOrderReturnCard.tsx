@@ -190,7 +190,7 @@ export default function AdminOrderReturnCard({
                 <li key={step.key} className='flex flex-col items-center text-center'>
                   <span
                     className={cn(
-                      "h-7 w-7 rounded-full flex items-center justify-center text-[11px] font-bold ring-2",
+                      "h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold ring-2",
                       done ? "bg-emerald-600 text-white ring-emerald-600"
                       : current ? "bg-amber-50 text-amber-900 ring-amber-400"
                       : "bg-white text-gray-400 ring-gray-200",
@@ -202,7 +202,7 @@ export default function AdminOrderReturnCard({
                   </span>
                   <span
                     className={cn(
-                      "mt-1 text-[10px] leading-tight font-semibold",
+                      "mt-1 text-xs leading-tight font-semibold",
                       done || current ? "text-gray-900" : "text-gray-400",
                     )}
                   >
@@ -220,7 +220,7 @@ export default function AdminOrderReturnCard({
             <p className='text-sm text-amber-950 font-medium'>{req?.reason || "-"}</p>
             {req?.note ?
               <p className='text-sm text-amber-900/90 mt-1 whitespace-pre-wrap'>
-                <span className='text-[11px] font-semibold uppercase tracking-wide text-amber-700/80'>
+                <span className='text-xs font-semibold text-amber-700/80'>
                   {req.requestedBy === "admin" ? "Internal note · " : "Customer note · "}
                 </span>
                 {req.note}
@@ -291,7 +291,7 @@ export default function AdminOrderReturnCard({
                     .filter(([, v]) => v)
                     .map(([label, value]) => (
                       <div key={label} className='min-w-0'>
-                        <dt className='text-[11px] text-gray-500'>{label}</dt>
+                        <dt className='text-xs text-gray-500'>{label}</dt>
                         <dd className='flex items-center gap-1 text-sm font-semibold text-gray-900 font-mono break-all'>
                           {value}
                           <AdminCopyButton value={value!} label={`Copy ${label}`} iconOnly />

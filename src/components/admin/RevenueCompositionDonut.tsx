@@ -39,19 +39,19 @@ export default function RevenueCompositionDonut({
       >
         <div
           className={cn(
-            "relative rounded-full bg-gradient-to-br from-gray-100 to-gray-50 border border-gray-200/80 shadow-inner",
+            "relative rounded-full border border-black/[0.08] bg-stone-100",
             dim,
           )}
         >
           <div
-            className='absolute bg-white rounded-full shadow-sm border border-gray-100 flex flex-col items-center justify-center text-center px-4'
+            className='absolute flex flex-col items-center justify-center rounded-full border border-black/[0.06] bg-white px-4 text-center'
             style={{ inset: innerPct }}
           >
-            <p className='text-[11px] font-medium text-gray-400 uppercase tracking-wide'>
+            <p className='text-xs font-medium text-zinc-500'>
               No paid revenue yet
             </p>
-            <p className='text-sm text-gray-500 mt-1'>
-              When orders pay, this ring fills in.
+            <p className='mt-1 text-xs text-zinc-400'>
+              Fills in as orders are paid
             </p>
           </div>
         </div>
@@ -65,9 +65,9 @@ export default function RevenueCompositionDonut({
   const t2 = Math.min(1, t1 + refundRatio);
 
   const gradient = `conic-gradient(from -90deg, 
-    rgb(5 150 105) 0turn ${t1}turn, 
-    rgb(245 158 11) ${t1}turn ${t2}turn, 
-    rgb(226 232 240) ${t2}turn 1turn)`;
+    #14192f 0turn ${t1}turn, 
+    #c5a059 ${t1}turn ${t2}turn, 
+    #e7e5e4 ${t2}turn 1turn)`;
 
   const refundPct = Math.round((r / g) * 1000) / 10;
   const retainPct = Math.round((net / g) * 1000) / 10;
@@ -76,54 +76,52 @@ export default function RevenueCompositionDonut({
     <div className={cn("flex flex-col items-center", className)}>
       <div className={cn("relative mx-auto", dim)}>
         <div
-          className='h-full w-full rounded-full shadow-[0_12px_40px_-12px_rgba(15,23,42,0.25)]'
+          className='h-full w-full rounded-full'
           style={{ background: gradient }}
         />
         <div
-          className='absolute bg-white rounded-full flex flex-col items-center justify-center text-center px-3 sm:px-5 shadow-sm border border-gray-100/90'
+          className='absolute flex flex-col items-center justify-center rounded-full border border-black/[0.06] bg-white px-4 text-center'
           style={{ inset: innerPct }}
         >
-          <p className='text-[10px] sm:text-[11px] font-semibold text-gray-400 uppercase tracking-wider'>
-            Retained
-          </p>
-          <p className='text-lg sm:text-2xl font-bold text-gray-900 tabular-nums tracking-tight mt-0.5'>
+          <p className='text-xs font-medium text-zinc-500'>Retained</p>
+          <p className='mt-0.5 text-xl font-medium tracking-[-0.01em] text-navy-900 tabular-nums sm:text-2xl'>
             {formatPrice(net)}
           </p>
-          <p className='text-[10px] text-gray-500 mt-1 max-w-[9rem] leading-snug'>
-            {retainPct}% of lifetime gross
+          <p className='mt-1 max-w-[9rem] text-xs leading-4 text-zinc-500 tabular-nums'>
+            {retainPct}% of gross
           </p>
         </div>
       </div>
 
-      <div className='mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm'>
+      <div className='mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs'>
         <div className='flex items-center gap-2'>
           <span
-            className='h-2.5 w-2.5 rounded-full bg-emerald-600 shadow-sm'
+            className='h-2 w-2 rounded-full bg-navy-900'
             aria-hidden
           />
-          <span className='text-gray-600'>
+          <span className='text-zinc-600'>
             Retained{" "}
-            <span className='font-semibold text-gray-900 tabular-nums'>
+            <span className='font-medium text-navy-900 tabular-nums'>
               {retainPct}%
             </span>
           </span>
         </div>
         <div className='flex items-center gap-2'>
           <span
-            className='h-2.5 w-2.5 rounded-full bg-amber-500 shadow-sm'
+            className='h-2 w-2 rounded-full bg-brand-500'
             aria-hidden
           />
-          <span className='text-gray-600'>
+          <span className='text-zinc-600'>
             Refunded{" "}
-            <span className='font-semibold text-gray-900 tabular-nums'>
+            <span className='font-medium text-navy-900 tabular-nums'>
               {refundPct}%
             </span>
           </span>
         </div>
         <div className='flex items-center gap-2'>
-          <span className='h-2.5 w-2.5 rounded-full bg-slate-200' aria-hidden />
-          <span className='text-gray-500 text-xs'>
-            Ring = 100% of gross ({formatPrice(g)})
+          <span className='h-2 w-2 rounded-full bg-stone-200' aria-hidden />
+          <span className='text-zinc-500 tabular-nums'>
+            Gross {formatPrice(g)}
           </span>
         </div>
       </div>

@@ -30,17 +30,17 @@ function FunnelStep({
 }) {
   return (
     <div className='space-y-1'>
-      <div className='flex justify-between text-[11px]'>
+      <div className='flex justify-between text-xs'>
         <span className='font-semibold text-gray-700'>{label}</span>
         <span className='font-bold tabular-nums text-gray-900'>{value}</span>
       </div>
       <div className='h-2 bg-gray-100 rounded-full overflow-hidden'>
         <div
-          className='h-full bg-gradient-to-r from-brand-500 to-navy-800 rounded-full transition-all'
+          className='h-full bg-gradient-to-r from-brand-500 to-navy-800 rounded-full transition-colors'
           style={{ width: `${Math.max(4, Math.min(100, widthPct))}%` }}
         />
       </div>
-      <p className='text-[9px] text-gray-400'>{sub}</p>
+      <p className='text-xs text-gray-400'>{sub}</p>
     </div>
   );
 }
@@ -120,7 +120,7 @@ export default function AnalyticsIntelligenceSection({ analytics }: Props) {
               <h3 className='text-sm font-bold text-gray-900'>
                 Paid orders by state
               </h3>
-              <p className='text-[10px] text-gray-500'>
+              <p className='text-xs text-gray-500'>
                 Checkout shipping state (city if state was saved as country) ·
                 30 days
               </p>
@@ -135,7 +135,7 @@ export default function AnalyticsIntelligenceSection({ analytics }: Props) {
                 const max = orderStates[0]?.revenue ?? 1;
                 return (
                   <li key={row.state}>
-                    <div className='flex justify-between text-[11px] mb-0.5 gap-2'>
+                    <div className='flex justify-between text-xs mb-0.5 gap-2'>
                       <span className='text-gray-800 font-medium truncate'>
                         {row.state}
                       </span>
@@ -169,14 +169,14 @@ export default function AnalyticsIntelligenceSection({ analytics }: Props) {
               <h3 className='text-sm font-bold text-gray-900'>
                 Offers & visit popup (MTD)
               </h3>
-              <p className='text-[10px] text-gray-500'>
+              <p className='text-xs text-gray-500'>
                 Coupons · auto promos · modal events from your store
               </p>
             </div>
           </div>
           {offer ?
             <div className='space-y-2'>
-              <div className='grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]'>
+              <div className='grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs'>
                 <div className='rounded-lg bg-gray-50 p-2 border border-gray-100'>
                   <p className='text-gray-500'>Popup opens</p>
                   <p className='text-lg font-bold tabular-nums'>
@@ -200,17 +200,17 @@ export default function AnalyticsIntelligenceSection({ analytics }: Props) {
                   <p className='text-lg font-bold tabular-nums'>
                     {offer.popup.ordersAfterPopup}
                   </p>
-                  <p className='text-[9px] text-emerald-700 font-semibold'>
+                  <p className='text-xs text-emerald-700 font-semibold'>
                     {formatPrice(offer.popup.revenueAfterPopup)}
                   </p>
                 </div>
               </div>
               {(offer.promotions.top?.length ?? 0) > 0 && (
                 <div>
-                  <p className='text-[10px] font-bold uppercase text-gray-400 mb-1'>
+                  <p className='text-xs font-bold text-gray-400 mb-1'>
                     Top auto promotions
                   </p>
-                  <ul className='text-[11px] space-y-0.5'>
+                  <ul className='text-xs space-y-0.5'>
                     {offer.promotions.top!.slice(0, 4).map((p) => (
                       <li
                         key={p.id}
@@ -227,10 +227,10 @@ export default function AnalyticsIntelligenceSection({ analytics }: Props) {
               )}
               {(offer.coupons.top?.length ?? 0) > 0 && (
                 <div>
-                  <p className='text-[10px] font-bold uppercase text-gray-400 mb-1'>
+                  <p className='text-xs font-bold text-gray-400 mb-1'>
                     Top coupons
                   </p>
-                  <ul className='text-[11px] space-y-0.5'>
+                  <ul className='text-xs space-y-0.5'>
                     {offer.coupons.top!.slice(0, 4).map((c) => (
                       <li
                         key={c.id}
@@ -263,19 +263,19 @@ export default function AnalyticsIntelligenceSection({ analytics }: Props) {
                   <h3 className='text-sm font-bold text-gray-900'>
                     Blog to shop
                   </h3>
-                  <p className='text-[10px] text-gray-500'>
+                  <p className='text-xs text-gray-500'>
                     Views & shop clicks on stories · all time
                   </p>
                 </div>
               </div>
               <Link
                 href='/admin/blogs'
-                className='text-[10px] font-bold text-brand-700 hover:underline shrink-0'
+                className='text-xs font-bold text-brand-700 hover:underline shrink-0'
               >
                 Manage blogs
               </Link>
             </div>
-            <div className='grid grid-cols-3 gap-2 mb-2 text-[10px]'>
+            <div className='grid grid-cols-3 gap-2 mb-2 text-xs'>
               <div className='rounded-lg bg-gray-50 p-2 border border-gray-100'>
                 <p className='text-gray-500'>Published</p>
                 <p className='text-base font-bold'>{blog.summary.published}</p>
@@ -294,7 +294,7 @@ export default function AnalyticsIntelligenceSection({ analytics }: Props) {
               </div>
             </div>
             {blog.topPosts.length > 0 && (
-              <ul className='space-y-1 text-[11px] max-h-[140px] overflow-y-auto'>
+              <ul className='space-y-1 text-xs max-h-[140px] overflow-y-auto'>
                 {blog.topPosts.map((post) => (
                   <li
                     key={post.slug}
@@ -318,7 +318,7 @@ export default function AnalyticsIntelligenceSection({ analytics }: Props) {
               <h3 className='text-sm font-bold text-gray-900'>
                 Logged-in shoppers browsing
               </h3>
-              <p className='text-[10px] text-gray-500'>
+              <p className='text-xs text-gray-500'>
                 Page opens while signed in · last 30 days
               </p>
             </div>
@@ -331,13 +331,13 @@ export default function AnalyticsIntelligenceSection({ analytics }: Props) {
               {browsers.map((b) => (
                 <li
                   key={b.userId}
-                  className='flex items-center justify-between gap-2 text-[11px]'
+                  className='flex items-center justify-between gap-2 text-xs'
                 >
                   <div className='min-w-0'>
                     <p className='font-semibold text-gray-800 truncate'>
                       {b.name ?? "Account"}
                     </p>
-                    <p className='text-[9px] text-gray-400 truncate'>
+                    <p className='text-xs text-gray-400 truncate'>
                       {b.email ?? b.userId}
                     </p>
                   </div>
@@ -359,14 +359,14 @@ export default function AnalyticsIntelligenceSection({ analytics }: Props) {
           }
           {utmMedium.length > 0 && (
             <div className='mt-3 pt-2 border-t border-gray-100'>
-              <p className='text-[10px] font-bold uppercase text-gray-400 mb-1'>
+              <p className='text-xs font-bold text-gray-400 mb-1'>
                 UTM medium (sessions)
               </p>
               <div className='flex flex-wrap gap-1.5'>
                 {utmMedium.map((m) => (
                   <span
                     key={m.medium}
-                    className='inline-flex items-center gap-1 rounded-full bg-brand-50 text-brand-900 px-2 py-0.5 text-[10px] font-semibold'
+                    className='inline-flex items-center gap-1 rounded-full bg-brand-50 text-brand-900 px-2 py-0.5 text-xs font-semibold'
                   >
                     {m.medium}
                     <span className='tabular-nums text-brand-600'>

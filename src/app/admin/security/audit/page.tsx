@@ -1,8 +1,34 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ShieldAlert } from "lucide-react";
+import { ShieldAlert, ChevronLeft, ChevronRight } from "lucide-react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { Code } from "@astryxdesign/core/Code";
+import { DateInput } from "@astryxdesign/core/DateInput";
+import type { ISODateString } from "@astryxdesign/core/Calendar";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { HStack, VStack } from "@astryxdesign/core/Layout";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from "@astryxdesign/core/Table";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import { adminApi } from "@/lib/api";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import {
+  AstryxFilterBar,
+  AstryxPageFrame,
+  AstryxSection,
+} from "@/components/admin/astryx";
 
 type AuditUser = {
   _id?: string;
@@ -10,6 +36,7 @@ type AuditUser = {
   email?: string;
   role?: "user" | "admin";
 };
+
 type AuditLog = {
   _id: string;
   action: string;
@@ -27,6 +54,13 @@ const ACTIONS = [
   "user.status.toggled",
   "user.role.updated",
 ];
+
+function resolveActionBadgeVariant(action: string) {
+  if (action === "auth.login.failed") return "error" as const;
+  if (action === "user.status.toggled") return "warning" as const;
+  if (action === "user.role.updated") return "info" as const;
+  return "neutral" as const;
+}
 
 export default function AdminSecurityAuditPage() {
   const [logs, setLogs] = useState<AuditLog[]>([]);
@@ -72,189 +106,251 @@ export default function AdminSecurityAuditPage() {
     [pagination.currentPage, pagination.totalPages],
   );
 
+  const actionOptions = useMemo(
+    () =>
+      ACTIONS.map((a) => ({
+        value: a || "__all__",
+        label: a || "All actions",
+      })),
+    [],
+  );
+
   const renderActor = (log: AuditLog) => {
     if (log.actor?.name) {
       return (
-        <>
+        <Text type="supporting" color="primary">
           {log.actor.name}
-          {log.actor.email ?
-            <span className='text-gray-400'> · {log.actor.email}</span>
-          : null}
-        </>
+          {log.actor.email ? (
+            <Text type="supporting" color="secondary" as="span">
+              {" "}
+              · {log.actor.email}
+            </Text>
+          ) : null}
+        </Text>
       );
     }
     const attemptedEmail =
-      typeof log.meta?.email === "string" && log.meta.email.trim() ?
-        log.meta.email.trim()
-      : "";
-    return attemptedEmail ?
-        <>
-          Attempted user
-          <span className='text-gray-400'> · {attemptedEmail}</span>
-        </>
-      : <>System/Anonymous</>;
+      typeof log.meta?.email === "string" && log.meta.email.trim()
+        ? log.meta.email.trim()
+        : "";
+    return attemptedEmail ? (
+      <Text type="supporting" color="primary">
+        Attempted user
+        <Text type="supporting" color="secondary" as="span">
+          {" "}
+          · {attemptedEmail}
+        </Text>
+      </Text>
+    ) : (
+      <Text type="supporting" color="secondary">
+        System/Anonymous
+      </Text>
+    );
   };
 
   return (
-    <div className='p-6 xl:p-8 space-y-5'>
-      <div className='flex items-center justify-between gap-3'>
-        <div>
-          <h1 className='text-2xl font-serif font-bold text-gray-900 flex items-center gap-2'>
-            <ShieldAlert className='h-6 w-6 text-amber-600' />
-            Security Audit
-          </h1>
-          <p className='text-gray-500 text-sm mt-1'>
-            Admin/security actions and failed login attempts
-          </p>
-        </div>
-        <p className='text-xs text-gray-500'>{pagination.total} records</p>
-      </div>
+    <AstryxPageFrame gap={5}>
+      <AdminPageHeader
+        title="Security Audit"
+        description="Admin/security actions and failed login attempts"
+        actions={
+          <Badge variant="neutral" label={`${pagination.total} records`} />
+        }
+      />
 
-      <div className='bg-white rounded-xl border border-gray-100 p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3'>
-        <select
-          value={action}
-          onChange={(e) => {
-            setPage(1);
-            setAction(e.target.value);
+      <AstryxFilterBar index={1}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+            gap: "var(--spacing-3, 12px)",
+            alignItems: "end",
           }}
-          className='h-10 rounded-lg border border-gray-200 px-3 text-sm'
         >
-          {ACTIONS.map((a) => (
-            <option key={a} value={a}>
-              {a || "All actions"}
-            </option>
-          ))}
-        </select>
-        <input
-          value={ip}
-          onChange={(e) => {
-            setPage(1);
-            setIp(e.target.value);
-          }}
-          placeholder='Filter by IP'
-          className='h-10 rounded-lg border border-gray-200 px-3 text-sm'
-        />
-        <input
-          value={userId}
-          onChange={(e) => {
-            setPage(1);
-            setUserId(e.target.value);
-          }}
-          placeholder='Filter by user id'
-          className='h-10 rounded-lg border border-gray-200 px-3 text-sm'
-        />
-        <input
-          type='date'
-          value={from}
-          onChange={(e) => {
-            setPage(1);
-            setFrom(e.target.value);
-          }}
-          className='h-10 rounded-lg border border-gray-200 px-3 text-sm'
-        />
-        <input
-          type='date'
-          value={to}
-          onChange={(e) => {
-            setPage(1);
-            setTo(e.target.value);
-          }}
-          className='h-10 rounded-lg border border-gray-200 px-3 text-sm'
-        />
-      </div>
+          <Selector
+            label="Action"
+            isLabelHidden
+            options={actionOptions}
+            value={action || "__all__"}
+            onChange={(val) => {
+              setPage(1);
+              setAction(val === "__all__" ? "" : val);
+            }}
+          />
+          <TextInput
+            label="Filter by IP"
+            isLabelHidden
+            value={ip}
+            placeholder="Filter by IP"
+            hasClear
+            onChange={(val) => {
+              setPage(1);
+              setIp(val);
+            }}
+          />
+          <TextInput
+            label="Filter by user id"
+            isLabelHidden
+            value={userId}
+            placeholder="Filter by user id"
+            hasClear
+            onChange={(val) => {
+              setPage(1);
+              setUserId(val);
+            }}
+          />
+          <DateInput
+            label="From date"
+            isLabelHidden
+            placeholder="From date"
+            hasClear
+            format="system_date"
+            value={from ? (from as ISODateString) : undefined}
+            onChange={(val) => {
+              setPage(1);
+              setFrom(val ?? "");
+            }}
+          />
+          <DateInput
+            label="To date"
+            isLabelHidden
+            placeholder="To date"
+            hasClear
+            format="system_date"
+            value={to ? (to as ISODateString) : undefined}
+            onChange={(val) => {
+              setPage(1);
+              setTo(val ?? "");
+            }}
+          />
+        </div>
+      </AstryxFilterBar>
 
-      <div className='bg-white rounded-xl border border-gray-100 overflow-hidden'>
-        <div className='overflow-x-auto'>
-          <table className='w-full'>
-            <thead>
-              <tr className='bg-gray-50 text-xs text-gray-500 uppercase tracking-wider'>
-                <th className='text-left px-4 py-3'>When</th>
-                <th className='text-left px-4 py-3'>Action</th>
-                <th className='text-left px-4 py-3'>Actor</th>
-                <th className='text-left px-4 py-3'>Target</th>
-                <th className='text-left px-4 py-3'>IP</th>
-                <th className='text-left px-4 py-3'>Meta</th>
-              </tr>
-            </thead>
-            <tbody className='divide-y divide-gray-50'>
-              {isLoading ?
-                [...Array(8)].map((_, i) => (
-                  <tr key={i}>
-                    <td colSpan={6} className='px-4 py-3'>
-                      <div className='h-4 bg-gray-100 rounded animate-pulse' />
-                    </td>
-                  </tr>
+      <AstryxSection
+        index={2}
+        icon={ShieldAlert as IconType}
+        title="Audit events"
+        badge={<Badge variant="neutral" label={`${pagination.total}`} />}
+        contentPadding={0}
+      >
+        <div style={{ overflowX: "auto" }}>
+          <Table density="balanced" dividers="rows" hasHover>
+            <TableHeader>
+              <TableRow isHeaderRow>
+                <TableHeaderCell>When</TableHeaderCell>
+                <TableHeaderCell>Action</TableHeaderCell>
+                <TableHeaderCell>Actor</TableHeaderCell>
+                <TableHeaderCell>Target</TableHeaderCell>
+                <TableHeaderCell>IP</TableHeaderCell>
+                <TableHeaderCell>Meta</TableHeaderCell>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                Array.from({ length: 8 }).map((_, i) => (
+                  <TableRow key={i}>
+                    <TableCell colSpan={6}>
+                      <Skeleton height={20} radius={1} index={i} />
+                    </TableCell>
+                  </TableRow>
                 ))
-              : logs.length === 0 ?
-                <tr>
-                  <td
-                    colSpan={6}
-                    className='px-4 py-8 text-center text-sm text-gray-500'
-                  >
-                    No audit records found.
-                  </td>
-                </tr>
-              : logs.map((log) => (
-                  <tr key={log._id} className='hover:bg-gray-50'>
-                    <td className='px-4 py-3 text-xs text-gray-600 whitespace-nowrap'>
-                      {new Date(log.createdAt).toLocaleString("en-IN", {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })}
-                    </td>
-                    <td className='px-4 py-3 text-xs font-semibold text-gray-800'>
-                      {log.action}
-                    </td>
-                    <td className='px-4 py-3 text-xs text-gray-700'>
-                      {renderActor(log)}
-                    </td>
-                    <td className='px-4 py-3 text-xs text-gray-700'>
-                      {log.targetUser?.name || "-"}
-                      {log.targetUser?.email ?
-                        <span className='text-gray-400'>
-                          {" "}
-                          · {log.targetUser.email}
-                        </span>
-                      : null}
-                    </td>
-                    <td className='px-4 py-3 text-xs text-gray-700 whitespace-nowrap'>
-                      {log.ip || "-"}
-                    </td>
-                    <td
-                      className='px-4 py-3 text-[11px] text-gray-600 max-w-[360px] truncate'
-                      title={JSON.stringify(log.meta || {})}
+              ) : logs.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6}>
+                    <VStack hAlign="center" style={{ paddingBlock: 32 }}>
+                      <Text type="supporting" color="secondary">
+                        No audit records found.
+                      </Text>
+                    </VStack>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                logs.map((log) => (
+                  <TableRow key={log._id} className="astryx-row-interactive">
+                    <TableCell style={{ whiteSpace: "nowrap" }}>
+                      <Text type="supporting" color="secondary" hasTabularNumbers>
+                        {new Date(log.createdAt).toLocaleString("en-IN", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
+                      </Text>
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={resolveActionBadgeVariant(log.action)}
+                        label={log.action}
+                      />
+                    </TableCell>
+                    <TableCell>{renderActor(log)}</TableCell>
+                    <TableCell>
+                      <Text type="supporting" color="primary">
+                        {log.targetUser?.name || "-"}
+                        {log.targetUser?.email ? (
+                          <Text type="supporting" color="secondary" as="span">
+                            {" "}
+                            · {log.targetUser.email}
+                          </Text>
+                        ) : null}
+                      </Text>
+                    </TableCell>
+                    <TableCell style={{ whiteSpace: "nowrap" }}>
+                      <Code size="inherit">{log.ip || "-"}</Code>
+                    </TableCell>
+                    <TableCell
+                      style={{
+                        maxWidth: 360,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
                     >
-                      {JSON.stringify(log.meta || {})}
-                    </td>
-                  </tr>
+                      <span title={JSON.stringify(log.meta || {})}>
+                        <Text type="supporting" color="secondary">
+                          {JSON.stringify(log.meta || {})}
+                        </Text>
+                      </span>
+                    </TableCell>
+                  </TableRow>
                 ))
-              }
-            </tbody>
-          </table>
+              )}
+            </TableBody>
+          </Table>
         </div>
 
-        <div className='px-4 py-3 border-t border-gray-100 flex items-center justify-between'>
-          <p className='text-xs text-gray-500'>Page {pageText}</p>
-          <div className='flex items-center gap-2'>
-            <button
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1}
-              className='h-8 px-3 rounded border border-gray-200 text-xs disabled:opacity-50'
-            >
-              Prev
-            </button>
-            <button
-              onClick={() =>
-                setPage((p) => Math.min(pagination.totalPages || 1, p + 1))
-              }
-              disabled={page >= (pagination.totalPages || 1)}
-              className='h-8 px-3 rounded border border-gray-200 text-xs disabled:opacity-50'
-            >
-              Next
-            </button>
-          </div>
+        <Divider />
+        <div
+          style={{
+            paddingInline: "var(--spacing-4, 16px)",
+            paddingBlock: "var(--spacing-3, 12px)",
+          }}
+        >
+          <HStack hAlign="between" vAlign="center" gap={3}>
+            <Text type="supporting" color="secondary" hasTabularNumbers>
+              Page {pageText}
+            </Text>
+            <HStack gap={2} vAlign="center">
+              <Button
+                label="Prev"
+                variant="secondary"
+                size="sm"
+                isDisabled={page <= 1}
+                icon={<Icon icon={ChevronLeft as IconType} size="sm" />}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              />
+              <Button
+                label="Next"
+                variant="secondary"
+                size="sm"
+                isDisabled={page >= (pagination.totalPages || 1)}
+                endContent={<Icon icon={ChevronRight as IconType} size="sm" />}
+                onClick={() =>
+                  setPage((p) => Math.min(pagination.totalPages || 1, p + 1))
+                }
+              />
+            </HStack>
+          </HStack>
         </div>
-      </div>
-    </div>
+      </AstryxSection>
+    </AstryxPageFrame>
   );
 }

@@ -12,16 +12,52 @@ import {
   Pencil,
   Trash2,
   Tag,
-  X,
   Check,
-  Loader2,
   LayoutGrid,
   List,
 } from "lucide-react";
 import { AdminAiCatalogSeoButton } from "@/components/admin/ai";
-
-const inputCls =
-  "w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-gray-900 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent transition-all placeholder:text-gray-300";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import {
+  AstryxAnimatedItem,
+  AstryxEmptyCard,
+  AstryxPageFrame,
+  AstryxSection,
+} from "@/components/admin/astryx";
+import { Button } from "@astryxdesign/core/Button";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Card } from "@astryxdesign/core/Card";
+import { Center } from "@astryxdesign/core/Center";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Drawer, DrawerHeader } from "@astryxdesign/core/Drawer";
+import { AlertDialog } from "@astryxdesign/core/AlertDialog";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import {
+  HStack,
+  Layout,
+  LayoutContent,
+  LayoutFooter,
+  VStack,
+} from "@astryxdesign/core/Layout";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@astryxdesign/core/SegmentedControl";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { Switch } from "@astryxdesign/core/Switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from "@astryxdesign/core/Table";
+import { Text } from "@astryxdesign/core/Text";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { TextInput } from "@astryxdesign/core/TextInput";
 
 export default function AdminCategoriesPage() {
   const queryClient = useQueryClient();
@@ -31,6 +67,11 @@ export default function AdminCategoriesPage() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [newImageFile, setNewImageFile] = useState<File | null>(null);
   const [clearImage, setClearImage] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+
   const emptyForm = {
     name: "",
     description: "",
@@ -82,8 +123,8 @@ export default function AdminCategoriesPage() {
     setClearImage(true);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!form.name.trim()) return toast.error("Category name required");
     setSaving(true);
     try {
@@ -120,6 +161,7 @@ export default function AdminCategoriesPage() {
     mutationFn: (id: string) => adminApi.deleteCategory(id),
     onSuccess: () => {
       toast.success("Deleted");
+      setDeleteTarget(null);
       void refreshCategories();
       void queryClient.invalidateQueries({ queryKey: ["categories"] });
     },
@@ -129,393 +171,485 @@ export default function AdminCategoriesPage() {
   });
 
   const handleDelete = (id: string, name: string) => {
-    if (
-      !confirm(
-        `Delete "${name}"? Products using this category must be reassigned first.`,
-      )
-    )
-      return;
-    deleteMutation.mutate(id);
+    setDeleteTarget({ id, name });
   };
 
   const editingCat = categories.find((c) => c._id === editingId);
-  const existingCategoryImageUrl =
-    clearImage ? null : (editingCat?.image ?? null);
+  const existingCategoryImageUrl = clearImage
+    ? null
+    : (editingCat?.image ?? null);
 
   return (
-    <div className='p-6 xl:p-8 space-y-6'>
-      {/* ── Header ── */}
-      <div className='flex items-center justify-between'>
-        <div>
-          <h1 className='text-2xl font-serif font-bold text-gray-900'>
-            Categories
-          </h1>
-          <p className='text-sm text-gray-500 mt-0.5'>
-            {categories.length} categories · manage product organisation
-          </p>
-        </div>
-        <div className='flex items-center gap-2'>
-          <div className='flex bg-gray-100 rounded-xl p-1'>
-            <button
-              onClick={() => setViewMode("grid")}
-              className={`p-1.5 rounded-lg transition-colors ${viewMode === "grid" ? "bg-white shadow-sm text-gray-900" : "text-gray-400"}`}
+    <AstryxPageFrame>
+      <AdminPageHeader
+        title="Categories"
+        description={`${categories.length} categories · manage product organisation`}
+        actions={
+          <HStack gap={2} vAlign="center">
+            <SegmentedControl
+              label="View mode"
+              value={viewMode}
+              onChange={(val) => setViewMode(val as "grid" | "list")}
+              size="sm"
             >
-              <LayoutGrid className='w-4 h-4' />
-            </button>
-            <button
-              onClick={() => setViewMode("list")}
-              className={`p-1.5 rounded-lg transition-colors ${viewMode === "list" ? "bg-white shadow-sm text-gray-900" : "text-gray-400"}`}
-            >
-              <List className='w-4 h-4' />
-            </button>
-          </div>
-          <button
-            onClick={openCreate}
-            className='flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm'
-          >
-            <Plus className='w-4 h-4' /> Add Category
-          </button>
-        </div>
-      </div>
-
-      {/* ── Content ── */}
-      {loading ?
-        <div
-          className={
-            viewMode === "grid" ?
-              "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4"
-            : "space-y-3"
-          }
-        >
-          {[...Array(6)].map((_, i) => (
-            <div
-              key={i}
-              className={
-                viewMode === "grid" ?
-                  "rounded-2xl overflow-hidden bg-gray-100 animate-pulse"
-                : "h-16 rounded-xl bg-gray-100 animate-pulse"
-              }
-            >
-              {viewMode === "grid" && <div style={{ aspectRatio: "3/4" }} />}
-            </div>
-          ))}
-        </div>
-      : categories.length === 0 ?
-        <div className='border-2 border-dashed border-gray-200 rounded-2xl py-20 text-center'>
-          <Tag className='w-12 h-12 text-gray-200 mx-auto mb-3' />
-          <p className='text-gray-400 font-medium'>No categories yet</p>
-          <button
-            onClick={openCreate}
-            className='mt-3 text-sm text-brand-600 hover:underline'
-          >
-            Create your first category →
-          </button>
-        </div>
-      : viewMode === "grid" ?
-        <div className='grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4'>
-          {categories.map((cat) => (
-            <div
-              key={cat._id}
-              className='group bg-white rounded-2xl border border-gray-100 hover:border-brand-200 hover:shadow-lg transition-all duration-200'
-            >
-              {/* Image - portrait 3:4, full image no crop */}
-              <div
-                className='relative overflow-hidden rounded-t-2xl'
-                style={{ aspectRatio: "3/4", background: "#f0ebe4" }}
-              >
-                {cat.image ?
-                  <Image
-                    src={cat.image}
-                    alt={cat.name}
-                    fill
-                    sizes='300px'
-                    className='object-contain'
-                  />
-                : <div className='absolute inset-0 flex items-center justify-center'>
-                    <Tag className='w-10 h-10 text-navy-200' />
-                  </div>
-                }
-                {/* Status pill */}
-                <div className='absolute top-2 left-2'>
-                  <span
-                    className={`text-xs px-2 py-0.5 rounded-full font-semibold ${cat.isActive ? "bg-green-500/90 text-white" : "bg-gray-500/80 text-white"}`}
-                  >
-                    {cat.isActive ? "Active" : "Off"}
-                  </span>
-                </div>
-                {/* Action buttons on hover */}
-                <div className='absolute top-2 right-2 flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity'>
-                  <button
-                    onClick={() => openEdit(cat)}
-                    className='h-7 w-7 rounded-full bg-white/90 hover:bg-white text-gray-700 flex items-center justify-center shadow-sm'
-                  >
-                    <Pencil className='w-3.5 h-3.5' />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(cat._id, cat.name)}
-                    className='h-7 w-7 rounded-full bg-red-500/90 hover:bg-red-600 text-white flex items-center justify-center shadow-sm'
-                  >
-                    <Trash2 className='w-3.5 h-3.5' />
-                  </button>
-                </div>
-              </div>
-              <div className='p-3'>
-                <p className='font-semibold text-sm text-gray-900 truncate'>
-                  {cat.name}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-      : /* List view */
-        <div className='bg-white rounded-2xl border border-gray-100 overflow-hidden'>
-          <table className='w-full'>
-            <thead>
-              <tr className='bg-gray-50 text-xs text-gray-400 uppercase tracking-wider'>
-                <th className='text-left px-5 py-3'>Category</th>
-
-                <th className='text-left px-5 py-3'>Status</th>
-                <th className='text-right px-5 py-3'>Actions</th>
-              </tr>
-            </thead>
-            <tbody className='divide-y divide-gray-50'>
-              {categories.map((cat) => (
-                <tr
-                  key={cat._id}
-                  className='hover:bg-gray-50 transition-colors'
-                >
-                  <td className='px-5 py-3'>
-                    <div className='flex items-center gap-3'>
-                      <div className='relative h-14 w-11 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0'>
-                        {cat.image ?
-                          <Image
-                            src={cat.image}
-                            alt={cat.name}
-                            fill
-                            sizes='44px'
-                            className='object-cover object-top'
-                          />
-                        : <div className='absolute inset-0 flex items-center justify-center'>
-                            <Tag className='w-5 h-5 text-gray-300' />
-                          </div>
-                        }
-                      </div>
-                      <div>
-                        <p className='text-sm font-semibold text-gray-900'>
-                          {cat.name}
-                        </p>
-                        {cat.description && (
-                          <p className='text-xs text-gray-400 line-clamp-1'>
-                            {cat.description}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </td>
-
-                  <td className='px-5 py-3'>
-                    <span
-                      className={`text-xs px-2.5 py-1 rounded-full font-medium ${cat.isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}
-                    >
-                      {cat.isActive ? "Active" : "Inactive"}
-                    </span>
-                  </td>
-                  <td className='px-5 py-3'>
-                    <div className='flex items-center justify-end gap-2'>
-                      <button
-                        onClick={() => openEdit(cat)}
-                        className='p-1.5 text-gray-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors'
-                      >
-                        <Pencil className='w-4 h-4' />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(cat._id, cat.name)}
-                        className='p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors'
-                      >
-                        <Trash2 className='w-4 h-4' />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      }
-
-      {/* ── Side drawer form ── */}
-      {showForm && (
-        <div className='fixed inset-0 z-50 flex'>
-          <div
-            className='flex-1 bg-black/40 backdrop-blur-sm'
-            onClick={() => setShowForm(false)}
-          />
-          <div className='w-full max-w-md bg-white shadow-2xl flex flex-col overflow-y-auto animate-fadeIn'>
-            {/* Drawer header */}
-            <div className='flex items-center justify-between px-6 py-5 border-b border-gray-100 sticky top-0 bg-white z-10'>
-              <div>
-                <h2 className='text-lg font-serif font-bold text-gray-900'>
-                  {editingId ? "Edit Category" : "New Category"}
-                </h2>
-                <p className='text-xs text-gray-400 mt-0.5'>
-                  {editingId ?
-                    editingCat?.name
-                  : "Fill in the category details below"}
-                </p>
-              </div>
-              <button
-                onClick={() => setShowForm(false)}
-                className='h-9 w-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 transition-colors'
-              >
-                <X className='w-4 h-4' />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className='flex-1 p-6 space-y-6'>
-              {/* Category image */}
-              <ImageUploader
-                maxFiles={1}
-                aspectRatio='3:4'
-                maxSizeMB={2}
-                existingImages={
-                  newImageFile ? []
-                  : existingCategoryImageUrl ?
-                    [existingCategoryImageUrl]
-                  : []
-                }
-                onRemoveExisting={editingId ? removeCategoryImage : undefined}
-                onChange={(files) => {
-                  setNewImageFile(files[0] || null);
-                  if (files[0]) setClearImage(false);
-                }}
-                label='Category Image'
-                hint='Portrait 3:4 recommended (e.g. 600×800px). Full image will show without cropping.'
+              <SegmentedControlItem
+                value="grid"
+                label="Grid view"
+                isLabelHidden
+                icon={<Icon icon={LayoutGrid as IconType} size="sm" />}
               />
+              <SegmentedControlItem
+                value="list"
+                label="List view"
+                isLabelHidden
+                icon={<Icon icon={List as IconType} size="sm" />}
+              />
+            </SegmentedControl>
+            <Button
+              label="Add Category"
+              variant="primary"
+              icon={<Icon icon={Plus as IconType} size="sm" />}
+              onClick={openCreate}
+            />
+          </HStack>
+        }
+      />
 
-              {/* Name */}
-              <div>
-                <label className='block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5'>
-                  Name <span className='text-brand-500'>*</span>
-                </label>
-                <input
-                  type='text'
-                  value={form.name}
-                  onChange={(e) => set("name", e.target.value)}
-                  placeholder='e.g. Sarees'
-                  className={inputCls}
-                  required
-                />
-              </div>
-
-              {/* Description */}
-              <div>
-                <label className='block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5'>
-                  Description
-                </label>
-                <textarea
-                  value={form.description}
-                  onChange={(e) => set("description", e.target.value)}
-                  placeholder='Short description of this category...'
-                  rows={3}
-                  className={`${inputCls} resize-none`}
-                />
-              </div>
-
-              {/* SEO Section */}
-              <div className='space-y-4 pt-4 border-t border-gray-100'>
-                <h3 className='text-sm font-semibold text-gray-900'>
-                  Search Engine Optimisation
-                </h3>
-                <AdminAiCatalogSeoButton
-                  kind='category'
-                  name={form.name}
-                  description={form.description}
-                  onApply={({ metaTitle, metaDescription }) => {
-                    setForm((prev) => ({
-                      ...prev,
-                      metaTitle,
-                      metaDescription,
-                    }));
-                  }}
-                />
-                <div>
-                  <label className='block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5'>
-                    Meta Title
-                  </label>
-                  <input
-                    type='text'
-                    value={form.metaTitle}
-                    onChange={(e) => set("metaTitle", e.target.value)}
-                    placeholder='e.g. Buy Premium Sarees Online India'
-                    className={inputCls}
-                    maxLength={70}
-                  />
-                  <p className='mt-1.5 text-[11px] text-gray-400'>
-                    {form.metaTitle.length}/70 · Brand is added automatically if
-                    missing
-                  </p>
+      {loading ? (
+        viewMode === "grid" ? (
+          <Grid columns={{ minWidth: 190, max: 5 }} gap={4}>
+            {[...Array(6)].map((_, i) => (
+              <Card key={i} padding={0} style={{ overflow: "hidden" }}>
+                <div style={{ aspectRatio: "3/4", position: "relative" }}>
+                  <Skeleton width="100%" height="100%" radius={0} index={i} />
                 </div>
-                <div>
-                  <label className='block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5'>
-                    Meta Description
-                  </label>
-                  <textarea
-                    value={form.metaDescription}
-                    onChange={(e) => set("metaDescription", e.target.value)}
-                    placeholder='Explore our exquisite collection of handcrafted sarees...'
-                    rows={2}
-                    className={`${inputCls} resize-none`}
-                    maxLength={160}
-                  />
-                  <p className='mt-1.5 text-[11px] text-gray-400'>
-                    {form.metaDescription.length}/160 · Aim for 140–160
-                    characters
-                  </p>
+                <div style={{ padding: "var(--spacing-3, 12px)" }}>
+                  <Skeleton width="65%" height={16} radius={1} index={i + 1} />
                 </div>
-              </div>
-
-              {/* Active toggle */}
-              <label className='flex items-center justify-between cursor-pointer p-4 bg-gray-50 rounded-xl'>
-                <div>
-                  <p className='text-sm font-medium text-gray-900'>Active</p>
-                  <p className='text-xs text-gray-400'>
-                    Visible in shop and home page
-                  </p>
+              </Card>
+            ))}
+          </Grid>
+        ) : (
+          <AstryxSection padding={0} index={1}>
+            <VStack gap={0}>
+              {[...Array(6)].map((_, i) => (
+                <div key={i}>
+                  <div style={{ padding: "var(--spacing-4, 16px)" }}>
+                    <HStack gap={3} vAlign="center">
+                      <Skeleton width={44} height={56} radius={2} index={i} />
+                      <VStack gap={1.5} style={{ flex: 1 }}>
+                        <Skeleton
+                          width="32%"
+                          height={14}
+                          radius={1}
+                          index={i}
+                        />
+                        <Skeleton
+                          width="48%"
+                          height={12}
+                          radius={1}
+                          index={i + 1}
+                        />
+                      </VStack>
+                      <Skeleton
+                        width={68}
+                        height={22}
+                        radius="rounded"
+                        index={i + 1}
+                      />
+                    </HStack>
+                  </div>
+                  {i < 5 ? <Divider /> : null}
                 </div>
-                <div
-                  onClick={() => set("isActive", !form.isActive)}
-                  className={`relative w-12 h-6 rounded-full transition-colors cursor-pointer ${form.isActive ? "bg-brand-500" : "bg-gray-300"}`}
+              ))}
+            </VStack>
+          </AstryxSection>
+        )
+      ) : categories.length === 0 ? (
+        <AstryxAnimatedItem index={1}>
+          <AstryxEmptyCard
+            icon={<Icon icon={Tag as IconType} size="lg" />}
+            title="No categories yet"
+            actions={
+              <Button
+                label="Create your first category →"
+                variant="secondary"
+                onClick={openCreate}
+              />
+            }
+          />
+        </AstryxAnimatedItem>
+      ) : viewMode === "grid" ? (
+        <div key="grid" className="astryx-panel-switch">
+          <Grid columns={{ minWidth: 190, max: 5 }} gap={4}>
+            {categories.map((cat, idx) => (
+              <AstryxAnimatedItem key={cat._id} index={idx}>
+                <Card
+                  padding={0}
+                  className="group astryx-interactive-card"
+                  style={{ overflow: "hidden", height: "100%" }}
                 >
-                  <span
-                    className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${form.isActive ? "translate-x-6" : "translate-x-0"}`}
-                  />
-                </div>
-              </label>
-            </form>
+                  <div
+                    style={{
+                      position: "relative",
+                      aspectRatio: "3/4",
+                      backgroundColor: "var(--color-background-muted)",
+                      overflow: "hidden",
+                    }}
+                  >
+                    {cat.image ? (
+                      <Image
+                        src={cat.image}
+                        alt={cat.name}
+                        fill
+                        sizes="300px"
+                        className="object-contain"
+                      />
+                    ) : (
+                      <Center
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          color: "var(--color-text-disabled)",
+                        }}
+                      >
+                        <Icon icon={Tag as IconType} size="lg" />
+                      </Center>
+                    )}
 
-            {/* Drawer footer */}
-            <div className='flex gap-3 px-6 py-4 border-t border-gray-100 bg-gray-50 sticky bottom-0'>
-              <button
-                type='button'
-                onClick={() => setShowForm(false)}
-                className='flex-1 border border-gray-200 bg-white text-gray-700 py-2.5 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors'
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSubmit}
-                disabled={saving}
-                className='flex-1 bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2'
-              >
-                {saving ?
-                  <Loader2 className='w-4 h-4 animate-spin' />
-                : <Check className='w-4 h-4' />}
-                {editingId ? "Save Changes" : "Create Category"}
-              </button>
+                    <div
+                      style={{
+                        position: "absolute",
+                        top: "var(--spacing-2, 8px)",
+                        left: "var(--spacing-2, 8px)",
+                      }}
+                    >
+                      <Badge
+                        variant={cat.isActive ? "success" : "neutral"}
+                        label={cat.isActive ? "Active" : "Off"}
+                      />
+                    </div>
+
+                    <div
+                      className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
+                      style={{
+                        position: "absolute",
+                        top: "var(--spacing-2, 8px)",
+                        right: "var(--spacing-2, 8px)",
+                      }}
+                    >
+                      <HStack gap={1.5}>
+                        <Button
+                          label={`Edit ${cat.name}`}
+                          isIconOnly
+                          size="sm"
+                          variant="secondary"
+                          icon={<Icon icon={Pencil as IconType} size="sm" />}
+                          onClick={() => openEdit(cat)}
+                        />
+                        <Button
+                          label={`Delete ${cat.name}`}
+                          isIconOnly
+                          size="sm"
+                          variant="destructive"
+                          icon={<Icon icon={Trash2 as IconType} size="sm" />}
+                          onClick={() => handleDelete(cat._id, cat.name)}
+                        />
+                      </HStack>
+                    </div>
+                  </div>
+                  <div style={{ padding: "var(--spacing-3, 12px)" }}>
+                    <Text
+                      type="body"
+                      weight="semibold"
+                      color="primary"
+                      maxLines={1}
+                      as="p"
+                    >
+                      {cat.name}
+                    </Text>
+                  </div>
+                </Card>
+              </AstryxAnimatedItem>
+            ))}
+          </Grid>
+        </div>
+      ) : (
+        <div key="list" className="astryx-panel-switch">
+          <AstryxSection padding={0} index={1}>
+            <div style={{ overflowX: "auto" }}>
+              <Table density="balanced" dividers="rows" hasHover>
+                <TableHeader>
+                  <TableRow isHeaderRow>
+                    <TableHeaderCell>Category</TableHeaderCell>
+                    <TableHeaderCell>Status</TableHeaderCell>
+                    <TableHeaderCell style={{ textAlign: "right" }}>
+                      Actions
+                    </TableHeaderCell>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {categories.map((cat) => (
+                    <TableRow key={cat._id} className="astryx-row-interactive">
+                      <TableCell>
+                        <HStack gap={3} vAlign="center">
+                          <div
+                            style={{
+                              position: "relative",
+                              height: 56,
+                              width: 44,
+                              borderRadius: "var(--radius-element, 8px)",
+                              overflow: "hidden",
+                              backgroundColor: "var(--color-background-muted)",
+                              border: "1px solid var(--color-border)",
+                              flexShrink: 0,
+                            }}
+                          >
+                            {cat.image ? (
+                              <Image
+                                src={cat.image}
+                                alt={cat.name}
+                                fill
+                                sizes="44px"
+                                className="object-cover object-top"
+                              />
+                            ) : (
+                              <Center
+                                style={{
+                                  position: "absolute",
+                                  inset: 0,
+                                  color: "var(--color-text-disabled)",
+                                }}
+                              >
+                                <Icon icon={Tag as IconType} size="sm" />
+                              </Center>
+                            )}
+                          </div>
+                          <VStack gap={0.5} style={{ minWidth: 0 }}>
+                            <Text type="body" weight="semibold" color="primary">
+                              {cat.name}
+                            </Text>
+                            {cat.description ? (
+                              <Text
+                                type="supporting"
+                                color="secondary"
+                                className="line-clamp-1"
+                              >
+                                {cat.description}
+                              </Text>
+                            ) : null}
+                          </VStack>
+                        </HStack>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={cat.isActive ? "success" : "neutral"}
+                          label={cat.isActive ? "Active" : "Inactive"}
+                        />
+                      </TableCell>
+                      <TableCell style={{ textAlign: "right" }}>
+                        <HStack gap={1} hAlign="end">
+                          <Button
+                            label={`Edit ${cat.name}`}
+                            isIconOnly
+                            size="sm"
+                            variant="ghost"
+                            icon={<Icon icon={Pencil as IconType} size="sm" />}
+                            onClick={() => openEdit(cat)}
+                          />
+                          <Button
+                            label={`Delete ${cat.name}`}
+                            isIconOnly
+                            size="sm"
+                            variant="ghost"
+                            icon={<Icon icon={Trash2 as IconType} size="sm" />}
+                            onClick={() => handleDelete(cat._id, cat.name)}
+                          />
+                        </HStack>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </div>
-          </div>
+          </AstryxSection>
         </div>
       )}
-    </div>
+
+      {/* Side drawer form */}
+      <Drawer
+        isOpen={showForm}
+        onOpenChange={(open) => setShowForm(open)}
+        side="end"
+        width={448}
+        purpose="form"
+        padding={0}
+        label={editingId ? "Edit Category" : "New Category"}
+      >
+        <Layout
+          height="fill"
+          defaultHasDividers
+          header={
+            <DrawerHeader
+              title={editingId ? "Edit Category" : "New Category"}
+              subtitle={
+                editingId
+                  ? editingCat?.name
+                  : "Fill in the category details below"
+              }
+              onOpenChange={(open) => setShowForm(open)}
+              hasDivider
+            />
+          }
+          content={
+            <LayoutContent>
+              <form
+                id="category-form"
+                onSubmit={handleSubmit}
+                style={{ padding: "var(--spacing-5, 20px)" }}
+              >
+                <VStack gap={5}>
+                  <ImageUploader
+                    maxFiles={1}
+                    aspectRatio="3:4"
+                    maxSizeMB={2}
+                    existingImages={
+                      newImageFile
+                        ? []
+                        : existingCategoryImageUrl
+                          ? [existingCategoryImageUrl]
+                          : []
+                    }
+                    onRemoveExisting={
+                      editingId ? removeCategoryImage : undefined
+                    }
+                    onChange={(files) => {
+                      setNewImageFile(files[0] || null);
+                      if (files[0]) setClearImage(false);
+                    }}
+                    label="Category Image"
+                    hint="Portrait 3:4 recommended (e.g. 600×800px). Full image will show without cropping."
+                  />
+
+                  <TextInput
+                    label="Name"
+                    isRequired
+                    value={form.name}
+                    onChange={(val) => set("name", val)}
+                    placeholder="e.g. Sarees"
+                  />
+
+                  <TextArea
+                    label="Description"
+                    value={form.description}
+                    onChange={(val) => set("description", val)}
+                    placeholder="Short description of this category..."
+                    rows={3}
+                  />
+
+                  <Divider />
+
+                  <VStack gap={4}>
+                    <Heading level={3} color="primary">
+                      Search Engine Optimisation
+                    </Heading>
+
+                    <AdminAiCatalogSeoButton
+                      kind="category"
+                      name={form.name}
+                      description={form.description}
+                      onApply={({ metaTitle, metaDescription }) => {
+                        setForm((prev) => ({
+                          ...prev,
+                          metaTitle,
+                          metaDescription,
+                        }));
+                      }}
+                    />
+
+                    <TextInput
+                      label="Meta Title"
+                      value={form.metaTitle}
+                      onChange={(val) => set("metaTitle", val.slice(0, 70))}
+                      placeholder="e.g. Buy Premium Sarees Online India"
+                      description={`${form.metaTitle.length}/70 · Brand is added automatically if missing`}
+                    />
+
+                    <TextArea
+                      label="Meta Description"
+                      value={form.metaDescription}
+                      onChange={(val) =>
+                        set("metaDescription", val.slice(0, 160))
+                      }
+                      placeholder="Explore our exquisite collection of handcrafted sarees..."
+                      rows={2}
+                      description={`${form.metaDescription.length}/160 · Aim for 140–160 characters`}
+                    />
+                  </VStack>
+
+                  <Card variant="muted" padding={4}>
+                    <Switch
+                      label="Active"
+                      description="Visible in shop and home page"
+                      value={form.isActive}
+                      onChange={(checked) => set("isActive", checked)}
+                      labelPosition="start"
+                      labelSpacing="spread"
+                      width="100%"
+                    />
+                  </Card>
+                </VStack>
+              </form>
+            </LayoutContent>
+          }
+          footer={
+            <LayoutFooter hasDivider>
+              <HStack gap={3} hAlign="between" style={{ width: "100%" }}>
+                <Button
+                  label="Cancel"
+                  variant="secondary"
+                  width="100%"
+                  onClick={() => setShowForm(false)}
+                />
+                <Button
+                  type="submit"
+                  form="category-form"
+                  label={editingId ? "Save Changes" : "Create Category"}
+                  variant="primary"
+                  width="100%"
+                  isLoading={saving}
+                  isDisabled={saving}
+                  icon={
+                    !saving ? (
+                      <Icon icon={Check as IconType} size="sm" />
+                    ) : undefined
+                  }
+                />
+              </HStack>
+            </LayoutFooter>
+          }
+        />
+      </Drawer>
+
+      <AlertDialog
+        isOpen={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title="Delete category?"
+        description={
+          deleteTarget
+            ? `Delete "${deleteTarget.name}"? Products using this category must be reassigned first.`
+            : ""
+        }
+        cancelLabel="Cancel"
+        actionLabel="Delete"
+        actionVariant="destructive"
+        isActionLoading={deleteMutation.isPending}
+        onAction={() => {
+          if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
+        }}
+      />
+    </AstryxPageFrame>
   );
 }

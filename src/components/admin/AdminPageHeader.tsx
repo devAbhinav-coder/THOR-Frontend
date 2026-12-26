@@ -1,5 +1,9 @@
 "use client";
 
+import { HStack, VStack, Stack } from "@astryxdesign/core/Layout";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { Badge } from "@astryxdesign/core/Badge";
 import { cn } from "@/lib/utils";
 
 type AdminPageHeaderProps = {
@@ -13,7 +17,7 @@ type AdminPageHeaderProps = {
 };
 
 /**
- * Consistent page title block for admin - typography + spacing aligned app-wide.
+ * Consistent Astryx page title block for admin - neutral typography, motion & optimized spacing.
  */
 export default function AdminPageHeader({
   title,
@@ -23,34 +27,38 @@ export default function AdminPageHeader({
   actions,
 }: AdminPageHeaderProps) {
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4",
-        className,
-      )}
-    >
-      <div className='min-w-0 flex-1'>
-        <div className='flex flex-wrap items-center gap-2 gap-y-1'>
-          <h1 className='text-xl sm:text-2xl font-serif font-bold text-gray-900 tracking-tight'>
-            {title}
-          </h1>
-          {badge ?
-            <span className='inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand-700 ring-1 ring-brand-100'>
-              {badge}
-            </span>
-          : null}
-        </div>
-        {description ?
-          <p className='text-gray-500 text-sm mt-1.5 max-w-2xl leading-relaxed'>
-            {description}
-          </p>
-        : null}
-      </div>
-      {actions ?
-        <div className='flex flex-shrink-0 flex-wrap items-center gap-2 sm:justify-end'>
-          {actions}
-        </div>
-      : null}
+    <div className={cn("astryx-header-reveal", className)}>
+      <Stack
+        direction="horizontal"
+        hAlign="between"
+        vAlign="start"
+        gap={4}
+        wrap="wrap"
+      >
+        <VStack gap={1} style={{ minWidth: 0, flex: "1 1 260px" }}>
+          <HStack gap={2} vAlign="center" wrap="wrap">
+            <Heading level={1} color="primary">
+              {title}
+            </Heading>
+            {badge ? <Badge variant="neutral" label={badge} /> : null}
+          </HStack>
+          {description ? (
+            <Text type="body" color="secondary">
+              {description}
+            </Text>
+          ) : null}
+        </VStack>
+        {actions ? (
+          <HStack
+            gap={2}
+            vAlign="center"
+            wrap="wrap"
+            style={{ flexShrink: 0 }}
+          >
+            {actions}
+          </HStack>
+        ) : null}
+      </Stack>
     </div>
   );
 }

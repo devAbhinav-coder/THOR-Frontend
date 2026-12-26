@@ -63,7 +63,7 @@ export default function AdminOrderTrackingCard({
           <button
             type='button'
             onClick={onEdit}
-            className='inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-brand-700 hover:bg-brand-50'
+            className='inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-50'
           >
             <Pencil className='h-3 w-3' />
             {awb ? "Edit" : "Add"}
@@ -94,13 +94,13 @@ export default function AdminOrderTrackingCard({
               <span className='text-indigo-950'>
                 <span className='font-semibold'>{d.lastPackageStatus}</span>
                 {d.rtoDetected ?
-                  <span className='ml-1.5 inline-flex items-center rounded bg-red-100 text-red-800 px-1.5 py-px text-[10px] font-bold uppercase'>
+                  <span className='ml-1.5 inline-flex items-center rounded bg-red-100 text-red-800 px-1.5 py-px text-xs font-bold'>
                     RTO
                   </span>
                 : null}
               </span>
               {d.lastTrackSyncAt ?
-                <span className='text-[10px] text-gray-500 shrink-0'>
+                <span className='text-xs text-gray-500 shrink-0'>
                   {formatDateTime(d.lastTrackSyncAt)}
                 </span>
               : null}
@@ -117,7 +117,7 @@ export default function AdminOrderTrackingCard({
           : null}
 
           {order.status !== "shipped" && order.status !== "delivered" ?
-            <p className='text-[11px] text-gray-500 text-center'>
+            <p className='text-xs text-gray-500 text-center'>
               Tracking is saved; the customer sees the track button once the order
               is <b>Shipped</b>.
             </p>
@@ -132,7 +132,7 @@ export default function AdminOrderTrackingCard({
           </p>
           {!offlineHandover && canEdit ?
             <>
-              <p className='text-[11px] text-gray-400 mt-1 max-w-[220px] mx-auto leading-snug'>
+              <p className='text-xs text-gray-400 mt-1 max-w-[220px] mx-auto leading-snug'>
                 Use Delhivery automation on the left, or add a manual courier.
               </p>
               <Button

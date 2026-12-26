@@ -57,17 +57,15 @@ function RevenueTooltip({ active, payload }: TooltipProps<number, string>) {
   const heading = row?.name ?? "";
 
   return (
-    <div className='rounded-xl border border-gray-200/90 bg-white px-3.5 py-2.5 shadow-[0_12px_40px_-12px_rgba(15,23,42,0.25)]'>
-      <div className='flex items-center gap-2 text-sm font-semibold text-gray-900'>
-        <span className='text-blue-600' aria-hidden>
-          <TrendingUp className='h-3.5 w-3.5' strokeWidth={2.5} />
-        </span>
+    <div className='rounded-lg border border-black/[0.08] bg-white px-3 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.08)]'>
+      <div className='flex items-center gap-2 text-sm font-medium text-navy-900 tabular-nums'>
+        <TrendingUp className='h-3.5 w-3.5 text-brand-700' strokeWidth={1.5} aria-hidden />
         <span>
-          {heading} {formatCompactRupee(revenueVal)}
+          {heading} · {formatCompactRupee(revenueVal)}
         </span>
       </div>
-      <p className='mt-1 text-[11px] text-gray-500'>
-        gross · {orderVal} {orderVal === 1 ? "order" : "orders"}
+      <p className='mt-0.5 text-xs text-zinc-500 tabular-nums'>
+        Gross · {orderVal} {orderVal === 1 ? "order" : "orders"}
       </p>
     </div>
   );
@@ -97,7 +95,6 @@ export function RevenueTrendAreaChart({
   const [mounted, setMounted] = useState(false);
   const uid = useId().replace(/:/g, "");
   const gradId = `adminRevFill-${uid}`;
-  const strokeGradId = `adminRevStroke-${uid}`;
 
   useEffect(() => setMounted(true), []);
 
@@ -122,7 +119,7 @@ export function RevenueTrendAreaChart({
     return (
       <div
         className={cn(
-          "w-full rounded-2xl bg-gradient-to-br from-blue-50/80 to-slate-50 animate-pulse",
+          "w-full rounded-lg bg-stone-100",
           className,
         )}
         style={{ height }}
@@ -134,7 +131,7 @@ export function RevenueTrendAreaChart({
     return (
       <div
         className={cn(
-          "flex items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50/80 text-sm text-gray-500",
+          "flex items-center justify-center rounded-lg border border-dashed border-black/[0.12] bg-stone-50 text-sm text-zinc-500",
           className,
         )}
         style={{ height }}
@@ -147,21 +144,21 @@ export function RevenueTrendAreaChart({
   return (
     <div className={cn("w-full", className)}>
       {(title || subtitle || titleRight) && (
-        <div className='mb-4 flex items-start justify-between gap-3 px-0.5'>
+        <div className='mb-4 flex items-start justify-between gap-3'>
           <div className='min-w-0'>
             {title && (
-              <h3 className='font-serif text-lg font-bold tracking-tight text-gray-900 md:text-xl'>
+              <h3 className='text-sm font-medium text-navy-900'>
                 {title}
               </h3>
             )}
             {subtitle && (
-              <p className='mt-1 text-xs leading-relaxed text-gray-500'>
+              <p className='mt-0.5 text-xs text-zinc-500'>
                 {subtitle}
               </p>
             )}
           </div>
           {titleRight ?
-            <div className='shrink-0 pt-0.5 text-right'>{titleRight}</div>
+            <div className='shrink-0 text-right'>{titleRight}</div>
           : null}
         </div>
       )}
@@ -178,28 +175,20 @@ export function RevenueTrendAreaChart({
               }}
             >
               <defs>
-                {/* Dark at top (near line) → light / clear at bottom */}
+                {/* Single-tone opacity fade in Prussian ink */}
                 <linearGradient id={gradId} x1='0' y1='0' x2='0' y2='1'>
-                  <stop offset='0%' stopColor='#14192f' stopOpacity={0.72} />
-                  <stop offset='28%' stopColor='#c5a059' stopOpacity={0.45} />
-                  <stop offset='55%' stopColor='#d1ad68' stopOpacity={0.2} />
-                  <stop offset='82%' stopColor='#e8d4a8' stopOpacity={0.08} />
-                  <stop offset='100%' stopColor='#ffffff' stopOpacity={0} />
-                </linearGradient>
-                <linearGradient id={strokeGradId} x1='0' y1='0' x2='1' y2='0'>
-                  <stop offset='0%' stopColor='#14192f' />
-                  <stop offset='100%' stopColor='#c5a059' />
+                  <stop offset='0%' stopColor='#14192f' stopOpacity={0.14} />
+                  <stop offset='100%' stopColor='#14192f' stopOpacity={0.01} />
                 </linearGradient>
               </defs>
               <CartesianGrid
-                strokeDasharray='2 6'
+                strokeDasharray='2 4'
                 stroke='#e7e5e4'
                 vertical={false}
-                strokeOpacity={0.95}
               />
               <XAxis
                 dataKey='tick'
-                tick={{ fill: "#78716c", fontSize: 10 }}
+                tick={{ fill: "#71717a", fontSize: 11, fontFamily: "ui-monospace, SFMono-Regular, monospace" }}
                 axisLine={{ stroke: "#e7e5e4" }}
                 tickLine={false}
                 interval='preserveStartEnd'
@@ -207,7 +196,7 @@ export function RevenueTrendAreaChart({
               <YAxis
                 yAxisId='left'
                 tickFormatter={formatAxisRupee}
-                tick={{ fill: "#78716c", fontSize: 11 }}
+                tick={{ fill: "#71717a", fontSize: 11, fontFamily: "ui-monospace, SFMono-Regular, monospace" }}
                 axisLine={false}
                 tickLine={false}
                 width={52}
@@ -216,7 +205,7 @@ export function RevenueTrendAreaChart({
                 <YAxis
                   yAxisId='right'
                   orientation='right'
-                  tick={{ fill: "#78716c", fontSize: 11 }}
+                  tick={{ fill: "#71717a", fontSize: 11, fontFamily: "ui-monospace, SFMono-Regular, monospace" }}
                   axisLine={false}
                   tickLine={false}
                   width={32}
@@ -226,9 +215,9 @@ export function RevenueTrendAreaChart({
               <Tooltip
                 content={<RevenueTooltip />}
                 cursor={{
-                  stroke: "#3b82f6",
+                  stroke: "#a1a1aa",
                   strokeWidth: 1,
-                  strokeDasharray: "4 4",
+                  strokeDasharray: "3 3",
                 }}
               />
               <Area
@@ -236,17 +225,17 @@ export function RevenueTrendAreaChart({
                 type={curve as "natural" | "monotone"}
                 dataKey='revenue'
                 name='Gross (paid + refunded)'
-                stroke={`url(#${strokeGradId})`}
-                strokeWidth={2}
+                stroke='#14192f'
+                strokeWidth={1.75}
                 fill={`url(#${gradId})`}
                 dot={false}
                 activeDot={{
-                  r: 5,
+                  r: 4,
                   fill: "#14192f",
                   stroke: "#fff",
                   strokeWidth: 2,
                 }}
-                isAnimationActive
+                isAnimationActive={false}
               />
               {showOrdersLine && (
                 <Line
@@ -255,45 +244,40 @@ export function RevenueTrendAreaChart({
                   dataKey='orders'
                   name='Order count'
                   stroke='#c5a059'
-                  strokeWidth={2.25}
+                  strokeWidth={1.75}
                   dot={{
-                    r: 3.5,
+                    r: 3,
                     fill: "#ffffff",
                     stroke: "#c5a059",
-                    strokeWidth: 2,
+                    strokeWidth: 1.5,
                   }}
                   activeDot={{
-                    r: 5,
+                    r: 4,
                     strokeWidth: 2,
-                    fill: "#fff",
-                    stroke: "#d1ad68",
+                    fill: "#c5a059",
+                    stroke: "#fff",
                   }}
-                  opacity={0.95}
+                  isAnimationActive={false}
                 />
               )}
             </ComposedChart>
           </ResponsiveContainer>
         </div>
-        <div className='flex shrink-0 flex-wrap items-center justify-center gap-x-8 gap-y-2 border-t border-stone-100/90 pt-3 text-[11px] text-stone-600'>
+        <div className='flex shrink-0 flex-wrap items-center justify-end gap-x-6 gap-y-2 border-t border-black/[0.06] pt-3 text-xs text-zinc-600'>
           <span className='inline-flex items-center gap-2'>
             <span
-              className='h-2.5 w-5 rounded-sm bg-gradient-to-b from-navy-900 via-brand-500 to-white shadow-sm ring-1 ring-brand-200/60'
+              className='h-0.5 w-4 rounded-full bg-navy-900'
               aria-hidden
             />
-            <span className='font-medium text-stone-700'>
-              Gross (paid + refunded)
-            </span>
+            <span>Gross revenue</span>
           </span>
           {showOrdersLine && (
             <span className='inline-flex items-center gap-2'>
               <span
-                className='relative inline-flex h-3 w-7 items-center'
+                className='h-0.5 w-4 rounded-full bg-brand-500'
                 aria-hidden
-              >
-                <span className='h-0.5 w-full rounded-full bg-brand-400' />
-                <span className='absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-brand-400 bg-white shadow-sm' />
-              </span>
-              <span className='font-medium text-stone-700'>Order count</span>
+              />
+              <span>Order count</span>
             </span>
           )}
         </div>

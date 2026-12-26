@@ -6,9 +6,7 @@ import {
   MessageCircle,
   CheckCircle2,
   XCircle,
-  AlertTriangle,
   RefreshCw,
-  Loader2,
   Send,
   Clock,
   Users,
@@ -17,10 +15,36 @@ import {
   Phone,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { adminApi } from "@/lib/api";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Center } from "@astryxdesign/core/Center";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { HStack, VStack } from "@astryxdesign/core/Layout";
+import { Link as AstryxLink } from "@astryxdesign/core/Link";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { Tab, TabList } from "@astryxdesign/core/TabList";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from "@astryxdesign/core/Table";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
-import { Button } from "@/components/ui/button";
-import { cn, formatDateTime } from "@/lib/utils";
+import {
+  AstryxAnimatedItem,
+  AstryxPageFrame,
+  AstryxSection,
+  AstryxStatCard,
+} from "@/components/admin/astryx";
+import { adminApi } from "@/lib/api";
+import { formatDateTime } from "@/lib/utils";
 
 type WhatsAppStatus = {
   enabled: boolean;
@@ -140,338 +164,392 @@ export default function AdminWhatsAppPage() {
   const totalTemplates = status?.templates.length ?? 0;
 
   return (
-    <div className='p-4 sm:p-6 xl:p-8 space-y-6 max-w-6xl mx-auto'>
+    <AstryxPageFrame>
       <AdminPageHeader
-        title='WhatsApp Business'
-        description='Meta Cloud API - automated order updates, review invites, cart recovery, and marketing broadcasts. Same professional touch as email.'
+        title="WhatsApp Business"
+        description="Meta Cloud API - automated order updates, review invites, cart recovery, and marketing broadcasts. Same professional touch as email."
         actions={
-          <div className='flex flex-wrap items-center gap-2'>
+          <HStack gap={2} wrap="wrap">
             <Button
-              variant='outline'
-              size='sm'
+              label="Refresh"
+              variant="secondary"
+              size="sm"
+              isLoading={loading}
+              isDisabled={loading}
+              icon={<Icon icon={RefreshCw as IconType} size="sm" />}
               onClick={() => void load()}
-              disabled={loading}
-            >
-              <RefreshCw
-                className={cn("h-4 w-4 mr-1.5", loading && "animate-spin")}
-              />
-              Refresh
-            </Button>
-            <Link
-              href='/admin/emails'
-              className='inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-800 hover:border-brand-300 hover:bg-brand-50/50 transition-colors'
-            >
-              Marketing campaigns
-              <ArrowUpRight className='h-4 w-4 text-brand-600' />
-            </Link>
-          </div>
+            />
+            <Button
+              label="Marketing campaigns"
+              variant="secondary"
+              size="sm"
+              as={Link}
+              href="/admin/emails"
+              endContent={<Icon icon={ArrowUpRight as IconType} size="sm" />}
+            />
+          </HStack>
         }
       />
 
-      {!loading && status && !status.configured && (
-        <div className='rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 flex gap-3 text-sm text-amber-900'>
-          <AlertTriangle className='h-5 w-5 shrink-0 text-amber-600' />
-          <p>
-            <strong>WhatsApp not configured.</strong> Set{" "}
-            <code className='text-xs bg-white/80 px-1 rounded'>
-              WHATSAPP_ACCESS_TOKEN
-            </code>{" "}
-            and{" "}
-            <code className='text-xs bg-white/80 px-1 rounded'>
-              WHATSAPP_PHONE_NUMBER_ID
-            </code>{" "}
-            on the server. Templates must be approved in Meta WhatsApp Manager.
-          </p>
-        </div>
-      )}
-
-      {status && (
-        <div className='grid grid-cols-2 lg:grid-cols-4 gap-3'>
-          {[
-            {
-              label: "Connection",
-              value:
-                status.enabled ? "Live"
-                : status.configured ? "Disabled"
-                : "Not set up",
-              sub:
-                status.phoneNumberId ?
-                  `ID ${status.phoneNumberId}`
-                : "No credentials",
-              tone: status.enabled ? "text-emerald-700" : "text-amber-700",
-              icon: MessageCircle,
-            },
-            {
-              label: "Sent today",
-              value: status.stats.today.sent.toLocaleString(),
-              sub: `${status.stats.today.failed} failed`,
-              tone: "text-brand-700",
-              icon: CheckCircle2,
-            },
-            {
-              label: "Queue",
-              value:
-                status.queue ?
-                  `${status.queue.waiting + status.queue.active}`
-                : "Inline",
-              sub:
-                status.queue ?
-                  `${status.queue.failed} failed jobs`
-                : "No Redis queue",
-              tone: "text-navy-800",
-              icon: Clock,
-            },
-            {
-              label: "Reach",
-              value: status.audience.marketingOptIn.toLocaleString(),
-              sub: `${status.audience.usersWithPhone} with phone`,
-              tone: "text-violet-700",
-              icon: Users,
-            },
-          ].map((card) => {
-            const Icon = card.icon;
-            return (
-              <div
-                key={card.label}
-                className='rounded-2xl border border-gray-100 bg-white p-4 shadow-sm'
-              >
-                <div className='flex items-center justify-between gap-2'>
-                  <p className='text-xs font-semibold uppercase tracking-wider text-gray-400'>
-                    {card.label}
-                  </p>
-                  <Icon className='h-4 w-4 text-gray-300' />
-                </div>
-                <p
-                  className={cn(
-                    "text-2xl font-bold tabular-nums mt-1",
-                    card.tone,
-                  )}
-                >
-                  {card.value}
-                </p>
-                <p className='text-[11px] text-gray-500 mt-0.5'>{card.sub}</p>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      <div className='grid grid-cols-1 xl:grid-cols-5 gap-5 lg:gap-6'>
-        <div className='xl:col-span-3 space-y-5'>
-          <div className='bg-white rounded-2xl border border-gray-100 p-5'>
-            <div className='flex items-center gap-2 mb-4'>
-              <Zap className='h-4 w-4 text-brand-600' />
-              <h3 className='font-semibold text-gray-900'>
-                Automated messages
-              </h3>
-            </div>
-            <p className='text-sm text-gray-500 mb-4'>
-              These send automatically - like email. Create matching templates
-              in Meta WhatsApp Manager with the env names below.
-            </p>
-            <div className='space-y-2'>
-              {status?.automatedTriggers.map((t) => (
-                <div
-                  key={t.id}
-                  className='flex items-start justify-between gap-3 rounded-xl border border-gray-100 bg-gray-50/60 px-3 py-2.5'
-                >
-                  <div className='min-w-0'>
-                    <p className='text-sm font-semibold text-gray-900'>
-                      {t.label}
-                    </p>
-                    <p className='text-[11px] text-gray-500 mt-0.5'>
-                      {t.schedule}
-                    </p>
-                  </div>
-                  <span
-                    className={cn(
-                      "shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
-                      t.templateConfigured ?
-                        "bg-emerald-50 text-emerald-700"
-                      : "bg-amber-50 text-amber-700",
-                    )}
-                  >
-                    {t.templateConfigured ?
-                      <>
-                        <CheckCircle2 className='h-3 w-3' /> Ready
-                      </>
-                    : <>
-                        <AlertTriangle className='h-3 w-3' /> Template missing
-                      </>
-                    }
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className='bg-white rounded-2xl border border-gray-100 p-5'>
-            <div className='flex items-center justify-between gap-3 mb-4'>
-              <h3 className='font-semibold text-gray-900'>
-                Recent delivery log
-              </h3>
-              <div className='flex gap-1'>
-                {(["", "sent", "failed", "queued"] as const).map((f) => (
-                  <button
-                    key={f || "all"}
-                    type='button'
-                    onClick={() => setLogFilter(f)}
-                    className={cn(
-                      "rounded-lg px-2 py-1 text-[11px] font-semibold capitalize transition-colors",
-                      logFilter === f ?
-                        "bg-brand-100 text-brand-800"
-                      : "text-gray-500 hover:bg-gray-100",
-                    )}
-                  >
-                    {f || "All"}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {loading ?
-              <div className='flex justify-center py-10'>
-                <Loader2 className='h-6 w-6 animate-spin text-gray-300' />
-              </div>
-            : logs.length === 0 ?
-              <p className='text-sm text-gray-400 py-6 text-center'>
-                No messages yet.
-              </p>
-            : <div className='overflow-x-auto -mx-1'>
-                <table className='w-full text-sm'>
-                  <thead>
-                    <tr className='text-left text-[11px] uppercase tracking-wider text-gray-400 border-b border-gray-100'>
-                      <th className='pb-2 pr-3 font-semibold'>Time</th>
-                      <th className='pb-2 pr-3 font-semibold'>Type</th>
-                      <th className='pb-2 pr-3 font-semibold'>To</th>
-                      <th className='pb-2 font-semibold'>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className='divide-y divide-gray-50'>
-                    {logs.map((log) => (
-                      <tr key={log._id} className='align-top'>
-                        <td className='py-2.5 pr-3 text-[11px] text-gray-500 whitespace-nowrap'>
-                          {formatDateTime(log.createdAt)}
-                        </td>
-                        <td className='py-2.5 pr-3'>
-                          <p className='font-medium text-gray-800 text-xs'>
-                            {categoryLabels[log.category] || log.category}
-                          </p>
-                          {log.campaignSubject ?
-                            <p className='text-[10px] text-gray-400 truncate max-w-[140px]'>
-                              {log.campaignSubject}
-                            </p>
-                          : null}
-                        </td>
-                        <td className='py-2.5 pr-3 font-mono text-[11px] text-gray-600'>
-                          …{log.to.slice(-4)}
-                        </td>
-                        <td className='py-2.5'>
-                          {log.status === "sent" ?
-                            <span className='inline-flex items-center gap-1 text-emerald-700 text-xs font-semibold'>
-                              <CheckCircle2 className='h-3.5 w-3.5' /> Sent
-                            </span>
-                          : log.status === "failed" ?
-                            <span className='inline-flex items-start gap-1 text-red-600 text-xs'>
-                              <XCircle className='h-3.5 w-3.5 shrink-0 mt-0.5' />
-                              <span className='line-clamp-2 max-w-[160px]'>
-                                {log.errorMessage || "Failed"}
-                              </span>
-                            </span>
-                          : <span className='text-amber-700 text-xs font-semibold'>
-                              Queued
-                            </span>
-                          }
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+      {!loading && status && !status.configured ? (
+        <AstryxAnimatedItem index={1}>
+          <Banner
+            status="warning"
+            title="WhatsApp not configured."
+            description={
+              <>
+                Set <Text type="code">WHATSAPP_ACCESS_TOKEN</Text> and{" "}
+                <Text type="code">WHATSAPP_PHONE_NUMBER_ID</Text> on the server.
+                Templates must be approved in Meta WhatsApp Manager.
+              </>
             }
+          />
+        </AstryxAnimatedItem>
+      ) : null}
 
-            {status && (
-              <p className='text-[11px] text-gray-400 mt-4 pt-3 border-t border-gray-100'>
-                All-time: {status.stats.allTime.sent.toLocaleString()} sent ·{" "}
-                {status.stats.allTime.failed.toLocaleString()} failed ·
-                Templates {configuredTemplates}/{totalTemplates} configured
-              </p>
-            )}
-          </div>
+      {status ? (
+        <div className="astryx-grid-4">
+          <AstryxStatCard
+            index={1}
+            label="Connection"
+            value={
+              status.enabled
+                ? "Live"
+                : status.configured
+                  ? "Disabled"
+                  : "Not set up"
+            }
+            sub={
+              status.phoneNumberId
+                ? `ID ${status.phoneNumberId}`
+                : "No credentials"
+            }
+            variant={status.enabled ? "success" : "warning"}
+            icon={MessageCircle}
+          />
+          <AstryxStatCard
+            index={2}
+            label="Sent today"
+            value={status.stats.today.sent.toLocaleString()}
+            sub={`${status.stats.today.failed} failed`}
+            icon={CheckCircle2}
+          />
+          <AstryxStatCard
+            index={3}
+            label="Queue"
+            value={
+              status.queue
+                ? `${status.queue.waiting + status.queue.active}`
+                : "Inline"
+            }
+            sub={
+              status.queue
+                ? `${status.queue.failed} failed jobs`
+                : "No Redis queue"
+            }
+            icon={Clock}
+          />
+          <AstryxStatCard
+            index={4}
+            label="Reach"
+            value={status.audience.marketingOptIn.toLocaleString()}
+            sub={`${status.audience.usersWithPhone} with phone`}
+            icon={Users}
+          />
         </div>
+      ) : null}
 
-        <div className='xl:col-span-2 space-y-5'>
-          <div className='bg-white rounded-2xl border border-gray-100 p-5'>
-            <div className='flex items-center gap-2 mb-4'>
-              <MessageCircle className='h-4 w-4 text-emerald-600' />
-              <h3 className='font-semibold text-gray-900'>Meta templates</h3>
-            </div>
-            <div className='space-y-2'>
-              {status?.templates.map((t) => (
-                <div
-                  key={t.key}
-                  className='flex items-center justify-between gap-2 rounded-xl border border-gray-100 px-3 py-2'
-                >
-                  <div className='min-w-0'>
-                    <p className='text-xs font-semibold text-gray-800'>
-                      {t.label}
-                    </p>
-                    <p className='text-[10px] font-mono text-gray-400 truncate'>
-                      {t.templateName || `WHATSAPP_TEMPLATE_${t.key}`}
-                    </p>
-                  </div>
-                  {t.configured ?
-                    <CheckCircle2 className='h-4 w-4 text-emerald-500 shrink-0' />
-                  : <XCircle className='h-4 w-4 text-gray-300 shrink-0' />}
+      <div className="astryx-grid-asymmetric-2-1">
+        <VStack gap={5}>
+          <AstryxSection title="Automated messages" icon={Zap} index={5}>
+            <VStack gap={3}>
+              <Text type="supporting" color="secondary">
+                These send automatically - like email. Create matching
+                templates in Meta WhatsApp Manager with the env names below.
+              </Text>
+              <VStack gap={2}>
+                {status?.automatedTriggers.map((t) => (
+                  <Card
+                    key={t.id}
+                    variant="muted"
+                    padding={3}
+                    className="astryx-row-interactive"
+                  >
+                    <HStack hAlign="between" vAlign="start" gap={3} wrap="wrap">
+                      <VStack gap={0.5} style={{ minWidth: 0, flex: 1 }}>
+                        <Text type="body" weight="medium" color="primary">
+                          {t.label}
+                        </Text>
+                        <Text type="supporting" color="secondary">
+                          {t.schedule}
+                        </Text>
+                      </VStack>
+                      <Badge
+                        variant={t.templateConfigured ? "success" : "warning"}
+                        label={
+                          t.templateConfigured ? "Ready" : "Template missing"
+                        }
+                      />
+                    </HStack>
+                  </Card>
+                ))}
+              </VStack>
+            </VStack>
+          </AstryxSection>
+
+          <AstryxSection
+            title="Recent delivery log"
+            contentPadding={0}
+            index={6}
+            actions={
+              <TabList
+                value={logFilter || "all"}
+                onChange={(val) =>
+                  setLogFilter(
+                    val === "all"
+                      ? ""
+                      : (val as "sent" | "failed" | "queued"),
+                  )
+                }
+                role="tablist"
+                size="sm"
+              >
+                <Tab value="all" label="All" />
+                <Tab value="sent" label="Sent" />
+                <Tab value="failed" label="Failed" />
+                <Tab value="queued" label="Queued" />
+              </TabList>
+            }
+          >
+            <div key={logFilter || "all"} className="astryx-panel-switch">
+              {loading ? (
+                <Center padding={8}>
+                  <Spinner size="md" label="Loading…" />
+                </Center>
+              ) : logs.length === 0 ? (
+                <Center padding={8}>
+                  <Text type="body" color="secondary">
+                    No messages yet.
+                  </Text>
+                </Center>
+              ) : (
+                <div style={{ overflowX: "auto" }}>
+                  <Table density="compact" dividers="rows" hasHover style={{ width: "100%" }}>
+                    <TableHeader>
+                      <TableRow isHeaderRow>
+                        <TableHeaderCell>Time</TableHeaderCell>
+                        <TableHeaderCell>Type</TableHeaderCell>
+                        <TableHeaderCell>To</TableHeaderCell>
+                        <TableHeaderCell>Status</TableHeaderCell>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {logs.map((log) => (
+                        <TableRow
+                          key={log._id}
+                          className="astryx-row-interactive"
+                        >
+                          <TableCell>
+                            <Text
+                              type="supporting"
+                              color="secondary"
+                              hasTabularNumbers
+                              style={{ whiteSpace: "nowrap" }}
+                            >
+                              {formatDateTime(log.createdAt)}
+                            </Text>
+                          </TableCell>
+                          <TableCell>
+                            <VStack gap={0.5}>
+                              <Text type="supporting" weight="medium" color="primary">
+                                {categoryLabels[log.category] || log.category}
+                              </Text>
+                              {log.campaignSubject ? (
+                                <Text
+                                  type="supporting"
+                                  color="secondary"
+                                  style={{
+                                    maxWidth: 160,
+                                    overflow: "hidden",
+                                    textOverflow: "ellipsis",
+                                    whiteSpace: "nowrap",
+                                  }}
+                                >
+                                  {log.campaignSubject}
+                                </Text>
+                              ) : null}
+                            </VStack>
+                          </TableCell>
+                          <TableCell>
+                            <Text type="code" color="secondary">
+                              …{log.to.slice(-4)}
+                            </Text>
+                          </TableCell>
+                          <TableCell>
+                            {log.status === "sent" ? (
+                              <Badge
+                                variant="success"
+                                icon={
+                                  <Icon
+                                    icon={CheckCircle2 as IconType}
+                                    size="sm"
+                                  />
+                                }
+                                label="Sent"
+                              />
+                            ) : log.status === "failed" ? (
+                              <HStack
+                                gap={1}
+                                vAlign="start"
+                                style={{ color: "var(--color-text-error)" }}
+                              >
+                                <Icon icon={XCircle as IconType} size="sm" />
+                                <Text
+                                  type="supporting"
+                                  style={{
+                                    color: "var(--color-text-error)",
+                                    maxWidth: 160,
+                                    display: "-webkit-box",
+                                    WebkitLineClamp: 2,
+                                    WebkitBoxOrient: "vertical",
+                                    overflow: "hidden",
+                                  }}
+                                >
+                                  {log.errorMessage || "Failed"}
+                                </Text>
+                              </HStack>
+                            ) : (
+                              <Badge variant="warning" label="Queued" />
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 </div>
+              )}
+
+              {status ? (
+                <>
+                  <Divider />
+                  <div
+                    style={{
+                      paddingInline: "var(--spacing-5, 20px)",
+                      paddingBlock: "var(--spacing-3, 12px)",
+                    }}
+                  >
+                    <Text type="supporting" color="secondary" hasTabularNumbers>
+                      All-time: {status.stats.allTime.sent.toLocaleString()} sent
+                      · {status.stats.allTime.failed.toLocaleString()} failed ·
+                      Templates {configuredTemplates}/{totalTemplates} configured
+                    </Text>
+                  </div>
+                </>
+              ) : null}
+            </div>
+          </AstryxSection>
+        </VStack>
+
+        <VStack gap={5}>
+          <AstryxSection title="Meta templates" icon={MessageCircle} index={5}>
+            <VStack gap={2}>
+              {status?.templates.map((t) => (
+                <Card
+                  key={t.key}
+                  variant="muted"
+                  padding={2}
+                  className="astryx-row-interactive"
+                >
+                  <HStack hAlign="between" vAlign="center" gap={2}>
+                    <VStack gap={0.5} style={{ minWidth: 0, flex: 1 }}>
+                      <Text type="supporting" weight="medium" color="primary">
+                        {t.label}
+                      </Text>
+                      <Text
+                        type="code"
+                        color="secondary"
+                        style={{
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {t.templateName || `WHATSAPP_TEMPLATE_${t.key}`}
+                      </Text>
+                    </VStack>
+                    <span
+                      style={{
+                        color: t.configured
+                          ? "var(--color-text-success)"
+                          : "var(--color-text-disabled)",
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Icon
+                        icon={
+                          (t.configured ? CheckCircle2 : XCircle) as IconType
+                        }
+                        size="sm"
+                      />
+                    </span>
+                  </HStack>
+                </Card>
               ))}
-            </div>
-          </div>
+            </VStack>
+          </AstryxSection>
 
-          <div className='bg-white rounded-2xl border border-gray-100 p-5'>
-            <div className='flex items-center gap-2 mb-4'>
-              <Phone className='h-4 w-4 text-brand-600' />
-              <h3 className='font-semibold text-gray-900'>Send test message</h3>
-            </div>
-            <p className='text-xs text-gray-500 mb-3'>
-              Uses the catalog template. Enter a 10-digit Indian mobile number.
-            </p>
-            <input
-              value={testPhone}
-              onChange={(e) => setTestPhone(e.target.value)}
-              placeholder='9876543210'
-              className='h-10 w-full px-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-300 mb-3'
-            />
-            <Button
-              variant='brand'
-              className='w-full rounded-xl'
-              loading={testSending}
-              disabled={!status?.enabled}
-              onClick={() => void sendTest()}
+          <AstryxSection title="Send test message" icon={Phone} index={6}>
+            <VStack gap={3}>
+              <Text type="supporting" color="secondary">
+                Uses the catalog template. Enter a 10-digit Indian mobile
+                number.
+              </Text>
+              <TextInput
+                type="tel"
+                label="Phone number"
+                isLabelHidden
+                value={testPhone}
+                onChange={setTestPhone}
+                placeholder="9876543210"
+                width="100%"
+              />
+              <Button
+                label="Send test WhatsApp"
+                variant="primary"
+                width="100%"
+                isLoading={testSending}
+                isDisabled={!status?.enabled || testSending}
+                icon={<Icon icon={Send as IconType} size="sm" />}
+                onClick={() => void sendTest()}
+              />
+            </VStack>
+          </AstryxSection>
+
+          <AstryxAnimatedItem index={7}>
+            <Banner
+              status="success"
+              title="Marketing broadcasts"
+              collapsible={false}
             >
-              <Send className='h-4 w-4 mr-1.5' />
-              Send test WhatsApp
-            </Button>
-          </div>
-
-          <div className='rounded-2xl border border-emerald-100 bg-emerald-50/50 p-5 text-sm text-emerald-900 space-y-2'>
-            <p className='font-semibold'>Marketing broadcasts</p>
-            <p className='text-xs leading-relaxed text-emerald-800/90'>
-              Go to{" "}
-              <Link href='/admin/emails' className='underline font-semibold'>
-                Email campaigns
-              </Link>{" "}
-              and enable the <strong>WhatsApp</strong> channel. Uses the catalog
-              template with your subject + link - same audience as email
-              (opted-in users with phone).
-            </p>
-            <p className='text-xs leading-relaxed text-emerald-800/90'>
-              Review invites: use the WhatsApp button on any order&apos;s review
-              QR panel.
-            </p>
-          </div>
-        </div>
+              <VStack gap={2}>
+                <Text type="supporting" color="primary">
+                  Go to{" "}
+                  <AstryxLink as={Link} href="/admin/emails" hasUnderline>
+                    Email campaigns
+                  </AstryxLink>{" "}
+                  and enable the <strong>WhatsApp</strong> channel. Uses the
+                  catalog template with your subject + link - same audience as
+                  email (opted-in users with phone).
+                </Text>
+                <Text type="supporting" color="primary">
+                  Review invites: use the WhatsApp button on any order&apos;s
+                  review QR panel.
+                </Text>
+              </VStack>
+            </Banner>
+          </AstryxAnimatedItem>
+        </VStack>
       </div>
-    </div>
+    </AstryxPageFrame>
   );
 }

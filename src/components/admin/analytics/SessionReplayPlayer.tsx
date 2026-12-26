@@ -127,7 +127,7 @@ export default function SessionReplayPlayer({ sessionKey }: Props) {
         ref={containerRef}
         className='w-full overflow-hidden rounded-lg border border-gray-100 bg-gray-50 min-h-[120px]'
       />
-      <p className='text-[10px] text-gray-400'>
+      <p className='text-xs text-gray-400'>
         DOM replay · inputs masked · first-party storage (IST day buckets).
       </p>
     </div>

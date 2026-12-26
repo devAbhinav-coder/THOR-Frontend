@@ -14,14 +14,14 @@ import {
 import { formatPrice, cn } from '@/lib/utils';
 
 const BAR_COLORS = [
-  '#c5a059', // brand-500
-  '#d1ad68', // brand-400
-  '#b8924d', // brand-600
-  '#e8d4a8', // brand-200
-  '#dbbc7c', // brand-300
-  '#14192f', // navy-900
-  '#2f3d75', // navy-600
-  '#5f6dad', // navy-400
+  '#14192f',
+  '#3f4d6b',
+  '#64708a',
+  '#8c95a8',
+  '#a8b0bf',
+  '#c1c7d1',
+  '#d5dae0',
+  '#e4e7eb',
 ];
 
 type Row = { _id: string; revenue: number; units: number };
@@ -58,7 +58,7 @@ export function CategoryRevenueBarChart({
   if (!mounted) {
     return (
       <div
-        className={cn('w-full rounded-2xl bg-gradient-to-br from-gray-100 to-gray-50 animate-pulse', className)}
+        className={cn('w-full rounded-lg bg-stone-100', className)}
         style={{ height }}
       />
     );
@@ -67,7 +67,7 @@ export function CategoryRevenueBarChart({
   if (!chartData.length) {
     return (
       <div
-        className={cn('flex items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50/80 text-sm text-gray-500', className)}
+        className={cn('flex items-center justify-center rounded-lg border border-dashed border-black/[0.12] bg-stone-50 text-sm text-zinc-500', className)}
         style={{ height }}
       >
         No category revenue yet
@@ -78,9 +78,9 @@ export function CategoryRevenueBarChart({
   return (
     <div className={cn('w-full', className)}>
       {(title || subtitle) && (
-        <div className="mb-2 px-1">
-          {title && <h3 className="text-sm font-bold text-gray-900 tracking-tight">{title}</h3>}
-          {subtitle && <p className="text-[10px] text-gray-500 mt-0.5">{subtitle}</p>}
+        <div className="mb-3">
+          {title && <h3 className="text-sm font-medium text-navy-900">{title}</h3>}
+          {subtitle && <p className="mt-0.5 text-xs text-zinc-500">{subtitle}</p>}
         </div>
       )}
       <div style={{ height }} className="w-full min-h-[160px]">
@@ -91,21 +91,22 @@ export function CategoryRevenueBarChart({
             margin={{ top: 4, right: 16, left: 8, bottom: 4 }}
             barCategoryGap={10}
           >
-            <CartesianGrid strokeDasharray="4 4" stroke="#f3f4f6" horizontal={false} />
-            <XAxis type="number" tickFormatter={(v) => formatAxisRupee(v)} tick={{ fontSize: 11, fill: '#6b7280' }} axisLine={false} />
+            <CartesianGrid strokeDasharray="2 4" stroke="#e7e5e4" horizontal={false} />
+            <XAxis type="number" tickFormatter={(v) => formatAxisRupee(v)} tick={{ fontSize: 11, fill: '#71717a', fontFamily: 'ui-monospace, SFMono-Regular, monospace' }} axisLine={false} tickLine={false} />
             <YAxis
               type="category"
               dataKey="name"
-              width={100}
-              tick={{ fontSize: 11, fill: '#374151' }}
+              width={104}
+              tick={{ fontSize: 11, fill: '#52525b' }}
               axisLine={false}
               tickLine={false}
             />
             <Tooltip
               contentStyle={{
-                borderRadius: 12,
-                border: '1px solid #e5e7eb',
-                boxShadow: '0 10px 40px -10px rgba(15,23,42,0.2)',
+                borderRadius: 8,
+                border: '1px solid rgba(0,0,0,0.08)',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.06)',
+                fontSize: 12,
               }}
               formatter={(value: number, _n, item) => {
                 const row = item?.payload as { fullName?: string; units?: number };
@@ -113,12 +114,12 @@ export function CategoryRevenueBarChart({
                 return [`${formatPrice(value)}${u}`, row?.fullName || 'Category'];
               }}
             />
-            <Bar dataKey="revenue" name="Revenue" radius={[0, 6, 6, 0]} maxBarSize={28}>
+            <Bar dataKey="revenue" name="Revenue" radius={[0, 4, 4, 0]} maxBarSize={24} isAnimationActive={false}>
               {chartData.map((_, i) => (
-                <Cell 
-                  key={i} 
-                  fill={BAR_COLORS[i % BAR_COLORS.length]} 
-                  className="transition-all duration-300 hover:opacity-80 cursor-pointer drop-shadow-sm"
+                <Cell
+                  key={i}
+                  fill={i === 0 ? '#c5a059' : BAR_COLORS[i % BAR_COLORS.length]}
+                  className="transition-opacity duration-150 hover:opacity-80 cursor-pointer"
                 />
               ))}
             </Bar>

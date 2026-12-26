@@ -39,7 +39,7 @@ export default function ConversionRateChart({
     [rows],
   );
 
-  if (!mounted) return <div className="h-[160px] bg-gray-50 animate-pulse rounded-lg" />;
+  if (!mounted) return <div className="h-[160px] bg-gray-50 rounded-lg" />;
   if (!data.length) return null;
 
   return (

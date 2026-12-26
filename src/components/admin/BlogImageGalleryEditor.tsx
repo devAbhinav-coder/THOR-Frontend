@@ -234,7 +234,7 @@ export default function BlogImageGalleryEditor({
                 if (!Number.isNaN(from) && from !== index) reorder(from, index);
                 setDragIndex(null);
               }}
-              className={`flex gap-3 p-3 rounded-xl border bg-white transition-all ${
+              className={`flex gap-3 p-3 rounded-xl border bg-white transition-colors ${
                 isDragging ?
                   "opacity-50 border-brand-400 scale-[0.98]"
                 : "border-gray-200"
@@ -259,17 +259,17 @@ export default function BlogImageGalleryEditor({
 
               <div className='flex-1 min-w-0 space-y-2'>
                 <div className='flex items-center gap-2 flex-wrap'>
-                  <span className='text-xs font-black text-brand-700'>
+                  <span className='text-xs font-semibold text-brand-700'>
                     #{index}
                   </span>
 
                   <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${badge.className}`}
+                    className={`text-xs font-bold px-2 py-0.5 rounded-full ${badge.className}`}
                   >
                     {badge.label}
                   </span>
 
-                  <span className='text-[10px] text-gray-400 uppercase'>
+                  <span className='text-xs text-gray-400'>
                     {row.kind === "existing" ? "saved" : "new"}
                   </span>
                 </div>
@@ -279,7 +279,7 @@ export default function BlogImageGalleryEditor({
                     <button
                       type='button'
                       onClick={() => onSetCover(index)}
-                      className='px-2 py-1 text-[10px] font-bold rounded-md border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                      className='px-2 py-1 text-xs font-bold rounded-md border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
                     >
                       Set cover
                     </button>
@@ -288,7 +288,7 @@ export default function BlogImageGalleryEditor({
                     <button
                       type='button'
                       onClick={() => onInsertInStory(index)}
-                      className='px-2 py-1 text-[10px] font-bold rounded-md border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                      className='px-2 py-1 text-xs font-bold rounded-md border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
                     >
                       {inContent ? "In story ✓" : "Insert in story"}
                     </button>
@@ -301,7 +301,7 @@ export default function BlogImageGalleryEditor({
                           row.placement === "gallery" ? "article" : "gallery",
                       })
                     }
-                    className={`px-2 py-1 text-[10px] font-bold rounded-md border transition-colors ${
+                    className={`px-2 py-1 text-xs font-bold rounded-md border transition-colors ${
                       row.placement === "gallery" ?
                         "border-sky-400 bg-sky-100 text-sky-900"
                       : "border-gray-200 bg-white text-gray-600 hover:border-sky-300"
@@ -323,12 +323,12 @@ export default function BlogImageGalleryEditor({
                   className='w-full px-2.5 py-1.5 text-xs border border-gray-200 rounded-lg'
                 />
                 {row.layout === "split" && (
-                  <p className='text-[10px] text-violet-700 leading-snug'>
+                  <p className='text-xs text-violet-700 leading-snug'>
                     Split: add caption here for text panel, or pair with another
                     image in the Media panel above.
                   </p>
                 )}
-                <p className='text-[10px] text-gray-400'>
+                <p className='text-xs text-gray-400'>
                   {layoutLabel(row.layout)}
                 </p>
               </div>

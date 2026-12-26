@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import Link from "next/link";
 import {
   useInfiniteQuery,
@@ -11,7 +11,6 @@ import {
 import {
   Plus,
   Trash2,
-  AlertTriangle,
   Sparkles,
   CheckCircle2,
   EyeOff,
@@ -20,6 +19,7 @@ import {
   RefreshCw,
   Eye,
   Crown,
+  Search,
 } from "lucide-react";
 import { adminApi, productApi } from "@/lib/api";
 import {
@@ -27,15 +27,11 @@ import {
   fetchAdminCatalogSubcategories,
 } from "@/lib/adminCatalog";
 import AdminCategorySubcategoryFilters from "@/components/admin/shared/AdminCategorySubcategoryFilters";
-import { adminStickyToolbarCls } from "@/components/admin/shared/adminStickyToolbarCls";
 import { Product } from "@/types";
 import { sumVariantStock, variantStockSummary } from "@/lib/productStock";
 import { adminProductListThumbnail } from "@/lib/adminProductDisplay";
 import OrderLineThumbnail from "@/components/orders/OrderLineThumbnail";
 import { getProductPriceDisplay } from "@/lib/productPricing";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { SearchField } from "@/components/ui/SearchField";
 import ProductFormModal from "@/components/admin/ProductFormModal";
 import AdminPremiumBadge, {
   isAdminPremiumProduct,
@@ -50,6 +46,39 @@ import ProductSalesBreakdownModal, {
 import ProductViewsBreakdownModal, {
   type ProductViewsBreakdownTarget,
 } from "@/components/admin/inventory/ProductViewsBreakdownModal";
+import {
+  AstryxAnimatedItem,
+  AstryxPageFrame,
+  AstryxSection,
+} from "@/components/admin/astryx";
+import { AlertDialog } from "@astryxdesign/core/AlertDialog";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Center } from "@astryxdesign/core/Center";
+import { Divider } from "@astryxdesign/core/Divider";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { HStack, VStack } from "@astryxdesign/core/Layout";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@astryxdesign/core/SegmentedControl";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from "@astryxdesign/core/Table";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
 
 /** Admin "sold" = lifetime units in paid orders (same as Inventory / Revenue / Analytics). */
 function adminSoldUnits(p: Product): number {
@@ -57,6 +86,28 @@ function adminSoldUnits(p: Product): number {
 }
 
 type QuickFilter = "all" | "featured" | "active" | "inactive" | "premium";
+type SortValue =
+  | "-createdAt"
+  | "-viewCount"
+  | "viewCount"
+  | "-soldCount"
+  | "soldCount";
+
+const SORT_OPTIONS: { value: SortValue; label: string }[] = [
+  { value: "-createdAt", label: "Newest" },
+  { value: "-soldCount", label: "Top sold" },
+  { value: "soldCount", label: "Least sold" },
+  { value: "-viewCount", label: "Most views" },
+  { value: "viewCount", label: "Least views" },
+];
+
+const QUICK_FILTER_OPTIONS = [
+  { id: "all" as const, label: "All", icon: null },
+  { id: "premium" as const, label: "Premium", icon: Crown },
+  { id: "featured" as const, label: "Featured", icon: Sparkles },
+  { id: "active" as const, label: "Active", icon: CheckCircle2 },
+  { id: "inactive" as const, label: "Inactive", icon: EyeOff },
+];
 
 const PAGE_LIMIT = 20;
 
@@ -153,9 +204,7 @@ export default function AdminProductsPage() {
   const [quickFilter, setQuickFilter] = useState<QuickFilter>("all");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [subcategoryFilter, setSubcategoryFilter] = useState("");
-  const [sortBy, setSortBy] = useState<
-    "-createdAt" | "-viewCount" | "viewCount" | "-soldCount" | "soldCount"
-  >("-createdAt");
+  const [sortBy, setSortBy] = useState<SortValue>("-createdAt");
   const [viewMode, setViewMode] = useState<"table" | "grid">("table");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editProduct, setEditProduct] = useState<Product | null>(null);
@@ -225,7 +274,19 @@ export default function AdminProductsPage() {
     },
   });
 
-  const products = data?.pages.flatMap((p) => p.products) ?? [];
+  const products = useMemo(() => {
+    const seen = new Set<string>();
+    const out: Product[] = [];
+    for (const page of data?.pages ?? []) {
+      for (const product of page.products) {
+        if (!seen.has(product._id)) {
+          seen.add(product._id);
+          out.push(product);
+        }
+      }
+    }
+    return out;
+  }, [data?.pages]);
   const pagination = data?.pages.at(-1)?.pagination ?? {
     currentPage: 1,
     totalPages: 1,
@@ -359,30 +420,42 @@ export default function AdminProductsPage() {
     return { total, breakdown };
   };
 
-  const stockClass = (total: number) => {
-    if (total === 0) return "text-red-600";
-    if (total < LOW_STOCK_ALERT_EXCLUSIVE_MAX) return "text-amber-600";
-    return "text-green-600";
+  const stockColor = (total: number): string => {
+    if (total === 0) return "var(--color-text-error)";
+    if (total < LOW_STOCK_ALERT_EXCLUSIVE_MAX)
+      return "var(--color-text-warning)";
+    return "var(--color-text-success)";
   };
 
   const renderPrice = (product: Product) => {
     const d = getProductPriceDisplay(product);
     return (
-      <>
-        <p className='text-sm font-bold text-gray-900 leading-tight'>
+      <VStack gap={0.5}>
+        <Text
+          type="body"
+          weight="semibold"
+          color="primary"
+          hasTabularNumbers
+          style={{ lineHeight: 1.2 }}
+        >
           {d.sellLabel}
-        </p>
-        {d.mrpLabel && (
-          <p className='text-[11px] font-semibold text-gray-400 line-through mt-0.5'>
+        </Text>
+        {d.mrpLabel ? (
+          <Text
+            type="supporting"
+            color="disabled"
+            hasTabularNumbers
+            style={{ textDecoration: "line-through" }}
+          >
             MRP {d.mrpLabel}
-          </p>
-        )}
-        {d.spreadNote && (
-          <p className='text-[10px] font-medium text-brand-600 mt-0.5'>
+          </Text>
+        ) : null}
+        {d.spreadNote ? (
+          <Text type="supporting" color="accent">
             {d.spreadNote}
-          </p>
-        )}
-      </>
+          </Text>
+        ) : null}
+      </VStack>
     );
   };
 
@@ -391,173 +464,577 @@ export default function AdminProductsPage() {
   };
 
   return (
-    <div className='p-3 sm:p-5 lg:p-6 w-full min-w-0 space-y-4'>
-      {loadError && !isLoading && (
+    <AstryxPageFrame gap={4}>
+      {loadError && !isLoading ? (
         <AdminErrorState
-          title='Couldn’t load products'
-          message='Verify the API is reachable and you are signed in as admin.'
+          title="Couldn’t load products"
+          message="Verify the API is reachable and you are signed in as admin."
           onRetry={() => void refetch()}
         />
-      )}
+      ) : null}
 
-      {!loadError && (
-        <section className='rounded-2xl border border-gray-200/80 bg-white shadow-[0_16px_40px_-24px_rgba(15,23,42,0.15)] flex flex-col'>
+      {!loadError ? (
+        <AstryxSection padding={0} index={0}>
+          {/* Toolbar */}
           <div
-            className={`${adminStickyToolbarCls} rounded-t-2xl px-3 sm:px-5 py-3 flex flex-wrap items-center gap-2`}
+            className="astryx-sticky-surface"
+            style={{
+              position: "sticky",
+              top: 0,
+              zIndex: 20,
+              padding: "var(--spacing-3, 12px) var(--spacing-4, 16px)",
+              backgroundColor: "var(--color-background-surface)",
+              borderTopLeftRadius: "var(--radius-card, 12px)",
+              borderTopRightRadius: "var(--radius-card, 12px)",
+            }}
           >
-            <h1 className='text-lg sm:text-xl font-serif font-bold text-gray-900 tracking-tight shrink-0 mr-0.5'>
-              Products
-            </h1>
-            <span
-              className='hidden sm:block h-6 w-px bg-gray-200 shrink-0'
-              aria-hidden
-            />
-            <SearchField
-              value={search}
-              onChange={setSearch}
-              placeholder='Search name, SKU…'
-              size='compact'
-              isLoading={isLoading && search.trim() !== debouncedSearch}
-              className='w-full min-w-[10rem] sm:w-[11.5rem] shrink-0'
-              aria-label='Search products'
-            />
-            <AdminCategorySubcategoryFilters
-              categories={productCategoryOptions}
-              allSubcategories={catalogSubcategories}
-              categoryValue={categoryFilter}
-              subcategoryValue={subcategoryFilter}
-              onCategoryChange={setCategoryFilter}
-              onSubcategoryChange={setSubcategoryFilter}
-            />
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className='h-9 px-2.5 rounded-xl border border-gray-200 bg-white text-[11px] font-semibold text-gray-700 focus:ring-2 focus:ring-brand-500 focus:outline-none shrink-0'
-            >
-              <option value='-createdAt'>Newest</option>
-              <option value='-soldCount'>Top sold</option>
-              <option value='soldCount'>Least sold</option>
-              <option value='-viewCount'>Most views</option>
-              <option value='viewCount'>Least views</option>
-            </select>
-            <span className='hidden sm:inline-flex items-center h-9 rounded-lg bg-gray-50 border border-gray-100 px-2 text-[11px] font-semibold text-gray-500 tabular-nums shrink-0'>
-              {filtered.length}/{pagination.totalProducts || products.length}
-            </span>
-            <div className='flex items-center rounded-xl border border-gray-200 overflow-hidden bg-white shrink-0'>
-              <button
-                type='button'
-                onClick={() => setViewMode("table")}
-                className={`h-9 w-9 grid place-items-center ${viewMode === "table" ? "bg-navy-900 text-white" : "text-gray-500 hover:bg-gray-50"}`}
-                title='List view'
-              >
-                <List className='h-4 w-4' />
-              </button>
-              <button
-                type='button'
-                onClick={() => setViewMode("grid")}
-                className={`h-9 w-9 grid place-items-center ${viewMode === "grid" ? "bg-navy-900 text-white" : "text-gray-500 hover:bg-gray-50"}`}
-                title='Grid view'
-              >
-                <LayoutGrid className='h-4 w-4' />
-              </button>
-            </div>
-            {[
-              { id: "all", label: "All" },
-              { id: "premium", label: "Premium", icon: Crown },
-              { id: "featured", label: "Featured", icon: Sparkles },
-              { id: "active", label: "Active", icon: CheckCircle2 },
-              { id: "inactive", label: "Inactive", icon: EyeOff },
-            ].map((f) => {
-              const Icon = (f as any).icon as any;
-              const active = quickFilter === (f as any).id;
-              return (
-                <button
-                  key={f.id}
-                  type='button'
-                  onClick={() => setQuickFilter(f.id as any)}
-                  className={[
-                    "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors shrink-0",
-                    active ?
-                      "bg-brand-600 text-white border-brand-600"
-                    : "bg-white text-gray-600 border-gray-200 hover:border-brand-200 hover:bg-brand-50/80",
-                  ].join(" ")}
-                >
-                  {Icon ?
-                    <Icon className='h-3 w-3' />
-                  : null}
-                  {f.label}
-                </button>
-              );
-            })}
-            <div className='flex items-center gap-1.5 shrink-0 sm:ml-auto'>
-              <button
-                type='button'
-                onClick={handleRefresh}
-                disabled={isRefreshing || isLoading}
-                title='Refresh list'
-                aria-label='Refresh products'
-                className='h-9 w-9 grid place-items-center rounded-xl border border-gray-200 bg-white text-gray-600 hover:border-brand-200 hover:bg-brand-50/80 hover:text-brand-700 transition-colors disabled:opacity-50'
-              >
-                <RefreshCw
-                  className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
-                />
-              </button>
-              <Link
-                href='/shop'
-                target='_blank'
-                rel='noreferrer'
-                title='Open storefront'
-                aria-label='View store'
-                className='h-9 w-9 grid place-items-center rounded-xl border border-gray-200 bg-white text-brand-600 hover:border-brand-200 hover:bg-brand-50/80 transition-colors'
-              >
-                <Eye className='h-4 w-4' />
-              </Link>
-              <Button
-                type='button'
-                variant='brand'
-                size='sm'
-                className='h-9 rounded-xl px-2.5 gap-1 text-xs font-bold'
-                onClick={() => {
-                  setEditProduct(null);
-                  setIsModalOpen(true);
+            <HStack gap={2} vAlign="center" wrap="wrap">
+              <Heading level={1} color="primary" style={{ fontSize: "var(--font-size-lg, 18px)", flexShrink: 0 }}>
+                Products
+              </Heading>
+
+              <div
+                aria-hidden
+                className="hidden sm:block"
+                style={{
+                  width: 1,
+                  height: 22,
+                  backgroundColor: "var(--color-border)",
+                  flexShrink: 0,
                 }}
+              />
+
+              <div style={{ minWidth: 160, flex: "0 1 190px" }}>
+                <TextInput
+                  label="Search products"
+                  isLabelHidden
+                  size="sm"
+                  type="search"
+                  value={search}
+                  onChange={setSearch}
+                  placeholder="Search name, SKU…"
+                  isLoading={isLoading && search.trim() !== debouncedSearch}
+                  startIcon={<Icon icon={Search as IconType} size="sm" />}
+                  hasClear
+                />
+              </div>
+
+              <AdminCategorySubcategoryFilters
+                categories={productCategoryOptions}
+                allSubcategories={catalogSubcategories}
+                categoryValue={categoryFilter}
+                subcategoryValue={subcategoryFilter}
+                onCategoryChange={setCategoryFilter}
+                onSubcategoryChange={setSubcategoryFilter}
+              />
+
+              <div style={{ width: 132 }}>
+                <Selector
+                  label="Sort products"
+                  isLabelHidden
+                  size="sm"
+                  options={SORT_OPTIONS}
+                  value={sortBy}
+                  onChange={(val) => setSortBy(val as SortValue)}
+                />
+              </div>
+
+              <span className="hidden sm:inline-flex">
+                <Badge
+                  variant="neutral"
+                  label={`${filtered.length}/${pagination.totalProducts || products.length}`}
+                />
+              </span>
+
+              <SegmentedControl
+                label="View mode"
+                size="sm"
+                value={viewMode}
+                onChange={(val) => setViewMode(val as "table" | "grid")}
               >
-                <Plus className='h-4 w-4' />
-                Add
-              </Button>
-            </div>
+                <SegmentedControlItem
+                  value="table"
+                  label="List view"
+                  isLabelHidden
+                  icon={<Icon icon={List as IconType} size="sm" />}
+                />
+                <SegmentedControlItem
+                  value="grid"
+                  label="Grid view"
+                  isLabelHidden
+                  icon={<Icon icon={LayoutGrid as IconType} size="sm" />}
+                />
+              </SegmentedControl>
+
+              <HStack gap={1.5} wrap="wrap">
+                {QUICK_FILTER_OPTIONS.map((f) => {
+                  const FilterIcon = f.icon;
+                  const active = quickFilter === f.id;
+                  return (
+                    <Button
+                      key={f.id}
+                      label={f.label}
+                      size="sm"
+                      variant={active ? "primary" : "secondary"}
+                      icon={
+                        FilterIcon ? (
+                          <Icon icon={FilterIcon as IconType} size="sm" />
+                        ) : undefined
+                      }
+                      onClick={() => setQuickFilter(f.id)}
+                    />
+                  );
+                })}
+              </HStack>
+
+              <HStack
+                gap={1.5}
+                vAlign="center"
+                style={{ marginLeft: "auto", flexShrink: 0 }}
+              >
+                <Button
+                  label="Refresh products"
+                  isIconOnly
+                  size="sm"
+                  variant="secondary"
+                  tooltip="Refresh list"
+                  isLoading={isRefreshing}
+                  isDisabled={isRefreshing || isLoading}
+                  icon={
+                    !isRefreshing ? (
+                      <Icon icon={RefreshCw as IconType} size="sm" />
+                    ) : undefined
+                  }
+                  onClick={handleRefresh}
+                />
+                <Button
+                  label="View store"
+                  isIconOnly
+                  size="sm"
+                  variant="secondary"
+                  tooltip="Open storefront"
+                  as={Link}
+                  href="/shop"
+                  target="_blank"
+                  rel="noreferrer"
+                  icon={<Icon icon={Eye as IconType} size="sm" />}
+                />
+                <Button
+                  label="Add"
+                  size="sm"
+                  variant="primary"
+                  icon={<Icon icon={Plus as IconType} size="sm" />}
+                  onClick={() => {
+                    setEditProduct(null);
+                    setIsModalOpen(true);
+                  }}
+                />
+              </HStack>
+            </HStack>
           </div>
 
+          <Divider />
+
           {/* Desktop / Tablet - List View */}
-          {viewMode === "table" && (
-            <div className='hidden md:block overflow-x-auto overflow-y-hidden'>
-              <table className='w-full min-w-[700px] text-sm border-collapse'>
-                <thead>
-                  <tr className='bg-gradient-to-r from-gray-50/80 to-white text-xs text-gray-500 uppercase tracking-wider border-b border-gray-100'>
-                    <th className='text-left px-5 py-4 font-bold'>Product</th>
-                    <th className='text-left px-4 py-4 font-bold'>Category</th>
-                    <th className='text-left px-4 py-4 font-bold'>Price</th>
-                    <th className='text-left px-4 py-4 font-bold'>Stock</th>
-                    <th className='text-left px-4 py-4 font-bold'>Metrics</th>
-                    <th className='text-left px-4 py-4 font-bold'>Status</th>
-                    <th className='text-right px-5 py-4 font-bold w-14' />
-                  </tr>
-                </thead>
-                <tbody className='divide-y divide-gray-50'>
-                  {isLoading ?
-                    [...Array(5)].map((_, i) => (
-                      <tr key={i}>
-                        <td colSpan={7} className='px-4 py-3'>
-                          <div className='h-4 bg-gray-100 rounded animate-pulse' />
-                        </td>
-                      </tr>
+          {viewMode === "table" ? (
+            <div
+              key="table-desktop"
+              className="hidden md:block astryx-panel-switch"
+              style={{ overflowX: "auto", overflowY: "hidden" }}
+            >
+              <Table density="balanced" dividers="rows" hasHover>
+                <TableHeader>
+                  <TableRow isHeaderRow>
+                    <TableHeaderCell>Product</TableHeaderCell>
+                    <TableHeaderCell>Category</TableHeaderCell>
+                    <TableHeaderCell>Price</TableHeaderCell>
+                    <TableHeaderCell>Stock</TableHeaderCell>
+                    <TableHeaderCell>Metrics</TableHeaderCell>
+                    <TableHeaderCell>Status</TableHeaderCell>
+                    <TableHeaderCell style={{ width: 56 }} />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {isLoading
+                    ? [...Array(5)].map((_, i) => (
+                        <TableRow key={i}>
+                          <TableCell colSpan={7}>
+                            <Skeleton
+                              width="100%"
+                              height={18}
+                              radius={1}
+                              index={i}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    : filtered.map((product) => {
+                        const sm = stockMeta(product);
+                        return (
+                          <TableRow
+                            key={product._id}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => openProductEditor(product)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                openProductEditor(product);
+                              }
+                            }}
+                            className="group astryx-row-interactive"
+                            style={{ cursor: "pointer" }}
+                          >
+                            <TableCell>
+                              <HStack gap={3} vAlign="center">
+                                <div
+                                  style={{
+                                    width: 40,
+                                    aspectRatio: "3/4",
+                                    flexShrink: 0,
+                                  }}
+                                >
+                                  <OrderLineThumbnail
+                                    image={adminProductListThumbnail(product)}
+                                    name={product.name}
+                                    className="h-full w-full rounded-lg shadow-sm"
+                                    sizes="40px"
+                                  />
+                                </div>
+                                <VStack gap={1} style={{ minWidth: 0 }}>
+                                  <Text
+                                    type="body"
+                                    weight="semibold"
+                                    color="primary"
+                                    maxLines={1}
+                                    style={{ maxWidth: 200 }}
+                                  >
+                                    {product.name}
+                                  </Text>
+                                  <HStack gap={1.5} vAlign="center" wrap="wrap">
+                                    {isAdminPremiumProduct(product) ? (
+                                      <AdminPremiumBadge compact />
+                                    ) : null}
+                                    {product.isFeatured ? (
+                                      <Badge variant="info" label="Featured" />
+                                    ) : null}
+                                    {product.fabric ? (
+                                      <Text type="supporting" color="secondary">
+                                        {product.fabric}
+                                      </Text>
+                                    ) : null}
+                                  </HStack>
+                                </VStack>
+                              </HStack>
+                            </TableCell>
+                            <TableCell>
+                              <VStack gap={0.5}>
+                                <Text
+                                  type="body"
+                                  weight="medium"
+                                  color="primary"
+                                >
+                                  {product.category}
+                                </Text>
+                                {product.subcategory ? (
+                                  <Text type="supporting" color="secondary">
+                                    {product.subcategory}
+                                  </Text>
+                                ) : null}
+                              </VStack>
+                            </TableCell>
+                            <TableCell>{renderPrice(product)}</TableCell>
+                            <TableCell>
+                              <VStack gap={0.5}>
+                                <Text
+                                  type="body"
+                                  weight="semibold"
+                                  hasTabularNumbers
+                                  style={{ color: stockColor(sm.total) }}
+                                >
+                                  {sm.total === 0
+                                    ? "Out of stock"
+                                    : `${sm.total} in stock`}
+                                </Text>
+                                {sm.breakdown ? (
+                                  <span
+                                    title="Stock per variant"
+                                    style={{ maxWidth: 140 }}
+                                  >
+                                    <Text type="supporting" color="secondary">
+                                      {sm.breakdown}
+                                    </Text>
+                                  </span>
+                                ) : null}
+                              </VStack>
+                            </TableCell>
+                            <TableCell>
+                              <VStack gap={1} hAlign="start">
+                                <Button
+                                  label={`${adminSoldUnits(product)} sold`}
+                                  size="sm"
+                                  variant="secondary"
+                                  tooltip="Paid-order units · click for channel / order breakdown"
+                                  icon={
+                                    <Icon icon={List as IconType} size="sm" />
+                                  }
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openSales(product);
+                                  }}
+                                />
+                                <Button
+                                  label={`${product.viewCount || 0} views`}
+                                  size="sm"
+                                  variant="ghost"
+                                  tooltip="Unique shopper views · click for source / device / day breakdown"
+                                  icon={
+                                    <Icon icon={Eye as IconType} size="sm" />
+                                  }
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openViews(product);
+                                  }}
+                                />
+                              </VStack>
+                            </TableCell>
+                            <TableCell>
+                              <Badge
+                                variant={product.isActive ? "success" : "error"}
+                                label={product.isActive ? "Active" : "Inactive"}
+                              />
+                            </TableCell>
+                            <TableCell style={{ textAlign: "right" }}>
+                              <div className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+                                <Button
+                                  label="Delete product"
+                                  isIconOnly
+                                  size="sm"
+                                  variant="ghost"
+                                  tooltip="Delete product"
+                                  icon={
+                                    <Icon icon={Trash2 as IconType} size="sm" />
+                                  }
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setDeleteConfirm(product._id);
+                                  }}
+                                />
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                </TableBody>
+              </Table>
+            </div>
+          ) : null}
+
+          {/* Desktop / Tablet - Grid View */}
+          {viewMode === "grid" ? (
+            <div
+              key="grid-desktop"
+              className="hidden md:block astryx-panel-switch"
+              style={{ padding: "var(--spacing-4, 16px)" }}
+            >
+              <Grid columns={{ minWidth: 230, max: 4 }} gap={4}>
+                {isLoading
+                  ? [...Array(8)].map((_, i) => (
+                      <Card key={i} padding={0} style={{ overflow: "hidden" }}>
+                        <div style={{ aspectRatio: "3/4" }}>
+                          <Skeleton
+                            width="100%"
+                            height="100%"
+                            radius={0}
+                            index={i}
+                          />
+                        </div>
+                        <div style={{ padding: "var(--spacing-3, 12px)" }}>
+                          <Skeleton
+                            width="70%"
+                            height={16}
+                            radius={1}
+                            index={i + 1}
+                          />
+                        </div>
+                      </Card>
                     ))
-                  : filtered.map((product) => {
+                  : filtered.map((product, idx) => {
                       const sm = stockMeta(product);
                       return (
-                        <tr
-                          key={product._id}
-                          role='button'
+                        <AstryxAnimatedItem key={product._id} index={idx}>
+                          <Card
+                            padding={0}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => openProductEditor(product)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                openProductEditor(product);
+                              }
+                            }}
+                            className="group astryx-interactive-card"
+                            style={{
+                              position: "relative",
+                              overflow: "hidden",
+                              cursor: "pointer",
+                              height: "100%",
+                            }}
+                          >
+                            <div
+                              style={{
+                                position: "relative",
+                                width: "100%",
+                                aspectRatio: "3/4",
+                                backgroundColor: "var(--color-background-muted)",
+                              }}
+                            >
+                              <OrderLineThumbnail
+                                image={adminProductListThumbnail(product)}
+                                name={product.name}
+                                className="h-full w-full rounded-none border-0"
+                                sizes="320px"
+                              />
+                            </div>
+                            <div style={{ padding: "var(--spacing-3, 12px)" }}>
+                              <VStack gap={2}>
+                                <VStack gap={0.5}>
+                                  <Text
+                                    type="body"
+                                    weight="semibold"
+                                    color="primary"
+                                    className="line-clamp-2"
+                                  >
+                                    {product.name}
+                                  </Text>
+                                  <Text type="supporting" color="secondary">
+                                    {product.category}
+                                    {product.subcategory
+                                      ? ` · ${product.subcategory}`
+                                      : ""}
+                                  </Text>
+                                </VStack>
+
+                                <HStack hAlign="between" vAlign="center" gap={2}>
+                                  {renderPrice(product)}
+                                  <Badge
+                                    variant={
+                                      product.isActive ? "success" : "error"
+                                    }
+                                    label={
+                                      product.isActive ? "Active" : "Inactive"
+                                    }
+                                  />
+                                </HStack>
+
+                                <VStack gap={0.5}>
+                                  <Text
+                                    type="supporting"
+                                    weight="semibold"
+                                    hasTabularNumbers
+                                    style={{ color: stockColor(sm.total) }}
+                                  >
+                                    {sm.total === 0
+                                      ? "Out of stock"
+                                      : `${sm.total} in stock`}
+                                  </Text>
+                                  {sm.breakdown ? (
+                                    <Text type="supporting" color="disabled">
+                                      Variants: {sm.breakdown}
+                                    </Text>
+                                  ) : null}
+                                </VStack>
+
+                                <Divider />
+
+                                <HStack hAlign="between" vAlign="center">
+                                  <Button
+                                    label={String(product.viewCount || 0)}
+                                    variant="ghost"
+                                    size="sm"
+                                    tooltip="Unique shopper views · click for source / device / day breakdown"
+                                    icon={
+                                      <Icon icon={Eye as IconType} size="sm" />
+                                    }
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      openViews(product);
+                                    }}
+                                  />
+                                  <Button
+                                    label={`${adminSoldUnits(product)} sold`}
+                                    variant="secondary"
+                                    size="sm"
+                                    tooltip="Paid-order units · click for channel / order breakdown"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      openSales(product);
+                                    }}
+                                  />
+                                </HStack>
+                              </VStack>
+                            </div>
+
+                            <div
+                              className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
+                              style={{
+                                position: "absolute",
+                                top: "var(--spacing-2, 8px)",
+                                right: "var(--spacing-2, 8px)",
+                                zIndex: 10,
+                              }}
+                            >
+                              <Button
+                                label="Delete product"
+                                isIconOnly
+                                size="sm"
+                                variant="secondary"
+                                tooltip="Delete product"
+                                icon={
+                                  <Icon icon={Trash2 as IconType} size="sm" />
+                                }
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setDeleteConfirm(product._id);
+                                }}
+                              />
+                            </div>
+                          </Card>
+                        </AstryxAnimatedItem>
+                      );
+                    })}
+              </Grid>
+            </div>
+          ) : null}
+
+          {/* Mobile cards - List view */}
+          {viewMode === "table" ? (
+            <div className="md:hidden">
+              {isLoading ? (
+                <VStack gap={0}>
+                  {[...Array(6)].map((_, i) => (
+                    <div key={i}>
+                      <div style={{ padding: "var(--spacing-4, 16px)" }}>
+                        <Skeleton
+                          width="100%"
+                          height={20}
+                          radius={1}
+                          index={i}
+                        />
+                      </div>
+                      {i < 5 ? <Divider /> : null}
+                    </div>
+                  ))}
+                </VStack>
+              ) : (
+                <VStack gap={0}>
+                  {filtered.map((product, idx) => {
+                    const sm = stockMeta(product);
+                    return (
+                      <div key={product._id}>
+                        <div
+                          role="button"
                           tabIndex={0}
                           onClick={() => openProductEditor(product)}
                           onKeyDown={(e) => {
@@ -566,485 +1043,277 @@ export default function AdminProductsPage() {
                               openProductEditor(product);
                             }
                           }}
-                          className='group cursor-pointer hover:bg-brand-50/40 transition-all hover:shadow-[inset_4px_0_0_0_#0284c7] hover:bg-gradient-to-r hover:from-brand-50/50 hover:to-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-500'
-                        >
-                          <td className='px-5 py-3'>
-                            <div className='flex items-center gap-3'>
-                              <div
-                                className='w-10 flex-shrink-0'
-                                style={{ aspectRatio: "3/4" }}
-                              >
-                                <OrderLineThumbnail
-                                  image={adminProductListThumbnail(product)}
-                                  name={product.name}
-                                  className='h-full w-full rounded-lg shadow-sm group-hover:shadow transition-shadow'
-                                  sizes='40px'
-                                />
-                              </div>
-                              <div className='min-w-0'>
-                                <p className='text-sm font-bold text-gray-900 truncate max-w-[200px] group-hover:text-brand-700 transition-colors'>
-                                  {product.name}
-                                </p>
-                                <div className='flex items-center gap-1.5 mt-1 flex-wrap'>
-                                  {isAdminPremiumProduct(product) && (
-                                    <AdminPremiumBadge compact />
-                                  )}
-                                  {product.isFeatured && (
-                                    <Badge
-                                      variant='brand'
-                                      className='text-[10px] px-1.5 py-0'
-                                    >
-                                      Featured
-                                    </Badge>
-                                  )}
-                                  {product.fabric && (
-                                    <span className='text-xs font-semibold text-gray-500'>
-                                      {product.fabric}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          </td>
-                          <td className='px-4 py-3'>
-                            <span className='text-sm font-semibold text-gray-700 group-hover:text-gray-900'>
-                              {product.category}
-                            </span>
-                            {product.subcategory ?
-                              <p className='text-[11px] font-medium text-gray-500 mt-0.5'>
-                                {product.subcategory}
-                              </p>
-                            : null}
-                          </td>
-                          <td className='px-4 py-3'>{renderPrice(product)}</td>
-                          <td className='px-4 py-3'>
-                            <div>
-                              <span
-                                className={`text-sm font-bold ${stockClass(sm.total)}`}
-                              >
-                                {sm.total === 0 ?
-                                  "Out of stock"
-                                : `${sm.total} in stock`}
-                              </span>
-                              {sm.breakdown && (
-                                <p
-                                  className='text-[10px] font-semibold text-gray-500 mt-0.5 max-w-[140px]'
-                                  title='Stock per variant'
-                                >
-                                  {sm.breakdown}
-                                </p>
-                              )}
-                            </div>
-                          </td>
-                          <td className='px-4 py-3 text-xs'>
-                            <div className='flex flex-col gap-1 items-start'>
-                              <button
-                                type='button'
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  openSales(product);
-                                }}
-                                title='Paid-order units · click for channel / order breakdown'
-                                className='inline-flex items-center gap-1 bg-white text-gray-600 px-2 py-0.5 rounded-md font-bold border border-gray-200 shadow-sm hover:border-brand-300 hover:text-brand-700 hover:bg-brand-50/60 transition-colors'
-                              >
-                                <List className='h-3 w-3 text-gray-400' />{" "}
-                                {adminSoldUnits(product)} sold
-                              </button>
-                              <button
-                                type='button'
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  openViews(product);
-                                }}
-                                title='Unique shopper views · click for source / device / day breakdown'
-                                className='inline-flex items-center gap-1 bg-indigo-50/50 text-indigo-700 px-2 py-0.5 rounded-md font-bold border border-indigo-100 shadow-sm hover:bg-indigo-100/70 hover:border-indigo-200 transition-colors'
-                              >
-                                <Eye className='h-3 w-3 text-indigo-400' />
-                                {product.viewCount || 0} views
-                              </button>
-                            </div>
-                          </td>
-                          <td className='px-4 py-3'>
-                            <Badge
-                              variant={product.isActive ? "success" : "error"}
-                              className='text-[11px] font-bold'
-                            >
-                              {product.isActive ? "Active" : "Inactive"}
-                            </Badge>
-                          </td>
-                          <td className='px-5 py-3'>
-                            <div className='flex items-center justify-end opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity'>
-                              <button
-                                type='button'
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setDeleteConfirm(product._id);
-                                }}
-                                className='p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200'
-                                title='Delete product'
-                                aria-label='Delete product'
-                              >
-                                <Trash2 className='h-4 w-4' />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  }
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {viewMode === "grid" && (
-            <div className='hidden md:grid grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 p-4'>
-              {isLoading ?
-                [...Array(8)].map((_, i) => (
-                  <div
-                    key={i}
-                    className='h-72 rounded-2xl bg-gray-100 animate-pulse'
-                  />
-                ))
-              : filtered.map((product) => {
-                  const sm = stockMeta(product);
-                  return (
-                    <div
-                      key={product._id}
-                      role='button'
-                      tabIndex={0}
-                      onClick={() => openProductEditor(product)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          openProductEditor(product);
-                        }
-                      }}
-                      className='group relative rounded-2xl border border-gray-100 bg-white overflow-hidden shadow-sm hover:shadow-lg hover:border-brand-200/80 transition-all cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500'
-                    >
-                      <div
-                        className='relative w-full bg-gray-100'
-                        style={{ aspectRatio: "3/4" }}
-                      >
-                        <OrderLineThumbnail
-                          image={adminProductListThumbnail(product)}
-                          name={product.name}
-                          className='h-full w-full rounded-none border-0'
-                          sizes='320px'
-                        />
-                      </div>
-                      <div className='p-3'>
-                        <p className='text-sm font-semibold text-gray-900 line-clamp-2'>
-                          {product.name}
-                        </p>
-                        <p className='text-xs text-gray-500 mt-1'>
-                          {product.category}
-                          {product.subcategory ?
-                            ` · ${product.subcategory}`
-                          : ""}
-                        </p>
-                        <div className='mt-2 flex items-center justify-between'>
-                          {renderPrice(product)}
-                          <Badge
-                            variant={product.isActive ? "success" : "error"}
-                            className='text-[11px]'
-                          >
-                            {product.isActive ? "Active" : "Inactive"}
-                          </Badge>
-                        </div>
-                        <p
-                          className={`text-xs font-semibold mt-1.5 ${stockClass(sm.total)}`}
-                        >
-                          {sm.total === 0 ?
-                            "Out of stock"
-                          : `${sm.total} in stock`}
-                          {sm.breakdown && (
-                            <span className='block font-normal text-gray-400 text-[10px]'>
-                              Variants: {sm.breakdown}
-                            </span>
-                          )}
-                        </p>
-                        <div className='mt-2.5 pt-2.5 border-t border-gray-100 flex items-center justify-between text-xs font-medium text-gray-500'>
-                          <button
-                            type='button'
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openViews(product);
-                            }}
-                            title='Unique shopper views · click for source / device / day breakdown'
-                            className='flex items-center gap-1 px-1.5 py-0.5 -ml-1.5 rounded-md hover:bg-indigo-50 hover:text-indigo-700 transition-colors'
-                          >
-                            <Eye className='h-3.5 w-3.5 text-gray-400' />
-                            {product.viewCount || 0}
-                          </button>
-                          <button
-                            type='button'
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openSales(product);
-                            }}
-                            title='Paid-order units · click for channel / order breakdown'
-                            className='text-navy-700 bg-navy-50 px-2.5 py-0.5 rounded-full hover:bg-navy-100 transition-colors'
-                          >
-                            {adminSoldUnits(product)} sold
-                          </button>
-                        </div>
-                        <button
-                          type='button'
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setDeleteConfirm(product._id);
+                          className="astryx-row-interactive"
+                          style={{
+                            padding: "var(--spacing-4, 16px)",
+                            cursor: "pointer",
                           }}
-                          className='absolute top-2 right-2 z-10 p-2 rounded-xl bg-white/90 text-gray-500 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 hover:text-red-600 hover:bg-red-50 shadow-sm border border-gray-100 transition-all'
-                          title='Delete product'
-                          aria-label='Delete product'
                         >
-                          <Trash2 className='h-4 w-4' />
-                        </button>
+                          <HStack gap={3} vAlign="start">
+                            <div
+                              style={{
+                                width: 64,
+                                aspectRatio: "3/4",
+                                flexShrink: 0,
+                              }}
+                            >
+                              <OrderLineThumbnail
+                                image={adminProductListThumbnail(product)}
+                                name={product.name}
+                                className="h-full w-full rounded-xl"
+                                sizes="64px"
+                              />
+                            </div>
+                            <VStack gap={1.5} style={{ flex: 1, minWidth: 0 }}>
+                              <VStack gap={0.5}>
+                                <Text
+                                  type="body"
+                                  weight="semibold"
+                                  color="primary"
+                                  maxLines={1}
+                                >
+                                  {product.name}
+                                </Text>
+                                <Text type="supporting" color="secondary">
+                                  {product.category}
+                                  {product.subcategory
+                                    ? ` · ${product.subcategory}`
+                                    : ""}
+                                  {product.fabric ? ` · ${product.fabric}` : ""}
+                                </Text>
+                              </VStack>
+                              {renderPrice(product)}
+                              <HStack gap={2} vAlign="center" wrap="wrap">
+                                {isAdminPremiumProduct(product) ? (
+                                  <AdminPremiumBadge compact />
+                                ) : null}
+                                {product.isFeatured ? (
+                                  <Badge variant="info" label="Featured" />
+                                ) : null}
+                                <Badge
+                                  variant={
+                                    product.isActive ? "success" : "error"
+                                  }
+                                  label={
+                                    product.isActive ? "Active" : "Inactive"
+                                  }
+                                />
+                                <Text
+                                  type="supporting"
+                                  weight="semibold"
+                                  hasTabularNumbers
+                                  style={{ color: stockColor(sm.total) }}
+                                >
+                                  {sm.total === 0
+                                    ? "Out of stock"
+                                    : `${sm.total} in stock`}
+                                </Text>
+                              </HStack>
+                              {sm.breakdown ? (
+                                <Text type="supporting" color="disabled">
+                                  Variants: {sm.breakdown}
+                                </Text>
+                              ) : null}
+                            </VStack>
+                            <Button
+                              label="Delete product"
+                              isIconOnly
+                              size="sm"
+                              variant="secondary"
+                              icon={
+                                <Icon icon={Trash2 as IconType} size="sm" />
+                              }
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDeleteConfirm(product._id);
+                              }}
+                            />
+                          </HStack>
+                        </div>
+                        {idx < filtered.length - 1 ? <Divider /> : null}
                       </div>
-                    </div>
-                  );
-                })
-              }
+                    );
+                  })}
+                </VStack>
+              )}
             </div>
-          )}
+          ) : null}
 
-          {/* Mobile cards - respect selected list/grid mode */}
-          {viewMode === "table" && (
-            <div className='md:hidden divide-y divide-gray-100'>
-              {isLoading ?
-                [...Array(6)].map((_, i) => (
-                  <div key={i} className='p-4'>
-                    <div className='h-4 bg-gray-100 rounded animate-pulse' />
-                  </div>
-                ))
-              : filtered.map((product) => {
-                  const sm = stockMeta(product);
-                  return (
-                    <div
-                      key={product._id}
-                      role='button'
-                      tabIndex={0}
-                      onClick={() => openProductEditor(product)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          openProductEditor(product);
-                        }
-                      }}
-                      className='p-4 active:bg-brand-50/50 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 focus-visible:-outline-offset-2'
-                    >
-                      <div className='flex items-start gap-3'>
-                        <div
-                          className='w-16 flex-shrink-0'
-                          style={{ aspectRatio: "3/4" }}
-                        >
-                          <OrderLineThumbnail
-                            image={adminProductListThumbnail(product)}
-                            name={product.name}
-                            className='h-full w-full rounded-xl'
-                            sizes='64px'
+          {/* Mobile cards - Grid view */}
+          {viewMode === "grid" ? (
+            <div
+              className="md:hidden"
+              style={{ padding: "var(--spacing-3, 12px)" }}
+            >
+              <Grid columns={2} gap={3}>
+                {isLoading
+                  ? [...Array(6)].map((_, i) => (
+                      <Card key={i} padding={0} style={{ overflow: "hidden" }}>
+                        <div style={{ aspectRatio: "3/4" }}>
+                          <Skeleton
+                            width="100%"
+                            height="100%"
+                            radius={0}
+                            index={i}
                           />
                         </div>
-                        <div className='flex-1 min-w-0'>
-                          <p className='text-sm font-semibold text-gray-900 truncate'>
-                            {product.name}
-                          </p>
-                          <p className='text-xs text-gray-500 mt-0.5'>
-                            {product.category}
-                            {product.subcategory ?
-                              ` · ${product.subcategory}`
-                            : ""}
-                            {product.fabric ? ` · ${product.fabric}` : ""}
-                          </p>
-                          <div className='mt-2 space-y-0.5'>
-                            {renderPrice(product)}
-                            <div className='flex items-center gap-2 flex-wrap pt-1'>
-                              {isAdminPremiumProduct(product) && (
-                                <AdminPremiumBadge compact />
-                              )}
-                              {product.isFeatured && (
-                                <Badge variant='brand' className='text-[11px]'>
-                                  Featured
-                                </Badge>
-                              )}
-                              <Badge
-                                variant={product.isActive ? "success" : "error"}
-                                className='text-[11px]'
-                              >
-                                {product.isActive ? "Active" : "Inactive"}
-                              </Badge>
-                              <span
-                                className={`text-xs font-semibold ${stockClass(sm.total)}`}
-                              >
-                                {sm.total === 0 ?
-                                  "Out of stock"
-                                : `${sm.total} in stock`}
-                                {sm.breakdown && (
-                                  <span className='block font-normal text-gray-400 text-[10px]'>
-                                    Variants: {sm.breakdown}
-                                  </span>
-                                )}
-                              </span>
-                            </div>
-                          </div>
+                        <div style={{ padding: 10 }}>
+                          <Skeleton width="75%" height={14} radius={1} />
                         </div>
-                        <button
-                          type='button'
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setDeleteConfirm(product._id);
+                      </Card>
+                    ))
+                  : filtered.map((product) => {
+                      const sm = stockMeta(product);
+                      return (
+                        <Card
+                          key={product._id}
+                          padding={0}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => openProductEditor(product)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              openProductEditor(product);
+                            }
                           }}
-                          className='h-9 w-9 rounded-xl border border-gray-200 bg-white hover:bg-red-50 hover:border-red-200 text-gray-500 hover:text-red-700 transition-colors grid place-items-center shrink-0'
-                          title='Delete product'
-                          aria-label='Delete product'
+                          className="astryx-interactive-card"
+                          style={{
+                            position: "relative",
+                            overflow: "hidden",
+                            cursor: "pointer",
+                          }}
                         >
-                          <Trash2 className='h-4 w-4' />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })
-              }
-            </div>
-          )}
-
-          {viewMode === "grid" && (
-            <div className='md:hidden grid grid-cols-2 gap-3 p-3'>
-              {isLoading ?
-                [...Array(6)].map((_, i) => (
-                  <div
-                    key={i}
-                    className='h-64 rounded-2xl bg-gray-100 animate-pulse'
-                  />
-                ))
-              : filtered.map((product) => {
-                  const sm = stockMeta(product);
-                  return (
-                    <div
-                      key={product._id}
-                      role='button'
-                      tabIndex={0}
-                      onClick={() => openProductEditor(product)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          openProductEditor(product);
-                        }
-                      }}
-                      className='group relative rounded-2xl border border-gray-100 bg-white overflow-hidden shadow-sm active:scale-[0.98] transition-transform cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500'
-                    >
-                      <div
-                        className='relative w-full bg-gray-100'
-                        style={{ aspectRatio: "3/4" }}
-                      >
-                        <OrderLineThumbnail
-                          image={adminProductListThumbnail(product)}
-                          name={product.name}
-                          className='h-full w-full rounded-none border-0'
-                          sizes='180px'
-                        />
-                      </div>
-                      <div className='p-2.5'>
-                        <p className='text-xs font-semibold text-gray-900 line-clamp-2'>
-                          {product.name}
-                        </p>
-                        <p className='text-[11px] text-gray-500 mt-0.5 line-clamp-1'>
-                          {product.category}
-                          {product.subcategory ?
-                            ` · ${product.subcategory}`
-                          : ""}
-                        </p>
-                        <div className='mt-1.5'>
-                          {renderPrice(product)}
-                          <div className='mt-1 flex items-center justify-between gap-2'>
-                            <Badge
-                              variant={product.isActive ? "success" : "error"}
-                              className='text-[10px]'
-                            >
-                              {product.isActive ? "Active" : "Inactive"}
-                            </Badge>
+                          <div
+                            style={{
+                              position: "relative",
+                              width: "100%",
+                              aspectRatio: "3/4",
+                              backgroundColor: "var(--color-background-muted)",
+                            }}
+                          >
+                            <OrderLineThumbnail
+                              image={adminProductListThumbnail(product)}
+                              name={product.name}
+                              className="h-full w-full rounded-none border-0"
+                              sizes="180px"
+                            />
                           </div>
-                        </div>
-                        <p
-                          className={`mt-1 text-[10px] font-semibold ${stockClass(sm.total)}`}
-                        >
-                          {sm.total === 0 ?
-                            "Out of stock"
-                          : `${sm.total} in stock`}
-                        </p>
-                      </div>
-                      <button
-                        type='button'
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setDeleteConfirm(product._id);
-                        }}
-                        className='absolute top-1.5 right-1.5 z-10 h-7 w-7 rounded-lg bg-white/95 text-gray-500 grid place-items-center shadow-sm border border-gray-100'
-                        title='Delete product'
-                        aria-label='Delete product'
-                      >
-                        <Trash2 className='h-3.5 w-3.5' />
-                      </button>
-                    </div>
-                  );
-                })
-              }
+                          <div style={{ padding: 10 }}>
+                            <VStack gap={1}>
+                              <Text
+                                type="supporting"
+                                weight="semibold"
+                                color="primary"
+                                className="line-clamp-2"
+                              >
+                                {product.name}
+                              </Text>
+                              <Text
+                                type="supporting"
+                                color="secondary"
+                                className="line-clamp-1"
+                              >
+                                {product.category}
+                                {product.subcategory
+                                  ? ` · ${product.subcategory}`
+                                  : ""}
+                              </Text>
+                              {renderPrice(product)}
+                              <HStack hAlign="between" vAlign="center">
+                                <Badge
+                                  variant={
+                                    product.isActive ? "success" : "error"
+                                  }
+                                  label={
+                                    product.isActive ? "Active" : "Inactive"
+                                  }
+                                />
+                              </HStack>
+                              <Text
+                                type="supporting"
+                                weight="semibold"
+                                hasTabularNumbers
+                                style={{ color: stockColor(sm.total) }}
+                              >
+                                {sm.total === 0
+                                  ? "Out of stock"
+                                  : `${sm.total} in stock`}
+                              </Text>
+                            </VStack>
+                          </div>
+                          <div
+                            style={{
+                              position: "absolute",
+                              top: 6,
+                              right: 6,
+                              zIndex: 10,
+                            }}
+                          >
+                            <Button
+                              label="Delete product"
+                              isIconOnly
+                              size="sm"
+                              variant="secondary"
+                              icon={
+                                <Icon icon={Trash2 as IconType} size="sm" />
+                              }
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDeleteConfirm(product._id);
+                              }}
+                            />
+                          </div>
+                        </Card>
+                      );
+                    })}
+              </Grid>
             </div>
-          )}
+          ) : null}
 
-          {!isLoading && filtered.length === 0 && !loadError && (
-            <div className='py-12 text-center text-gray-500 text-sm px-4'>
-              No products match your filters.{" "}
-              <button
-                type='button'
-                onClick={() => setIsModalOpen(true)}
-                className='font-semibold text-brand-600 hover:underline'
-              >
-                Add a product
-              </button>
+          {!isLoading && filtered.length === 0 && !loadError ? (
+            <div style={{ padding: "var(--spacing-8, 32px)" }}>
+              <EmptyState
+                title="No products match your filters."
+                isCompact
+                actions={
+                  <Button
+                    label="Add a product"
+                    variant="secondary"
+                    onClick={() => setIsModalOpen(true)}
+                  />
+                }
+              />
             </div>
-          )}
-          <div ref={loadMoreRef} className='h-px' aria-hidden />
-        </section>
-      )}
+          ) : null}
 
-      {isFetchingNextPage && (
-        <div className='py-6 flex justify-center'>
-          <div className='h-6 w-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin' />
-        </div>
-      )}
+          <div ref={loadMoreRef} style={{ height: 1 }} aria-hidden />
+        </AstryxSection>
+      ) : null}
 
-      {deleteConfirm && (
-        <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/50'>
-          <div className='bg-white rounded-xl p-6 max-w-sm mx-4 text-center space-y-4'>
-            <AlertTriangle className='h-10 w-10 text-red-500 mx-auto' />
-            <p className='font-semibold text-gray-900'>Delete this product?</p>
-            <p className='text-sm text-gray-500'>
-              This action cannot be undone. All images will be removed from
-              Cloudinary.
-            </p>
-            <div className='flex gap-3'>
-              <Button
-                variant='outline'
-                className='flex-1'
-                onClick={() => setDeleteConfirm(null)}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant='destructive'
-                className='flex-1'
-                onClick={() => handleDelete(deleteConfirm)}
-              >
-                Delete
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      {isFetchingNextPage ? (
+        <Center style={{ paddingBlock: "var(--spacing-6, 24px)" }}>
+          <Spinner size="lg" />
+        </Center>
+      ) : null}
 
-      {isModalOpen && (
+      <AlertDialog
+        isOpen={deleteConfirm !== null}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setDeleteConfirm(null);
+        }}
+        title="Delete this product?"
+        description="This action cannot be undone. All images will be removed from Cloudinary."
+        cancelLabel="Cancel"
+        actionLabel="Delete"
+        actionVariant="destructive"
+        isActionLoading={deleteMutation.isPending}
+        onAction={() => {
+          if (deleteConfirm) handleDelete(deleteConfirm);
+        }}
+      />
+
+      {isModalOpen ? (
         <ProductFormModal
           product={editProduct}
           onClose={() => {
@@ -1053,12 +1322,12 @@ export default function AdminProductsPage() {
           }}
           onSave={handleSave}
         />
-      )}
+      ) : null}
 
       <ProductSalesBreakdownModal
         target={salesTarget}
         onClose={() => setSalesTarget(null)}
-        period='lifetime'
+        period="lifetime"
         onCountersSynced={() => {
           void queryClient.invalidateQueries({ queryKey: ["admin-products"] });
           void queryClient.invalidateQueries({
@@ -1069,11 +1338,11 @@ export default function AdminProductsPage() {
       <ProductViewsBreakdownModal
         target={viewsTarget}
         onClose={() => setViewsTarget(null)}
-        period='lifetime'
+        period="lifetime"
         onCounterRecounted={() => {
           void queryClient.invalidateQueries({ queryKey: ["admin-products"] });
         }}
       />
-    </div>
+    </AstryxPageFrame>
   );
 }

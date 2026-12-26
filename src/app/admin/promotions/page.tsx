@@ -3,11 +3,30 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Trash2, Sparkles, Archive } from "lucide-react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { HStack, VStack } from "@astryxdesign/core/Layout";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from "@astryxdesign/core/Table";
+import { Text } from "@astryxdesign/core/Text";
 import { promotionApi } from "@/lib/api";
 import { Promotion } from "@/types";
 import { formatDate } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import {
+  AstryxEmptyCard,
+  AstryxPageFrame,
+  AstryxSection,
+} from "@/components/admin/astryx";
 import PromotionFormModal from "@/components/admin/PromotionFormModal";
 import toast from "react-hot-toast";
 import {
@@ -20,33 +39,19 @@ function lifecycleBadge(p: Promotion) {
   const lifecycle = getPromotionLifecycle(p);
   if (lifecycle === "live") {
     return (
-      <div className='flex flex-wrap gap-1.5'>
-        <Badge variant='success'>Live</Badge>
-        {promotionShowsOnPdp(p) ?
-          <Badge
-            variant='outline'
-            className='border-emerald-200 text-emerald-700'
-          >
-            On PDP
-          </Badge>
-        : null}
-      </div>
+      <HStack gap={1.5} wrap="wrap" vAlign="center">
+        <Badge variant="success" label="Live" />
+        {promotionShowsOnPdp(p) ? <Badge variant="info" label="On PDP" /> : null}
+      </HStack>
     );
   }
   if (lifecycle === "expired") {
-    return (
-      <Badge
-        variant='destructive'
-        className='bg-red-50 text-red-700 border-red-200'
-      >
-        Expired
-      </Badge>
-    );
+    return <Badge variant="error" label="Expired" />;
   }
   if (lifecycle === "scheduled") {
-    return <Badge variant='secondary'>Scheduled</Badge>;
+    return <Badge variant="warning" label="Scheduled" />;
   }
-  return <Badge variant='secondary'>Inactive</Badge>;
+  return <Badge variant="neutral" label="Inactive" />;
 }
 
 function offerSummary(p: Promotion): string {
@@ -95,118 +100,147 @@ export default function AdminPromotionsPage() {
     archiveMutation.mutate(id);
   };
 
+  const hasExpired = promotions.some(
+    (p) => getPromotionLifecycle(p) === "expired",
+  );
+
   return (
-    <div className='p-4 sm:p-6 xl:p-8 space-y-5'>
-      <div className='bg-gradient-to-r from-navy-900 to-brand-700 rounded-2xl p-5 text-white'>
-        <p className='text-xs uppercase tracking-widest text-white/70 font-semibold'>
-          Cart · Auto apply
-        </p>
-        <h1 className='text-2xl font-serif font-bold mt-1'>Auto offers</h1>
-        <p className='text-sm text-white/80 mt-1 max-w-2xl'>
-          Buy 1 Get 1, Buy 2 Get ₹200 off, and more - no coupon code needed.
-          Offers apply automatically when matching items are in the cart. Scope
-          by subcategory, category, or product.
-        </p>
-      </div>
+    <AstryxPageFrame gap={5}>
+      <AdminPageHeader
+        title="Auto offers"
+        badge="Cart · Auto apply"
+        description="Buy 1 Get 1, Buy 2 Get ₹200 off, and more - no coupon code needed. Offers apply automatically when matching items are in the cart. Scope by subcategory, category, or product."
+        actions={
+          <Button
+            label="New auto offer"
+            variant="primary"
+            icon={<Icon icon={Plus as IconType} size="sm" />}
+            onClick={() => {
+              setEditPromotion(null);
+              setIsModalOpen(true);
+            }}
+          />
+        }
+      />
 
-      <div className='flex items-center justify-between'>
-        <p className='text-gray-500 text-sm'>
-          {promotions.length} offer{promotions.length === 1 ? "" : "s"}
-          {promotions.some((p) => getPromotionLifecycle(p) === "expired") ?
-            <span className='text-red-600'>
-              {" "}
-              · expired offers won&apos;t show on PDP - extend the end date
-            </span>
-          : null}
-        </p>
-        <Button
-          variant='brand'
-          onClick={() => {
-            setEditPromotion(null);
-            setIsModalOpen(true);
-          }}
-        >
-          <Plus className='h-4 w-4 mr-2' /> New auto offer
-        </Button>
-      </div>
-
-      <div className='bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm'>
-        {isLoading ?
-          <div className='p-8 text-center text-gray-400'>Loading…</div>
-        : promotions.length === 0 ?
-          <div className='p-12 text-center'>
-            <Sparkles className='h-10 w-10 text-gray-300 mx-auto mb-3' />
-            <p className='text-gray-500'>No auto offers yet.</p>
-            <p className='text-sm text-gray-400 mt-1'>
-              Create Buy 1 Get 1 or quantity discounts that apply in cart
-              automatically.
-            </p>
+      <AstryxSection
+        title="Auto offers"
+        subtitle={
+          <Text type="supporting" color="secondary" as="span">
+            {promotions.length} offer{promotions.length === 1 ? "" : "s"}
+            {hasExpired ? (
+              <span style={{ color: "var(--color-text-error)" }}>
+                {" "}
+                · expired offers won&apos;t show on PDP - extend the end date
+              </span>
+            ) : null}
+          </Text>
+        }
+        contentPadding={0}
+        index={1}
+      >
+        {isLoading ? (
+          <div style={{ padding: "var(--spacing-5, 20px)" }}>
+            <VStack gap={3}>
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} width="100%" height={40} radius={2} index={i} />
+              ))}
+            </VStack>
           </div>
-        : <div className='overflow-x-auto'>
-            <table className='w-full min-w-[800px]'>
-              <thead>
-                <tr className='bg-gray-50 text-xs text-gray-500 uppercase tracking-wider'>
-                  <th className='text-left px-5 py-3'>Offer</th>
-                  <th className='text-left px-5 py-3'>Rule</th>
-                  <th className='text-left px-5 py-3'>Scope</th>
-                  <th className='text-left px-5 py-3'>Window</th>
-                  <th className='text-left px-5 py-3'>Status</th>
-                  <th className='text-right px-5 py-3'>Actions</th>
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-gray-50'>
+        ) : promotions.length === 0 ? (
+          <div style={{ padding: "var(--spacing-6, 24px)" }}>
+            <AstryxEmptyCard
+              icon={<Icon icon={Sparkles as IconType} size="lg" />}
+              title="No auto offers yet."
+              description="Create Buy 1 Get 1 or quantity discounts that apply in cart automatically."
+              isCompact
+            />
+          </div>
+        ) : (
+          <div style={{ overflowX: "auto" }}>
+            <Table hasHover dividers="rows" density="balanced" style={{ minWidth: 800 }}>
+              <TableHeader>
+                <TableRow>
+                  <TableHeaderCell>Offer</TableHeaderCell>
+                  <TableHeaderCell>Rule</TableHeaderCell>
+                  <TableHeaderCell>Scope</TableHeaderCell>
+                  <TableHeaderCell>Window</TableHeaderCell>
+                  <TableHeaderCell>Status</TableHeaderCell>
+                  <TableHeaderCell style={{ textAlign: "right" }}>
+                    Actions
+                  </TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {promotions.map((p) => (
-                  <tr key={p._id} className='hover:bg-gray-50/80'>
-                    <td className='px-5 py-3.5'>
-                      <p className='font-medium text-gray-900'>
-                        {p.displayTitle || p.name}
-                      </p>
-                      <p className='text-xs text-gray-500 mt-0.5'>{p.name}</p>
-                    </td>
-                    <td className='px-5 py-3.5 text-sm text-gray-700'>
-                      {offerSummary(p)}
-                    </td>
-                    <td className='px-5 py-3.5 text-sm capitalize text-gray-600'>
-                      {p.scopeType}
-                    </td>
-                    <td className='px-5 py-3.5 text-sm text-gray-600'>
-                      {formatDate(p.startDate)} → {formatDate(p.endDate)}
-                    </td>
-                    <td className='px-5 py-3.5'>{lifecycleBadge(p)}</td>
-                    <td className='px-5 py-3.5 text-right'>
-                      <div className='inline-flex gap-1'>
-                        <button
-                          className='p-2 text-gray-400 hover:text-brand-700'
+                  <TableRow key={p._id} className="astryx-row-interactive">
+                    <TableCell>
+                      <VStack gap={0.5}>
+                        <Text type="body" weight="medium" color="primary">
+                          {p.displayTitle || p.name}
+                        </Text>
+                        <Text type="supporting" color="secondary">
+                          {p.name}
+                        </Text>
+                      </VStack>
+                    </TableCell>
+                    <TableCell>
+                      <Text type="body" color="primary">
+                        {offerSummary(p)}
+                      </Text>
+                    </TableCell>
+                    <TableCell>
+                      <Text
+                        type="body"
+                        color="secondary"
+                        style={{ textTransform: "capitalize" }}
+                      >
+                        {p.scopeType}
+                      </Text>
+                    </TableCell>
+                    <TableCell>
+                      <Text type="supporting" color="secondary" hasTabularNumbers>
+                        {formatDate(p.startDate)} → {formatDate(p.endDate)}
+                      </Text>
+                    </TableCell>
+                    <TableCell>{lifecycleBadge(p)}</TableCell>
+                    <TableCell style={{ textAlign: "right" }}>
+                      <HStack gap={1} hAlign="end" vAlign="center">
+                        <IconButton
+                          label="Edit auto offer"
+                          variant="ghost"
+                          size="sm"
+                          icon={<Icon icon={Pencil as IconType} size="sm" />}
                           onClick={() => {
                             setEditPromotion(p);
                             setIsModalOpen(true);
                           }}
-                        >
-                          <Pencil className='h-4 w-4' />
-                        </button>
-                        <button
-                          className='p-2 text-gray-400 hover:text-amber-700'
+                        />
+                        <IconButton
+                          label="Archive auto offer"
+                          variant="ghost"
+                          size="sm"
+                          icon={<Icon icon={Archive as IconType} size="sm" />}
                           onClick={() => handleArchive(p._id, p.name)}
-                        >
-                          <Archive className='h-4 w-4' />
-                        </button>
-                        <button
-                          className='p-2 text-gray-400 hover:text-red-600'
+                        />
+                        <IconButton
+                          label="Delete auto offer"
+                          variant="ghost"
+                          size="sm"
+                          icon={<Icon icon={Trash2 as IconType} size="sm" />}
                           onClick={() => handleDelete(p._id)}
-                        >
-                          <Trash2 className='h-4 w-4' />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                        />
+                      </HStack>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
-        }
-      </div>
+        )}
+      </AstryxSection>
 
-      {isModalOpen ?
+      {isModalOpen ? (
         <PromotionFormModal
           promotion={editPromotion}
           onClose={() => {
@@ -221,7 +255,7 @@ export default function AdminPromotionsPage() {
             });
           }}
         />
-      : null}
-    </div>
+      ) : null}
+    </AstryxPageFrame>
   );
 }

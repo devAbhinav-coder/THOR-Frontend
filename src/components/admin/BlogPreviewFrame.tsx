@@ -65,7 +65,7 @@ export default function BlogPreviewFrame({
           />
           <div className="absolute inset-0 bg-black/20" />
           <div className="absolute bottom-0 left-0 w-full p-4 sm:p-6 md:p-8 bg-gradient-to-t from-account-primary/60 to-transparent">
-            <p className="text-[10px] sm:text-xs text-[#ffdea5] uppercase tracking-widest mb-2 sm:mb-4">
+            <p className="text-xs sm:text-xs text-[#ffdea5] mb-2 sm:mb-4">
               {categoryLabel(category)}
             </p>
             <h3
@@ -82,7 +82,7 @@ export default function BlogPreviewFrame({
       <div className={`space-y-5 ${compact ? "p-4" : "p-6 md:p-10"}`}>
         {!hero?.url && (
           <div>
-            <p className="text-[10px] text-account-secondary uppercase tracking-widest">
+            <p className="text-xs text-account-secondary">
               {categoryLabel(category)}
             </p>
             <h3 className="font-serif text-2xl md:text-3xl text-account-primary mt-1">
@@ -91,7 +91,7 @@ export default function BlogPreviewFrame({
           </div>
         )}
 
-        <p className="text-xs text-account-on-surface-variant/70 uppercase tracking-wider">
+        <p className="text-xs text-account-on-surface-variant/70">
           {formatReadingTime(readingTimeMin)}
         </p>
 
@@ -121,7 +121,7 @@ export default function BlogPreviewFrame({
             {tags.map((t) => (
               <span
                 key={t}
-                className="text-[10px] uppercase bg-account-surface-container-high px-2.5 py-1 rounded-full"
+                className="text-xs bg-account-surface-container-high px-2.5 py-1 rounded-full"
               >
                 {t}
               </span>

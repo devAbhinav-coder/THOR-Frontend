@@ -1,12 +1,17 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import Image from 'next/image';
-import { Eye, BarChart3, ArrowUpRight } from 'lucide-react';
-import type { DashboardAnalytics } from '@/types';
+import Image from "next/image";
+import { ArrowUpRight, Flame } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { HStack, VStack } from "@astryxdesign/core/Layout";
+import { Text } from "@astryxdesign/core/Text";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import type { DashboardAnalytics } from "@/types";
+import { AstryxSection } from "@/components/admin/astryx";
 
 type MarketingPulseStripProps = {
-  topViewed: DashboardAnalytics['topViewedProducts'];
+  topViewed: DashboardAnalytics["topViewedProducts"];
 };
 
 export default function MarketingPulseStrip({
@@ -18,58 +23,83 @@ export default function MarketingPulseStrip({
   const items = topViewed.slice(0, 5);
 
   return (
-    <section className="rounded-2xl border border-navy-800 bg-gradient-to-br from-navy-900 via-navy-950 to-navy-900 text-white shadow-xl overflow-hidden">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-5 py-4 border-b border-white/10">
-        <div className="flex items-center gap-2">
-          <Eye className="h-5 w-5 text-gold-300" />
-          <div>
-            <h3 className="font-semibold text-sm sm:text-base">Storefront demand</h3>
-            <p className="text-[11px] text-white/50 mt-0.5">
-              Most viewed products
-              {typeof attributedOrders === 'number' ?
-                ` · ${attributedOrders} ad orders (30d)`
-              : ''}
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2 shrink-0">
-          <Link
+    <AstryxSection
+      title="Storefront demand"
+      subtitle={`Most viewed products${
+        typeof attributedOrders === "number"
+          ? ` · ${attributedOrders} ad orders (30d)`
+          : ""
+      }`}
+      icon={Flame as IconType}
+      contentPadding={0}
+      index={1}
+      actions={
+        <HStack gap={2} wrap="wrap">
+          <Button
+            label="Acquisition"
             href="/admin/analytics?tab=traffic"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 border border-white/15 px-3 py-2 text-xs font-bold text-white/90 hover:bg-white/15 transition-colors"
-          >
-            Acquisition
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </Link>
-          <Link
+            variant="secondary"
+            size="sm"
+            endContent={<Icon icon={ArrowUpRight as IconType} size="xsm" />}
+          />
+          <Button
+            label="Catalogue"
             href="/admin/analytics?tab=catalogue"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-gold-400/20 border border-gold-400/30 px-3 py-2 text-xs font-bold text-gold-200 hover:bg-gold-400/30 hover:text-white transition-colors"
-          >
-            Catalogue
-            <BarChart3 className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-      </div>
-      <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 p-4">
+            variant="secondary"
+            size="sm"
+          />
+        </HStack>
+      }
+    >
+      <Grid columns={{ minWidth: 220, max: 5 }} gap={0}>
         {items.map((p, i) => (
           <div
             key={String(p._id)}
-            className="group flex items-center gap-2.5 rounded-xl bg-white/5 border border-white/10 p-2.5"
+            className="astryx-pulse-cell"
+            style={{
+              padding: "var(--spacing-4, 16px)",
+              borderRight: i < items.length - 1 ? "1px solid var(--color-border)" : undefined,
+              borderBottom: "1px solid var(--color-border)",
+            }}
           >
-            <span className="text-xs font-bold text-white/30 w-4 tabular-nums">{i + 1}</span>
-            <div className="relative h-11 w-11 rounded-lg overflow-hidden bg-navy-800 shrink-0 ring-1 ring-white/10">
-              {p.image ?
-                <Image src={p.image} alt="" fill sizes="44px" className="object-cover" />
-              : null}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium truncate group-hover:text-gold-100">{p.name}</p>
-              <p className="text-[10px] text-white/45 tabular-nums">
-                {p.views.toLocaleString()} views · {p.conversionPercent}% conv.
-              </p>
-            </div>
+            <HStack gap={3} vAlign="center">
+              <Text type="supporting" color="secondary" hasTabularNumbers>
+                {i + 1}
+              </Text>
+              <div
+                style={{
+                  position: "relative",
+                  width: 48,
+                  height: 48,
+                  borderRadius: "var(--radius-element, 8px)",
+                  border: "1px solid var(--color-border)",
+                  backgroundColor: "var(--color-background-muted)",
+                  overflow: "hidden",
+                  flexShrink: 0,
+                }}
+              >
+                {p.image ? (
+                  <Image
+                    src={p.image}
+                    alt=""
+                    fill
+                    sizes="48px"
+                    style={{ objectFit: "cover" }}
+                  />
+                ) : null}
+              </div>
+              <VStack gap={0.5} style={{ minWidth: 0, flex: 1 }}>
+                <Text type="label" weight="semibold" maxLines={1}>
+                  {p.name}
+                </Text>
+                <Text type="supporting" color="secondary" hasTabularNumbers>
+                  {p.views.toLocaleString()} views · {p.conversionPercent}% conv
+                </Text>
+              </VStack>
+            </HStack>
           </div>
         ))}
-      </div>
-    </section>
+      </Grid>
+    </AstryxSection>
   );
 }

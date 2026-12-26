@@ -21,7 +21,7 @@ export default function TopSellersList({ products }: { products: Product[] }) {
         return (
           <div 
             key={p._id} 
-            className="group flex items-center gap-3 p-3 rounded-xl transition-all duration-300 hover:bg-[#FAF9F6] hover:shadow-sm hover:-translate-y-0.5 border border-transparent hover:border-brand-100/50 cursor-pointer"
+            className="group flex items-center gap-3 p-3 rounded-xl transition-colors duration-300 hover:bg-[#FAF9F6] hover:shadow-sm border border-transparent hover:border-brand-100/50 cursor-pointer"
           >
             <span
               className={`text-xs font-bold w-5 tabular-nums shrink-0 ${
@@ -45,11 +45,11 @@ export default function TopSellersList({ products }: { products: Product[] }) {
               <div className="flex items-center gap-2">
                 <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-brand-600 to-brand-400 rounded-full transition-all duration-1000 ease-out"
+                    className="h-full bg-gradient-to-r from-brand-600 to-brand-400 rounded-full transition-colors duration-1000 ease-out"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
-                <span className="text-[10px] text-gray-400 tabular-nums shrink-0">{p.totalSold} u</span>
+                <span className="text-xs text-gray-400 tabular-nums shrink-0">{p.totalSold} u</span>
               </div>
             </div>
           </div>

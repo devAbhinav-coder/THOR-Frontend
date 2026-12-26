@@ -1,17 +1,51 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { adminApi } from '@/lib/api';
-import { fetchAdminCatalogCategories } from '@/lib/adminCatalog';
-import { Category, SubCategory } from '@/types';
-import toast from 'react-hot-toast';
-import { Plus, Pencil, Trash2, Tag, X, Check, Loader2 } from 'lucide-react';
-import ImageUploader from '@/components/ui/ImageUploader';
-import Image from 'next/image';
-import { AdminAiCatalogSeoButton } from '@/components/admin/ai';
-
-const inputCls =
-  'w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-gray-900 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent transition-all placeholder:text-gray-300';
+import { useState, useEffect, useMemo } from "react";
+import { adminApi } from "@/lib/api";
+import { fetchAdminCatalogCategories } from "@/lib/adminCatalog";
+import { Category, SubCategory } from "@/types";
+import toast from "react-hot-toast";
+import { Plus, Pencil, Trash2, Tag, Check } from "lucide-react";
+import ImageUploader from "@/components/ui/ImageUploader";
+import Image from "next/image";
+import { AdminAiCatalogSeoButton } from "@/components/admin/ai";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import {
+  AstryxAnimatedItem,
+  AstryxEmptyCard,
+  AstryxPageFrame,
+  AstryxSection,
+} from "@/components/admin/astryx";
+import { AlertDialog } from "@astryxdesign/core/AlertDialog";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Center } from "@astryxdesign/core/Center";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Drawer, DrawerHeader } from "@astryxdesign/core/Drawer";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import {
+  HStack,
+  Layout,
+  LayoutContent,
+  LayoutFooter,
+  VStack,
+} from "@astryxdesign/core/Layout";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { Switch } from "@astryxdesign/core/Switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from "@astryxdesign/core/Table";
+import { Text } from "@astryxdesign/core/Text";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { TextInput } from "@astryxdesign/core/TextInput";
 
 export default function AdminSubCategoriesPage() {
   const [subcategories, setSubcategories] = useState<SubCategory[]>([]);
@@ -20,40 +54,57 @@ export default function AdminSubCategoriesPage() {
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
 
   const [newImageFile, setNewImageFile] = useState<File | null>(null);
   const [clearImage, setClearImage] = useState(false);
 
   const emptyForm = {
-    name: '',
-    categoryId: '',
-    description: '',
-    sortOrder: '0',
+    name: "",
+    categoryId: "",
+    description: "",
+    sortOrder: "0",
     isActive: true,
-    metaTitle: '',
-    metaDescription: '',
+    metaTitle: "",
+    metaDescription: "",
   };
   const [form, setForm] = useState(emptyForm);
   const set = (k: keyof typeof emptyForm, v: string | boolean) =>
     setForm((prev) => ({ ...prev, [k]: v }));
 
+  const categoryOptions = useMemo(
+    () => categories.map((c) => ({ value: c._id, label: c.name })),
+    [categories],
+  );
+
   const fetchData = async () => {
     try {
       setLoading(true);
       const [catsRes, subsRes] = await Promise.all([
-        fetchAdminCatalogCategories().then((categories) => ({ data: { categories } })),
-        adminApi.getSubcategories()
+        fetchAdminCatalogCategories().then((cats) => ({
+          data: { categories: cats },
+        })),
+        adminApi.getSubcategories(),
       ]);
       setCategories(catsRes.data?.categories || []);
       setSubcategories(subsRes.data?.subcategories || []);
-    } catch { toast.error('Failed to load data'); }
-    finally { setLoading(false); }
+    } catch {
+      toast.error("Failed to load data");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  useEffect(() => { fetchData(); }, []);
+  useEffect(() => {
+    fetchData();
+  }, []);
 
   const openCreate = () => {
-    setForm({ ...emptyForm, categoryId: categories[0]?._id || '' });
+    setForm({ ...emptyForm, categoryId: categories[0]?._id || "" });
     setNewImageFile(null);
     setClearImage(false);
     setEditingId(null);
@@ -63,12 +114,15 @@ export default function AdminSubCategoriesPage() {
   const openEdit = (sub: SubCategory) => {
     setForm({
       name: sub.name,
-      categoryId: typeof sub.categoryId === 'string' ? sub.categoryId : sub.categoryId._id,
-      description: sub.description || '',
+      categoryId:
+        typeof sub.categoryId === "string"
+          ? sub.categoryId
+          : sub.categoryId._id,
+      description: sub.description || "",
       sortOrder: String(sub.sortOrder || 0),
       isActive: sub.isActive,
-      metaTitle: sub.metaTitle || '',
-      metaDescription: sub.metaDescription || '',
+      metaTitle: sub.metaTitle || "",
+      metaDescription: sub.metaDescription || "",
     });
     setNewImageFile(null);
     setClearImage(false);
@@ -81,319 +135,439 @@ export default function AdminSubCategoriesPage() {
     setClearImage(true);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.name.trim()) return toast.error('Subcategory name required');
-    if (!form.categoryId) return toast.error('Parent Category required');
+  const handleSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!form.name.trim()) return toast.error("Subcategory name required");
+    if (!form.categoryId) return toast.error("Parent Category required");
     setSaving(true);
     try {
       const fd = new FormData();
-      fd.append('name', form.name.trim());
-      fd.append('categoryId', form.categoryId);
-      if (form.description) fd.append('description', form.description);
-      fd.append('sortOrder', String(parseInt(form.sortOrder, 10) || 0));
-      fd.append('isActive', String(form.isActive));
-      if (form.metaTitle) fd.append('metaTitle', form.metaTitle);
-      if (form.metaDescription) fd.append('metaDescription', form.metaDescription);
-      if (newImageFile) fd.append('avatar', newImageFile);
-      if (clearImage && !newImageFile) fd.append('clearImage', 'true');
+      fd.append("name", form.name.trim());
+      fd.append("categoryId", form.categoryId);
+      if (form.description) fd.append("description", form.description);
+      fd.append("sortOrder", String(parseInt(form.sortOrder, 10) || 0));
+      fd.append("isActive", String(form.isActive));
+      if (form.metaTitle) fd.append("metaTitle", form.metaTitle);
+      if (form.metaDescription)
+        fd.append("metaDescription", form.metaDescription);
+      if (newImageFile) fd.append("avatar", newImageFile);
+      if (clearImage && !newImageFile) fd.append("clearImage", "true");
 
       if (editingId) {
         await adminApi.updateSubcategory(editingId, fd);
-        toast.success('Subcategory updated');
+        toast.success("Subcategory updated");
       } else {
         await adminApi.createSubcategory(fd);
-        toast.success('Subcategory created');
+        toast.success("Subcategory created");
       }
-      
+
       setShowForm(false);
       fetchData();
     } catch (err: unknown) {
-      toast.error((err as { message?: string }).message || 'Failed to save');
-    } finally { setSaving(false); }
+      toast.error((err as { message?: string }).message || "Failed to save");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`Delete subcategory "${name}"? Products using this must be reassigned.`)) return;
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await adminApi.deleteSubcategory(id);
-      toast.success('Deleted');
-      setSubcategories((prev) => prev.filter((c) => c._id !== id));
+      await adminApi.deleteSubcategory(deleteTarget.id);
+      toast.success("Deleted");
+      setSubcategories((prev) => prev.filter((c) => c._id !== deleteTarget.id));
+      setDeleteTarget(null);
     } catch (err: unknown) {
-      toast.error((err as { message?: string }).message || 'Cannot delete');
+      toast.error((err as { message?: string }).message || "Cannot delete");
+    } finally {
+      setDeleting(false);
     }
   };
 
   const editingSub = subcategories.find((c) => c._id === editingId);
-  const existingSubcategoryImageUrl =
-    clearImage ? null : (editingSub?.image ?? null);
+  const existingSubcategoryImageUrl = clearImage
+    ? null
+    : (editingSub?.image ?? null);
 
   return (
-    <div className="p-6 xl:p-8 space-y-6">
+    <AstryxPageFrame>
+      <AdminPageHeader
+        title="Subcategories"
+        description={`${subcategories.length} subcategories · manage product organisation`}
+        actions={
+          <Button
+            label="Add Subcategory"
+            variant="primary"
+            icon={<Icon icon={Plus as IconType} size="sm" />}
+            onClick={openCreate}
+          />
+        }
+      />
 
-      {/* ── Header ── */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-serif font-bold text-gray-900">Subcategories</h1>
-          <p className="text-sm text-gray-500 mt-0.5">{subcategories.length} subcategories · manage product organisation</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button onClick={openCreate} className="flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm">
-            <Plus className="w-4 h-4" /> Add Subcategory
-          </button>
-        </div>
-      </div>
-
-      {/* ── Content ── */}
       {loading ? (
-        <div className="space-y-3">
-          {[...Array(6)].map((_, i) => (
-            <div key={i} className="h-16 rounded-xl bg-gray-100 animate-pulse" />
-          ))}
-        </div>
+        <AstryxSection padding={0} index={1}>
+          <VStack gap={0}>
+            {[...Array(6)].map((_, i) => (
+              <div key={i}>
+                <div style={{ padding: "var(--spacing-4, 16px)" }}>
+                  <HStack gap={3} vAlign="center">
+                    <Skeleton width={44} height={56} radius={2} index={i} />
+                    <VStack gap={1.5} style={{ flex: 1 }}>
+                      <Skeleton width="30%" height={14} radius={1} index={i} />
+                      <Skeleton
+                        width="44%"
+                        height={12}
+                        radius={1}
+                        index={i + 1}
+                      />
+                    </VStack>
+                    <Skeleton
+                      width={68}
+                      height={22}
+                      radius="rounded"
+                      index={i + 1}
+                    />
+                  </HStack>
+                </div>
+                {i < 5 ? <Divider /> : null}
+              </div>
+            ))}
+          </VStack>
+        </AstryxSection>
       ) : subcategories.length === 0 ? (
-        <div className="border-2 border-dashed border-gray-200 rounded-2xl py-20 text-center">
-          <Tag className="w-12 h-12 text-gray-200 mx-auto mb-3" />
-          <p className="text-gray-400 font-medium">No subcategories yet</p>
-          <button onClick={openCreate} className="mt-3 text-sm text-brand-600 hover:underline">Create your first subcategory →</button>
-        </div>
+        <AstryxAnimatedItem index={1}>
+          <AstryxEmptyCard
+            icon={<Icon icon={Tag as IconType} size="lg" />}
+            title="No subcategories yet"
+            actions={
+              <Button
+                label="Create your first subcategory →"
+                variant="secondary"
+                onClick={openCreate}
+              />
+            }
+          />
+        </AstryxAnimatedItem>
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
-          <table className="w-full">
-            <thead>
-              <tr className="bg-gray-50 text-xs text-gray-400 uppercase tracking-wider">
-                <th className="text-left px-5 py-3">Subcategory</th>
-                <th className="text-left px-5 py-3">Parent Category</th>
-                <th className="text-left px-5 py-3">Sort Order</th>
-                <th className="text-left px-5 py-3">Status</th>
-                <th className="text-right px-5 py-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50">
-              {subcategories.map((sub) => {
-                const parentCat = categories.find(c => c._id === (typeof sub.categoryId === 'string' ? sub.categoryId : sub.categoryId?._id));
-                return (
-                <tr key={sub._id} className="hover:bg-gray-50 transition-colors">
-                  <td className="px-5 py-3">
-                    <div className="flex items-center gap-3">
-                      <div className="relative h-14 w-11 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
-                        {sub.image
-                          ? <Image src={sub.image} alt={sub.name} fill sizes="44px" className="object-cover object-top" />
-                          : <div className="absolute inset-0 flex items-center justify-center"><Tag className="w-5 h-5 text-gray-300" /></div>
-                        }
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold text-gray-900">{sub.name}</p>
-                        {sub.description && <p className="text-xs text-gray-400 line-clamp-1">{sub.description}</p>}
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-5 py-3">
-                    <span className="text-sm font-medium text-gray-700">{parentCat?.name || sub.categorySlug}</span>
-                  </td>
-                  <td className="px-5 py-3">
-                    <span className="text-sm text-gray-500">{sub.sortOrder}</span>
-                  </td>
-                  <td className="px-5 py-3">
-                    <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${sub.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
-                      {sub.isActive ? 'Active' : 'Inactive'}
-                    </span>
-                  </td>
-                  <td className="px-5 py-3">
-                    <div className="flex items-center justify-end gap-2">
-                      <button onClick={() => openEdit(sub)} className="p-1.5 text-gray-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors"><Pencil className="w-4 h-4" /></button>
-                      <button onClick={() => handleDelete(sub._id, sub.name)} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"><Trash2 className="w-4 h-4" /></button>
-                    </div>
-                  </td>
-                </tr>
-              )})}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* ── Side drawer form ── */}
-      {showForm && (
-        <div className="fixed inset-0 z-50 flex">
-          <div className="flex-1 bg-black/40 backdrop-blur-sm" onClick={() => setShowForm(false)} />
-          <div className="w-full max-w-md bg-white shadow-2xl flex flex-col overflow-y-auto animate-fadeIn">
-            {/* Drawer header */}
-            <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 sticky top-0 bg-white z-10">
-              <div>
-                <h2 className="text-lg font-serif font-bold text-gray-900">
-                  {editingId ? 'Edit Subcategory' : 'New Subcategory'}
-                </h2>
-                <p className="text-xs text-gray-400 mt-0.5">
-                  {editingId ? editingSub?.name : 'Fill in the details below'}
-                </p>
-              </div>
-              <button onClick={() => setShowForm(false)} className="h-9 w-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 transition-colors">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="flex-1 p-6 space-y-6">
-              {/* Image Upload */}
-              <div className="bg-gray-50 rounded-xl p-4 space-y-3 border border-gray-100">
-                <ImageUploader
-                  maxFiles={1}
-                  aspectRatio="3:4"
-                  maxSizeMB={2}
-                  existingImages={
-                    newImageFile ? []
-                    : existingSubcategoryImageUrl ?
-                      [existingSubcategoryImageUrl]
-                    : []
-                  }
-                  onRemoveExisting={editingId ? removeSubcategoryImage : undefined}
-                  onChange={(files) => {
-                    setNewImageFile(files[0] || null);
-                    if (files[0]) setClearImage(false);
-                  }}
-                  label="Subcategory Image"
-                  hint="Recommended: 600x800px, max 2MB."
-                />
-              </div>
-
-              {/* Name */}
-              <div>
-                <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">
-                  Name <span className="text-brand-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={form.name}
-                  onChange={(e) => set('name', e.target.value)}
-                  placeholder="e.g. Banarasi"
-                  className={inputCls}
-                  required
-                />
-              </div>
-
-              {/* Category */}
-              <div>
-                <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">
-                  Parent Category <span className="text-brand-500">*</span>
-                </label>
-                <select
-                  value={form.categoryId}
-                  onChange={(e) => set('categoryId', e.target.value)}
-                  className={inputCls}
-                  required
-                >
-                  <option value="" disabled>Select a category</option>
-                  {categories.map((c) => (
-                    <option key={c._id} value={c._id}>{c.name}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Description */}
-              <div>
-                <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">Description</label>
-                <textarea
-                  value={form.description}
-                  onChange={(e) => set('description', e.target.value)}
-                  placeholder="Short description..."
-                  rows={3}
-                  className={`${inputCls} resize-none`}
-                />
-              </div>
-
-              {/* SEO Section */}
-              <div className="space-y-4 pt-4 border-t border-gray-100">
-                <h3 className="text-sm font-semibold text-gray-900">Search Engine Optimisation</h3>
-                <AdminAiCatalogSeoButton
-                  kind="subcategory"
-                  name={form.name}
-                  parentCategoryName={
-                    categories.find((c) => c._id === form.categoryId)?.name || ''
-                  }
-                  description={form.description}
-                  onApply={({ metaTitle, metaDescription }) => {
-                    setForm((prev) => ({ ...prev, metaTitle, metaDescription }));
-                  }}
-                />
-                <div>
-                  <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">
-                    Meta Title
-                  </label>
-                  <input
-                    type="text"
-                    value={form.metaTitle}
-                    onChange={(e) => set('metaTitle', e.target.value)}
-                    placeholder="e.g. Buy Chanderi Sarees Online India"
-                    className={inputCls}
-                    maxLength={70}
-                  />
-                  <p className="mt-1.5 text-[11px] text-gray-400">
-                    {form.metaTitle.length}/70 · Brand is added automatically if missing
-                  </p>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">
-                    Meta Description
-                  </label>
-                  <textarea
-                    value={form.metaDescription}
-                    onChange={(e) => set('metaDescription', e.target.value)}
-                    placeholder="Shop this collection online with pan-India delivery..."
-                    rows={2}
-                    className={`${inputCls} resize-none`}
-                    maxLength={160}
-                  />
-                  <p className="mt-1.5 text-[11px] text-gray-400">
-                    {form.metaDescription.length}/160 · Aim for 140–160 characters
-                  </p>
-                </div>
-              </div>
-
-              {/* Sort Order */}
-              <div>
-                <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">
-                  Sort Order
-                </label>
-                <input
-                  type="number"
-                  value={form.sortOrder}
-                  onChange={(e) => set('sortOrder', e.target.value)}
-                  className={inputCls}
-                />
-              </div>
-
-              {/* Active toggle */}
-              <label className="flex items-center justify-between cursor-pointer p-4 bg-gray-50 rounded-xl">
-                <div>
-                  <p className="text-sm font-medium text-gray-900">Active</p>
-                  <p className="text-xs text-gray-400">Visible in shop and home page</p>
-                </div>
-                <div
-                  onClick={() => set('isActive', !form.isActive)}
-                  className={`relative w-12 h-6 rounded-full transition-colors cursor-pointer ${form.isActive ? 'bg-brand-500' : 'bg-gray-300'}`}
-                >
-                  <span className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${form.isActive ? 'translate-x-6' : 'translate-x-0'}`} />
-                </div>
-              </label>
-
-            </form>
-
-            {/* Drawer footer */}
-            <div className="flex gap-3 px-6 py-4 border-t border-gray-100 bg-gray-50 sticky bottom-0">
-              <button type="button" onClick={() => setShowForm(false)} className="flex-1 border border-gray-200 bg-white text-gray-700 py-2.5 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors">
-                Cancel
-              </button>
-              <button
-                onClick={handleSubmit}
-                disabled={saving}
-                className="flex-1 bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2"
-              >
-                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-                {editingId ? 'Save Changes' : 'Create Subcategory'}
-              </button>
-            </div>
+        <AstryxSection padding={0} index={1}>
+          <div style={{ overflowX: "auto" }}>
+            <Table density="balanced" dividers="rows" hasHover>
+              <TableHeader>
+                <TableRow isHeaderRow>
+                  <TableHeaderCell>Subcategory</TableHeaderCell>
+                  <TableHeaderCell>Parent Category</TableHeaderCell>
+                  <TableHeaderCell>Sort Order</TableHeaderCell>
+                  <TableHeaderCell>Status</TableHeaderCell>
+                  <TableHeaderCell style={{ textAlign: "right" }}>
+                    Actions
+                  </TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {subcategories.map((sub) => {
+                  const parentCat = categories.find(
+                    (c) =>
+                      c._id ===
+                      (typeof sub.categoryId === "string"
+                        ? sub.categoryId
+                        : sub.categoryId?._id),
+                  );
+                  return (
+                    <TableRow key={sub._id} className="astryx-row-interactive">
+                      <TableCell>
+                        <HStack gap={3} vAlign="center">
+                          <div
+                            style={{
+                              position: "relative",
+                              height: 56,
+                              width: 44,
+                              borderRadius: "var(--radius-element, 8px)",
+                              overflow: "hidden",
+                              backgroundColor: "var(--color-background-muted)",
+                              border: "1px solid var(--color-border)",
+                              flexShrink: 0,
+                            }}
+                          >
+                            {sub.image ? (
+                              <Image
+                                src={sub.image}
+                                alt={sub.name}
+                                fill
+                                sizes="44px"
+                                className="object-cover object-top"
+                              />
+                            ) : (
+                              <Center
+                                style={{
+                                  position: "absolute",
+                                  inset: 0,
+                                  color: "var(--color-text-disabled)",
+                                }}
+                              >
+                                <Icon icon={Tag as IconType} size="sm" />
+                              </Center>
+                            )}
+                          </div>
+                          <VStack gap={0.5} style={{ minWidth: 0 }}>
+                            <Text type="body" weight="semibold" color="primary">
+                              {sub.name}
+                            </Text>
+                            {sub.description ? (
+                              <Text
+                                type="supporting"
+                                color="secondary"
+                                className="line-clamp-1"
+                              >
+                                {sub.description}
+                              </Text>
+                            ) : null}
+                          </VStack>
+                        </HStack>
+                      </TableCell>
+                      <TableCell>
+                        <Text type="body" weight="medium" color="secondary">
+                          {parentCat?.name || sub.categorySlug}
+                        </Text>
+                      </TableCell>
+                      <TableCell>
+                        <Text
+                          type="body"
+                          color="secondary"
+                          hasTabularNumbers
+                        >
+                          {sub.sortOrder}
+                        </Text>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={sub.isActive ? "success" : "neutral"}
+                          label={sub.isActive ? "Active" : "Inactive"}
+                        />
+                      </TableCell>
+                      <TableCell style={{ textAlign: "right" }}>
+                        <HStack gap={1} hAlign="end">
+                          <Button
+                            label={`Edit ${sub.name}`}
+                            isIconOnly
+                            size="sm"
+                            variant="ghost"
+                            icon={<Icon icon={Pencil as IconType} size="sm" />}
+                            onClick={() => openEdit(sub)}
+                          />
+                          <Button
+                            label={`Delete ${sub.name}`}
+                            isIconOnly
+                            size="sm"
+                            variant="ghost"
+                            icon={<Icon icon={Trash2 as IconType} size="sm" />}
+                            onClick={() =>
+                              setDeleteTarget({ id: sub._id, name: sub.name })
+                            }
+                          />
+                        </HStack>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
           </div>
-        </div>
+        </AstryxSection>
       )}
-    </div>
+
+      {/* Side drawer form */}
+      <Drawer
+        isOpen={showForm}
+        onOpenChange={(open) => setShowForm(open)}
+        side="end"
+        width={448}
+        purpose="form"
+        padding={0}
+        label={editingId ? "Edit Subcategory" : "New Subcategory"}
+      >
+        <Layout
+          height="fill"
+          defaultHasDividers
+          header={
+            <DrawerHeader
+              title={editingId ? "Edit Subcategory" : "New Subcategory"}
+              subtitle={
+                editingId ? editingSub?.name : "Fill in the details below"
+              }
+              onOpenChange={(open) => setShowForm(open)}
+              hasDivider
+            />
+          }
+          content={
+            <LayoutContent>
+              <form
+                id="subcategory-form"
+                onSubmit={handleSubmit}
+                style={{ padding: "var(--spacing-5, 20px)" }}
+              >
+                <VStack gap={5}>
+                  <Card variant="muted" padding={4}>
+                    <ImageUploader
+                      maxFiles={1}
+                      aspectRatio="3:4"
+                      maxSizeMB={2}
+                      existingImages={
+                        newImageFile
+                          ? []
+                          : existingSubcategoryImageUrl
+                            ? [existingSubcategoryImageUrl]
+                            : []
+                      }
+                      onRemoveExisting={
+                        editingId ? removeSubcategoryImage : undefined
+                      }
+                      onChange={(files) => {
+                        setNewImageFile(files[0] || null);
+                        if (files[0]) setClearImage(false);
+                      }}
+                      label="Subcategory Image"
+                      hint="Recommended: 600x800px, max 2MB."
+                    />
+                  </Card>
+
+                  <TextInput
+                    label="Name"
+                    isRequired
+                    value={form.name}
+                    onChange={(val) => set("name", val)}
+                    placeholder="e.g. Banarasi"
+                  />
+
+                  <Selector
+                    label="Parent Category"
+                    isRequired
+                    options={categoryOptions}
+                    value={form.categoryId || undefined}
+                    onChange={(val) => set("categoryId", val)}
+                    placeholder="Select a category"
+                  />
+
+                  <TextArea
+                    label="Description"
+                    value={form.description}
+                    onChange={(val) => set("description", val)}
+                    placeholder="Short description..."
+                    rows={3}
+                  />
+
+                  <Divider />
+
+                  <VStack gap={4}>
+                    <Heading level={3} color="primary">
+                      Search Engine Optimisation
+                    </Heading>
+
+                    <AdminAiCatalogSeoButton
+                      kind="subcategory"
+                      name={form.name}
+                      parentCategoryName={
+                        categories.find((c) => c._id === form.categoryId)
+                          ?.name || ""
+                      }
+                      description={form.description}
+                      onApply={({ metaTitle, metaDescription }) => {
+                        setForm((prev) => ({
+                          ...prev,
+                          metaTitle,
+                          metaDescription,
+                        }));
+                      }}
+                    />
+
+                    <TextInput
+                      label="Meta Title"
+                      value={form.metaTitle}
+                      onChange={(val) => set("metaTitle", val.slice(0, 70))}
+                      placeholder="e.g. Buy Chanderi Sarees Online India"
+                      description={`${form.metaTitle.length}/70 · Brand is added automatically if missing`}
+                    />
+
+                    <TextArea
+                      label="Meta Description"
+                      value={form.metaDescription}
+                      onChange={(val) =>
+                        set("metaDescription", val.slice(0, 160))
+                      }
+                      placeholder="Shop this collection online with pan-India delivery..."
+                      rows={2}
+                      description={`${form.metaDescription.length}/160 · Aim for 140–160 characters`}
+                    />
+                  </VStack>
+
+                  <TextInput
+                    label="Sort Order"
+                    value={form.sortOrder}
+                    onChange={(val) => set("sortOrder", val)}
+                    inputMode="numeric"
+                  />
+
+                  <Card variant="muted" padding={4}>
+                    <Switch
+                      label="Active"
+                      description="Visible in shop and home page"
+                      value={form.isActive}
+                      onChange={(checked) => set("isActive", checked)}
+                      labelPosition="start"
+                      labelSpacing="spread"
+                      width="100%"
+                    />
+                  </Card>
+                </VStack>
+              </form>
+            </LayoutContent>
+          }
+          footer={
+            <LayoutFooter hasDivider>
+              <HStack gap={3} hAlign="between" style={{ width: "100%" }}>
+                <Button
+                  label="Cancel"
+                  variant="secondary"
+                  width="100%"
+                  onClick={() => setShowForm(false)}
+                />
+                <Button
+                  type="submit"
+                  form="subcategory-form"
+                  label={editingId ? "Save Changes" : "Create Subcategory"}
+                  variant="primary"
+                  width="100%"
+                  isLoading={saving}
+                  isDisabled={saving}
+                  icon={
+                    !saving ? (
+                      <Icon icon={Check as IconType} size="sm" />
+                    ) : undefined
+                  }
+                />
+              </HStack>
+            </LayoutFooter>
+          }
+        />
+      </Drawer>
+
+      <AlertDialog
+        isOpen={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title="Delete subcategory?"
+        description={
+          deleteTarget
+            ? `Delete subcategory "${deleteTarget.name}"? Products using this must be reassigned.`
+            : ""
+        }
+        cancelLabel="Cancel"
+        actionLabel="Delete"
+        actionVariant="destructive"
+        isActionLoading={deleting}
+        onAction={() => void confirmDelete()}
+      />
+    </AstryxPageFrame>
   );
 }

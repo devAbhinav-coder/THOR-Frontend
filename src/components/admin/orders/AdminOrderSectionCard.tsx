@@ -2,6 +2,12 @@
 
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { Card } from "@astryxdesign/core/Card";
+import { Divider } from "@astryxdesign/core/Divider";
+import { HStack, VStack, Stack } from "@astryxdesign/core/Layout";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
 import { cn } from "@/lib/utils";
 
 export type SectionTone =
@@ -14,15 +20,15 @@ export type SectionTone =
   | "violet"
   | "sky";
 
-const TONE_ICON: Record<SectionTone, string> = {
-  default: "bg-gray-100 text-gray-700",
-  brand: "bg-brand-50 text-brand-700 ring-1 ring-brand-100",
-  navy: "bg-navy-50 text-navy-700 ring-1 ring-navy-100",
-  amber: "bg-amber-50 text-amber-700 ring-1 ring-amber-100",
-  emerald: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100",
-  red: "bg-red-50 text-red-700 ring-1 ring-red-100",
-  violet: "bg-violet-50 text-violet-700 ring-1 ring-violet-100",
-  sky: "bg-sky-50 text-sky-700 ring-1 ring-sky-100",
+const TONE_COLOR: Record<SectionTone, string> = {
+  default: "var(--color-text-secondary)",
+  brand: "var(--color-text-primary)",
+  navy: "var(--color-text-primary)",
+  amber: "var(--color-text-warning)",
+  emerald: "var(--color-text-success)",
+  red: "var(--color-text-error)",
+  violet: "var(--color-text-secondary)",
+  sky: "var(--color-text-accent)",
 };
 
 type Props = {
@@ -41,14 +47,14 @@ type Props = {
 };
 
 /**
- * Consistent section card for the admin order workspace.
+ * Consistent Astryx section card for the admin order workspace.
  * Header (icon + title + optional action) and padded body.
  */
 export default function AdminOrderSectionCard({
   id,
   title,
   description,
-  icon: Icon,
+  icon: IconComp,
   tone = "default",
   action,
   children,
@@ -59,40 +65,76 @@ export default function AdminOrderSectionCard({
   return (
     <section
       id={id}
-      className={cn(
-        "bg-white rounded-2xl border border-gray-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-24px_rgba(15,23,42,0.18)] overflow-hidden scroll-mt-24",
-        className,
-      )}
+      className={cn("scroll-mt-24", className)}
     >
-      <header className='px-5 py-3.5 border-b border-gray-100 flex items-start justify-between gap-3'>
-        <div className='flex items-start gap-3 min-w-0'>
-          {Icon ?
-            <span
-              className={cn(
-                "mt-0.5 h-8 w-8 rounded-lg flex items-center justify-center shrink-0",
-                TONE_ICON[tone],
-              )}
-              aria-hidden
-            >
-              <Icon className='h-4 w-4' />
-            </span>
-          : null}
-          <div className='min-w-0'>
-            <h2 className='text-sm font-semibold text-gray-900 leading-tight'>
-              {title}
-            </h2>
-            {description ?
-              <p className='text-xs text-gray-500 mt-0.5 leading-snug'>
-                {description}
-              </p>
-            : null}
-          </div>
+      <Card
+        padding={0}
+        className="astryx-section-card"
+        style={{ overflow: "hidden" }}
+      >
+        <div
+          style={{
+            paddingInline: "var(--spacing-5, 20px)",
+            paddingBlock: "var(--spacing-3, 14px)",
+          }}
+        >
+          <Stack
+            direction="horizontal"
+            vAlign="start"
+            hAlign="between"
+            gap={3}
+            wrap="wrap"
+          >
+            <HStack gap={2} vAlign="start" style={{ minWidth: 0, flex: "1 1 auto" }}>
+              {IconComp ? (
+                <span
+                  aria-hidden
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    marginTop: 2,
+                    color: TONE_COLOR[tone],
+                    flexShrink: 0,
+                  }}
+                >
+                  <Icon icon={IconComp as IconType} size="sm" />
+                </span>
+              ) : null}
+              <VStack gap={0.5} style={{ minWidth: 0 }}>
+                <Heading
+                  level={2}
+                  color="primary"
+                  style={{
+                    fontSize: "var(--font-size-base, 14px)",
+                    fontWeight: "var(--font-weight-semibold, 600)",
+                    lineHeight: 1.35,
+                  }}
+                >
+                  {title}
+                </Heading>
+                {description ? (
+                  <Text type="supporting" color="secondary">
+                    {description}
+                  </Text>
+                ) : null}
+              </VStack>
+            </HStack>
+            {action ? (
+              <HStack gap={2} vAlign="center" style={{ flexShrink: 0 }}>
+                {action}
+              </HStack>
+            ) : null}
+          </Stack>
         </div>
-        {action ?
-          <div className='flex items-center gap-2 shrink-0'>{action}</div>
-        : null}
-      </header>
-      <div className={cn(!flush && "p-5", bodyClassName)}>{children}</div>
+        <Divider />
+        <div
+          className={bodyClassName}
+          style={flush ? undefined : { padding: "var(--spacing-5, 20px)" }}
+        >
+          {children}
+        </div>
+      </Card>
     </section>
   );
 }
@@ -111,17 +153,33 @@ export function MetaRow({
 }) {
   return (
     <div
-      className={cn(
-        "flex items-start justify-between gap-3 text-sm py-1.5",
-        className,
-      )}
+      className={className}
+      style={{
+        display: "flex",
+        alignItems: "flex-start",
+        justifyContent: "space-between",
+        gap: "var(--spacing-3, 12px)",
+        paddingBlock: "var(--spacing-1_5, 6px)",
+        fontSize: "var(--font-size-sm, 14px)",
+      }}
     >
-      <dt className='text-gray-500 shrink-0'>{label}</dt>
+      <dt style={{ flexShrink: 0, color: "var(--color-text-secondary)" }}>
+        {label}
+      </dt>
       <dd
-        className={cn(
-          "text-gray-900 text-right min-w-0 break-words",
-          mono && "font-mono text-[13px]",
-        )}
+        style={{
+          minWidth: 0,
+          overflowWrap: "break-word",
+          textAlign: "right",
+          color: "var(--color-text-primary)",
+          fontVariantNumeric: "tabular-nums",
+          ...(mono
+            ? {
+                fontFamily: "var(--font-family-mono, ui-monospace, monospace)",
+                fontSize: "var(--font-size-xs, 12px)",
+              }
+            : undefined),
+        }}
       >
         {children}
       </dd>
@@ -129,7 +187,7 @@ export function MetaRow({
   );
 }
 
-/** Uppercase micro label */
+/** Section micro label (sentence case) */
 export function MicroLabel({
   children,
   className,
@@ -138,13 +196,14 @@ export function MicroLabel({
   className?: string;
 }) {
   return (
-    <p
-      className={cn(
-        "text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400",
-        className,
-      )}
+    <Text
+      type="supporting"
+      color="secondary"
+      weight="medium"
+      as="p"
+      className={className}
     >
       {children}
-    </p>
+    </Text>
   );
 }

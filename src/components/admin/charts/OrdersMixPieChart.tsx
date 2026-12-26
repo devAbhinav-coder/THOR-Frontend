@@ -5,16 +5,16 @@ import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recha
 import { cn } from '@/lib/utils';
 
 const STATUS_COLORS: Record<string, string> = {
-  pending: '#eab308',
-  confirmed: '#3b82f6',
-  processing: '#a855f7',
-  shipped: '#6366f1',
-  delivered: '#22c55e',
-  cancelled: '#ef4444',
-  refunded: '#9ca3af',
+  pending: '#c5a059',
+  confirmed: '#2f3d75',
+  processing: '#5f6dad',
+  shipped: '#14192f',
+  delivered: '#16a34a',
+  cancelled: '#dc2626',
+  refunded: '#a1a1aa',
 };
 
-const FALLBACK = ['#2563eb', '#0ea5e9', '#6366f1', '#059669', '#7c3aed', '#64748b'];
+const FALLBACK = ['#14192f', '#c5a059', '#52525b', '#71717a', '#a1a1aa', '#d4d4d8'];
 
 type Row = { _id: string; count: number };
 
@@ -50,7 +50,7 @@ export function OrdersMixPieChart({
   if (!mounted) {
     return (
       <div
-        className={cn('w-full rounded-2xl bg-gradient-to-br from-gray-100 to-gray-50 animate-pulse', className)}
+        className={cn('w-full rounded-lg bg-stone-100', className)}
         style={{ height }}
       />
     );
@@ -59,7 +59,7 @@ export function OrdersMixPieChart({
   if (!chartData.length) {
     return (
       <div
-        className={cn('flex items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50/80 text-sm text-gray-500', className)}
+        className={cn('flex items-center justify-center rounded-lg border border-dashed border-black/[0.12] bg-stone-50 text-sm text-zinc-500', className)}
         style={{ height }}
       >
         No orders yet
@@ -70,9 +70,9 @@ export function OrdersMixPieChart({
   return (
     <div className={cn('w-full', className)}>
       {(title || subtitle) && (
-        <div className="mb-2 px-1">
-          {title && <h3 className="font-serif text-lg font-bold text-gray-900 tracking-tight">{title}</h3>}
-          {subtitle && <p className="text-xs text-gray-500 mt-0.5">{subtitle}</p>}
+        <div className="mb-3">
+          {title && <h3 className="text-sm font-medium text-navy-900">{title}</h3>}
+          {subtitle && <p className="mt-0.5 text-xs text-zinc-500">{subtitle}</p>}
         </div>
       )}
       <div style={{ height }} className="w-full min-h-[220px]">
@@ -81,14 +81,15 @@ export function OrdersMixPieChart({
             <Pie
               data={chartData}
               cx="50%"
-              cy="50%"
-              innerRadius={58}
-              outerRadius={88}
+              cy="46%"
+              innerRadius={56}
+              outerRadius={84}
               paddingAngle={2}
               dataKey="value"
               nameKey="name"
               stroke="#fff"
               strokeWidth={2}
+              isAnimationActive={false}
             >
               {chartData.map((entry, i) => (
                 <Cell key={i} fill={entry.color} />
@@ -100,17 +101,18 @@ export function OrdersMixPieChart({
                 return [`${value} (${p?.pct ?? 0}%)`, p?.name ?? ''];
               }}
               contentStyle={{
-                borderRadius: 12,
-                border: '1px solid #e5e7eb',
-                boxShadow: '0 10px 40px -10px rgba(15,23,42,0.2)',
+                borderRadius: 8,
+                border: '1px solid rgba(0,0,0,0.08)',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.06)',
+                fontSize: 12,
               }}
             />
             <Legend
               layout="horizontal"
               verticalAlign="bottom"
               align="center"
-              wrapperStyle={{ fontSize: 11, paddingTop: 8 }}
-              formatter={(value) => <span className="capitalize text-gray-700">{value}</span>}
+              wrapperStyle={{ fontSize: 12, paddingTop: 8 }}
+              formatter={(value) => <span className="capitalize text-zinc-600">{value}</span>}
             />
           </PieChart>
         </ResponsiveContainer>

@@ -10,7 +10,14 @@ import {
   Percent,
   ArrowRight,
 } from "lucide-react";
-import { formatPrice, cn } from "@/lib/utils";
+import { HStack, VStack } from "@astryxdesign/core/Layout";
+import { Text } from "@astryxdesign/core/Text";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Button } from "@astryxdesign/core/Button";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
+import { AstryxSection } from "@/components/admin/astryx";
+import { formatPrice } from "@/lib/utils";
 import type { FinancialSnapshot } from "@/lib/revenueMetrics";
 import type { RevenuePeriodSummary } from "@/lib/revenuePeriod";
 import type { DashboardAnalytics } from "@/types";
@@ -31,18 +38,16 @@ function buildInsights(
   const insights: RevenueInsight[] = [];
   const channel = period?.channelMix;
   const offlineShare =
-    (
-      channel &&
-      channel.onlineRevenue +
-        channel.offlineRevenue +
-        (channel.b2bRevenue ?? 0) >
-        0
-    ) ?
-      channel.offlineRevenue /
-      (channel.onlineRevenue +
-        channel.offlineRevenue +
-        (channel.b2bRevenue ?? 0))
-    : 0;
+    channel &&
+    channel.onlineRevenue +
+      channel.offlineRevenue +
+      (channel.b2bRevenue ?? 0) >
+      0
+      ? channel.offlineRevenue /
+        (channel.onlineRevenue +
+          channel.offlineRevenue +
+          (channel.b2bRevenue ?? 0))
+      : 0;
 
   if (channel && channel.offlineCount > 0) {
     insights.push({
@@ -148,10 +153,16 @@ function buildInsights(
   return insights.slice(0, 6);
 }
 
-const toneStyles = {
-  opportunity: "border-emerald-200 bg-emerald-50/60",
-  warning: "border-amber-200 bg-amber-50/70",
-  info: "border-brand-200 bg-brand-50/50",
+const toneIconColor: Record<RevenueInsight["tone"], string> = {
+  opportunity: "var(--color-text-success)",
+  warning: "var(--color-text-warning)",
+  info: "var(--color-text-secondary)",
+};
+
+const toneBadgeVariant: Record<RevenueInsight["tone"], BadgeVariant> = {
+  opportunity: "success",
+  warning: "warning",
+  info: "info",
 };
 
 const toneIcon = {
@@ -172,55 +183,107 @@ export default function RevenueInsightsPanel({
   const insights = buildInsights(fin, period, analytics);
 
   return (
-    <section className='rounded-[1.5rem] border border-gray-200/80 bg-white shadow-sm overflow-hidden'>
-      <div className='px-5 py-4 border-b border-gray-100 flex items-center gap-2'>
-        <Lightbulb className='h-4 w-4 text-amber-500' />
-        <h3 className='text-sm font-bold text-gray-900'>
-          What you can do next
-        </h3>
-        <span className='text-[10px] text-gray-400 ml-auto'>
+    <AstryxSection
+      title="What you can do next"
+      icon={Lightbulb as IconType}
+      actions={
+        <Text type="supporting" color="secondary">
           Based on this period
-        </span>
-      </div>
-      <ul className='divide-y divide-gray-100'>
-        {insights.map((item) => {
-          const Icon = toneIcon[item.tone];
+        </Text>
+      }
+      contentPadding={0}
+      index={3}
+    >
+      <VStack gap={0}>
+        {insights.map((item, idx) => {
+          const IconComp = toneIcon[item.tone];
           return (
-            <li
-              key={item.id}
-              className={cn("px-5 py-3.5 flex gap-3", toneStyles[item.tone])}
-            >
-              <Icon className='h-4 w-4 shrink-0 mt-0.5 text-gray-600' />
-              <div className='min-w-0 flex-1'>
-                <p className='text-sm font-semibold text-gray-900'>
-                  {item.title}
-                </p>
-                <p className='text-xs text-gray-600 mt-0.5 leading-relaxed'>
-                  {item.body}
-                </p>
-                {item.action && (
-                  <Link
-                    href={item.action.href}
-                    className='inline-flex items-center gap-1 text-xs font-bold text-brand-700 mt-2 hover:underline'
+            <div key={item.id} className="astryx-row-interactive">
+              {idx > 0 && <Divider />}
+              <div
+                style={{
+                  paddingInline: "var(--spacing-5, 20px)",
+                  paddingBlock: "var(--spacing-4, 16px)",
+                }}
+              >
+                <HStack gap={3} vAlign="start">
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      width: 28,
+                      height: 28,
+                      borderRadius: "var(--radius-element, 8px)",
+                      backgroundColor: "var(--color-background-muted)",
+                      color: toneIconColor[item.tone],
+                      flexShrink: 0,
+                      marginTop: 2,
+                    }}
                   >
-                    {item.action.label}
-                    <ArrowRight className='h-3 w-3' />
-                  </Link>
-                )}
+                    <Icon icon={IconComp as IconType} size="sm" />
+                  </span>
+                  <VStack gap={1} style={{ minWidth: 0, flex: 1 }}>
+                    <HStack gap={2} vAlign="center" wrap="wrap">
+                      <Text type="body" weight="semibold" color="primary">
+                        {item.title}
+                      </Text>
+                      <Badge
+                        variant={toneBadgeVariant[item.tone]}
+                        label={item.tone}
+                      />
+                    </HStack>
+                    <Text type="supporting" color="secondary" style={{ lineHeight: 1.5 }}>
+                      {item.body}
+                    </Text>
+                    {item.action && (
+                      <div style={{ paddingTop: "var(--spacing-1, 4px)" }}>
+                        <Button
+                          label={item.action.label}
+                          variant="ghost"
+                          size="sm"
+                          href={item.action.href}
+                          as={Link}
+                          endContent={<ArrowRight size={13} strokeWidth={1.75} />}
+                        />
+                      </div>
+                    )}
+                  </VStack>
+                </HStack>
               </div>
-            </li>
+            </div>
           );
         })}
-      </ul>
-      <div className='px-5 py-3 bg-gray-50/80 border-t border-gray-100 flex flex-wrap gap-3 text-[10px] text-gray-500'>
-        <span className='inline-flex items-center gap-1'>
-          <Package className='h-3 w-3' /> Offline catalog lines → inventory
-        </span>
-        <span className='inline-flex items-center gap-1'>
-          <Percent className='h-3 w-3' /> Manual category lines → category
-          profit
-        </span>
-      </div>
-    </section>
+
+        <Divider />
+
+        <div
+          style={{
+            backgroundColor: "var(--color-background-muted)",
+            paddingInline: "var(--spacing-5, 20px)",
+            paddingBlock: "var(--spacing-3, 12px)",
+          }}
+        >
+          <HStack gap={4} wrap="wrap" vAlign="center">
+            <HStack gap={1.5} vAlign="center">
+              <span style={{ color: "var(--color-text-secondary)", display: "inline-flex" }}>
+                <Icon icon={Package as IconType} size="sm" />
+              </span>
+              <Text type="supporting" color="secondary">
+                Offline catalog lines → inventory
+              </Text>
+            </HStack>
+            <HStack gap={1.5} vAlign="center">
+              <span style={{ color: "var(--color-text-secondary)", display: "inline-flex" }}>
+                <Icon icon={Percent as IconType} size="sm" />
+              </span>
+              <Text type="supporting" color="secondary">
+                Manual category lines → category profit
+              </Text>
+            </HStack>
+          </HStack>
+        </div>
+      </VStack>
+    </AstryxSection>
   );
 }

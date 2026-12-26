@@ -77,7 +77,7 @@ export default function VisitPopupOverlayFields({
               ))}
             </AdminOfferSelect>
             {styleMeta ? (
-              <p className="mt-1.5 text-[11px] text-gray-500">{styleMeta.hint}</p>
+              <p className="mt-1.5 text-xs text-gray-500">{styleMeta.hint}</p>
             ) : null}
           </AdminOfferField>
 

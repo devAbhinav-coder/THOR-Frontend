@@ -4,10 +4,26 @@ import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { ShieldCheck, Copy, CheckCircle2 } from "lucide-react";
 import toast from "react-hot-toast";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Code } from "@astryxdesign/core/Code";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { HStack, VStack } from "@astryxdesign/core/Layout";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { StatusDot } from "@astryxdesign/core/StatusDot";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import { adminApi } from "@/lib/api";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AdminErrorState from "@/components/admin/AdminErrorState";
-import { Button } from "@/components/ui/button";
+import {
+  AstryxAnimatedItem,
+  AstryxPageFrame,
+  AstryxSection,
+} from "@/components/admin/astryx";
 
 type SetupPayload = {
   secret: string;
@@ -116,154 +132,202 @@ export default function AdminTwoFactorPage() {
 
   if (loadError) {
     return (
-      <div className='p-4 sm:p-6'>
-        <AdminErrorState onRetry={() => void loadStatus()} />
-      </div>
+      <AstryxPageFrame>
+        <div style={{ maxWidth: 768, width: "100%", marginInline: "auto" }}>
+          <AdminErrorState onRetry={() => void loadStatus()} />
+        </div>
+      </AstryxPageFrame>
     );
   }
 
   return (
-    <div className='p-4 sm:p-6 max-w-3xl mx-auto space-y-6'>
-      <AdminPageHeader
-        title='Admin two-factor authentication'
-        description='Protect the admin panel with Google Authenticator, Authy, or any TOTP app.'
-      />
+    <AstryxPageFrame gap={5}>
+      <div style={{ maxWidth: 768, width: "100%", marginInline: "auto" }}>
+        <VStack gap={5}>
+          <AdminPageHeader
+            title="Admin two-factor authentication"
+            description="Protect the admin panel with Google Authenticator, Authy, or any TOTP app."
+          />
 
-      {loading ?
-        <div className='rounded-xl border bg-white p-8 animate-pulse h-48' />
-      : <div className='rounded-xl border bg-white p-5 sm:p-6 shadow-sm space-y-5'>
-          <div className='flex items-start gap-3'>
-            <ShieldCheck className='h-6 w-6 text-brand-600 shrink-0 mt-0.5' />
-            <div>
-              <p className='font-semibold text-navy-900'>
-                Status: {enabled ? "Enabled" : "Not enabled"}
-              </p>
-              <p className='text-sm text-gray-600 mt-1'>
-                {enabled ?
-                  "Each admin sign-in requires a 6-digit code from your authenticator app."
-                : required ?
-                  "Your deployment requires 2FA - enable it before using other admin tools."
-                : "Recommended for production admin accounts."}
-              </p>
-            </div>
-          </div>
-
-          {backupCodes && (
-            <div className='rounded-lg border border-amber-200 bg-amber-50 p-4 space-y-3'>
-              <p className='text-sm font-semibold text-amber-900 flex items-center gap-2'>
-                <CheckCircle2 className='h-4 w-4' />
-                Save these backup codes now
-              </p>
-              <p className='text-xs text-amber-800'>
-                Each code works once if you lose your phone. Store them
-                somewhere safe.
-              </p>
-              <pre className='text-xs font-mono bg-white/80 rounded-lg p-3 border border-amber-100 whitespace-pre-wrap'>
-                {backupCodes.join("\n")}
-              </pre>
-              <Button
-                type='button'
-                variant='outline'
-                size='sm'
-                onClick={() => void copyBackupCodes()}
-              >
-                <Copy className='h-4 w-4 mr-1.5' />
-                Copy codes
-              </Button>
-            </div>
-          )}
-
-          {!enabled && !setup && (
-            <Button
-              type='button'
-              onClick={() => void startSetup()}
-              disabled={busy}
+          {loading ? (
+            <AstryxAnimatedItem index={1}>
+              <Card padding={6} className="astryx-section-card">
+                <VStack gap={3}>
+                  <Skeleton width={200} height={22} radius={1} index={0} />
+                  <Skeleton width="80%" height={16} radius={1} index={1} />
+                  <Skeleton width={160} height={36} radius={2} index={2} />
+                </VStack>
+              </Card>
+            </AstryxAnimatedItem>
+          ) : (
+            <AstryxSection
+              index={1}
+              icon={ShieldCheck as IconType}
+              title={`Status: ${enabled ? "Enabled" : "Not enabled"}`}
+              badge={
+                <Badge
+                  variant={enabled ? "success" : required ? "warning" : "neutral"}
+                  icon={
+                    <StatusDot
+                      variant={enabled ? "success" : required ? "warning" : "neutral"}
+                      label={enabled ? "Enabled" : "Not enabled"}
+                      isPulsing={enabled}
+                    />
+                  }
+                  label={enabled ? "Enabled" : "Not enabled"}
+                />
+              }
+              padding={6}
             >
-              Set up authenticator
-            </Button>
-          )}
+              <VStack gap={5}>
+                <Text type="body" color="secondary">
+                  {enabled
+                    ? "Each admin sign-in requires a 6-digit code from your authenticator app."
+                    : required
+                      ? "Your deployment requires 2FA - enable it before using other admin tools."
+                      : "Recommended for production admin accounts."}
+                </Text>
 
-          {setup && (
-            <div className='space-y-4 border-t pt-5'>
-              <p className='text-sm text-gray-700'>
-                Scan this QR code with your authenticator app, then enter the
-                6-digit code.
-              </p>
-              <div className='flex flex-col sm:flex-row gap-4 items-start'>
-                <div className='rounded-xl border p-3 bg-white'>
-                  <Image
-                    src={setup.qrDataUrl}
-                    alt='Authenticator QR code'
-                    width={180}
-                    height={180}
-                    unoptimized
-                  />
-                </div>
-                <div className='text-xs font-mono break-all text-gray-600 space-y-2'>
-                  <p className='font-sans text-sm font-medium text-gray-800'>
-                    Manual key
-                  </p>
-                  <p>{setup.secret}</p>
-                </div>
-              </div>
-              <input
-                value={verifyCode}
-                onChange={(e) =>
-                  setVerifyCode(e.target.value.replace(/\D/g, "").slice(0, 6))
-                }
-                placeholder='6-digit code'
-                className='h-11 w-full max-w-xs rounded-xl border px-3 text-sm tracking-[0.3em]'
-              />
-              <div className='flex gap-2'>
-                <Button
-                  type='button'
-                  onClick={() => void enable()}
-                  disabled={busy}
-                >
-                  Enable 2FA
-                </Button>
-                <Button
-                  type='button'
-                  variant='outline'
-                  onClick={() => setSetup(null)}
-                  disabled={busy}
-                >
-                  Cancel
-                </Button>
-              </div>
-            </div>
-          )}
+                {backupCodes ? (
+                  <Banner
+                    status="warning"
+                    collapsible={false}
+                    icon={<Icon icon={CheckCircle2 as IconType} size="sm" />}
+                    title="Save these backup codes now"
+                    description="Each code works once if you lose your phone. Store them somewhere safe."
+                    endContent={
+                      <Button
+                        label="Copy codes"
+                        variant="secondary"
+                        size="sm"
+                        icon={<Icon icon={Copy as IconType} size="sm" />}
+                        onClick={() => void copyBackupCodes()}
+                      />
+                    }
+                  >
+                    <Code
+                      style={{
+                        display: "block",
+                        padding: "var(--spacing-3, 12px)",
+                        whiteSpace: "pre-wrap",
+                        fontSize: "12px",
+                        lineHeight: 1.6,
+                      }}
+                    >
+                      {backupCodes.join("\n")}
+                    </Code>
+                  </Banner>
+                ) : null}
 
-          {enabled && (
-            <div className='space-y-3 border-t pt-5'>
-              <p className='text-sm font-medium text-gray-800'>
-                Disable two-factor
-              </p>
-              <input
-                type='password'
-                value={disablePassword}
-                onChange={(e) => setDisablePassword(e.target.value)}
-                placeholder='Your password'
-                className='h-11 w-full max-w-md rounded-xl border px-3 text-sm'
-              />
-              <input
-                value={disableCode}
-                onChange={(e) => setDisableCode(e.target.value)}
-                placeholder='Authenticator or backup code'
-                className='h-11 w-full max-w-md rounded-xl border px-3 text-sm'
-              />
-              <Button
-                type='button'
-                variant='outline'
-                onClick={() => void disable()}
-                disabled={busy}
-              >
-                Disable 2FA
-              </Button>
-            </div>
+                {!enabled && !setup ? (
+                  <div>
+                    <Button
+                      label="Set up authenticator"
+                      variant="primary"
+                      isDisabled={busy}
+                      isLoading={busy}
+                      onClick={() => void startSetup()}
+                    />
+                  </div>
+                ) : null}
+
+                {setup ? (
+                  <>
+                    <Divider />
+                    <VStack gap={4}>
+                      <Text type="body" color="primary">
+                        Scan this QR code with your authenticator app, then enter
+                        the 6-digit code.
+                      </Text>
+                      <HStack gap={4} vAlign="start" wrap="wrap">
+                        <Card padding={3}>
+                          <Image
+                            src={setup.qrDataUrl}
+                            alt="Authenticator QR code"
+                            width={180}
+                            height={180}
+                            unoptimized
+                          />
+                        </Card>
+                        <VStack gap={2} style={{ minWidth: 200, flex: 1 }}>
+                          <Text type="label" color="primary" weight="medium">
+                            Manual key
+                          </Text>
+                          <Code style={{ wordBreak: "break-all" }}>
+                            {setup.secret}
+                          </Code>
+                        </VStack>
+                      </HStack>
+                      <div style={{ maxWidth: 280 }}>
+                        <TextInput
+                          label="6-digit code"
+                          isLabelHidden
+                          value={verifyCode}
+                          placeholder="6-digit code"
+                          inputMode="numeric"
+                          onChange={(val) =>
+                            setVerifyCode(val.replace(/\D/g, "").slice(0, 6))
+                          }
+                        />
+                      </div>
+                      <HStack gap={2} vAlign="center">
+                        <Button
+                          label="Enable 2FA"
+                          variant="primary"
+                          isDisabled={busy}
+                          isLoading={busy}
+                          onClick={() => void enable()}
+                        />
+                        <Button
+                          label="Cancel"
+                          variant="secondary"
+                          isDisabled={busy}
+                          onClick={() => setSetup(null)}
+                        />
+                      </HStack>
+                    </VStack>
+                  </>
+                ) : null}
+
+                {enabled ? (
+                  <>
+                    <Divider />
+                    <VStack gap={3} style={{ maxWidth: 420 }}>
+                      <Text type="label" color="primary" weight="medium">
+                        Disable two-factor
+                      </Text>
+                      <TextInput
+                        label="Your password"
+                        isLabelHidden
+                        type="password"
+                        value={disablePassword}
+                        placeholder="Your password"
+                        onChange={setDisablePassword}
+                      />
+                      <TextInput
+                        label="Authenticator or backup code"
+                        isLabelHidden
+                        value={disableCode}
+                        placeholder="Authenticator or backup code"
+                        onChange={setDisableCode}
+                      />
+                      <div>
+                        <Button
+                          label="Disable 2FA"
+                          variant="destructive"
+                          isDisabled={busy}
+                          isLoading={busy}
+                          onClick={() => void disable()}
+                        />
+                      </div>
+                    </VStack>
+                  </>
+                ) : null}
+              </VStack>
+            </AstryxSection>
           )}
-        </div>
-      }
-    </div>
+        </VStack>
+      </div>
+    </AstryxPageFrame>
   );
 }

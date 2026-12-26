@@ -74,7 +74,7 @@ export function CustomerSegmentBadge({ segment }: { segment: string | null }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full ring-1 ring-inset px-2 py-0.5 text-[11px] font-semibold",
+        "inline-flex items-center gap-1 rounded-full ring-1 ring-inset px-2 py-0.5 text-xs font-semibold",
         t.className,
       )}
       title={t.hint}
@@ -144,7 +144,7 @@ export default function AdminOrderCustomerCard({
         uid ?
           <Link
             href={`/admin/users?highlight=${encodeURIComponent(uid)}`}
-            className='inline-flex items-center gap-1 text-[11px] font-semibold text-brand-700 hover:underline'
+            className='inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline'
           >
             Profile <ExternalLink className='h-3 w-3' />
           </Link>
@@ -164,7 +164,7 @@ export default function AdminOrderCustomerCard({
               className='object-cover'
             />
           </div>
-        : <div className='h-12 w-12 rounded-full bg-gradient-to-br from-brand-100 to-navy-100 flex items-center justify-center text-base font-black text-brand-800 shrink-0 ring-2 ring-white shadow-sm'>
+        : <div className='h-12 w-12 rounded-full bg-gradient-to-br from-brand-100 to-navy-100 flex items-center justify-center text-base font-semibold text-brand-800 shrink-0 ring-2 ring-white shadow-sm'>
             {String(user?.name || addr?.name || "U")
               .charAt(0)
               .toUpperCase()}
@@ -177,13 +177,13 @@ export default function AdminOrderCustomerCard({
             </p>
             <CustomerSegmentBadge segment={customerSegment} />
             {user?.isPosGuest ?
-              <span className='inline-flex items-center rounded-full bg-gray-100 ring-1 ring-inset ring-gray-200 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-gray-600'>
+              <span className='inline-flex items-center rounded-full bg-gray-100 ring-1 ring-inset ring-gray-200 px-2 py-0.5 text-xs font-bold text-gray-600'>
                 POS guest
               </span>
             : null}
           </div>
           {channelLabel ?
-            <p className='text-[11px] text-gray-500 mt-0.5'>{channelLabel}</p>
+            <p className='text-xs text-gray-500 mt-0.5'>{channelLabel}</p>
           : null}
         </div>
       </div>
@@ -205,7 +205,7 @@ export default function AdminOrderCustomerCard({
                   href={wa}
                   target='_blank'
                   rel='noreferrer'
-                  className='inline-flex items-center gap-1 rounded-md bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-100 px-1.5 py-0.5 text-[11px] font-semibold hover:bg-emerald-100'
+                  className='inline-flex items-center gap-1 rounded-md bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-100 px-1.5 py-0.5 text-xs font-semibold hover:bg-emerald-100'
                 >
                   <MessageCircle className='h-3 w-3' /> WhatsApp
                 </a>
@@ -268,7 +268,7 @@ export default function AdminOrderCustomerCard({
                 href={mapsHref}
                 target='_blank'
                 rel='noreferrer'
-                className='inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                className='inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold text-gray-500 hover:text-gray-900 hover:bg-gray-100'
               >
                 Maps <ExternalLink className='h-3 w-3' />
               </a>
@@ -292,7 +292,7 @@ export default function AdminOrderCustomerCard({
         : <p className='text-xs text-gray-400'>No shipping address (offline handover).</p>
         }
         {order.offlineMeta?.fulfillment === "offline_handover" ?
-          <p className='mt-2 inline-flex items-center rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-700'>
+          <p className='mt-2 inline-flex items-center rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700'>
             Offline handover - no courier
           </p>
         : null}

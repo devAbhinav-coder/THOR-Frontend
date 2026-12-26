@@ -43,7 +43,7 @@ export default function AdminOrderPaymentCard({
         <span className='inline-flex items-center gap-1.5'>
           Discount
           {coupon ?
-            <span className='inline-flex items-center gap-1 rounded-md bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-100 px-1.5 py-px text-[10px] font-bold font-mono uppercase'>
+            <span className='inline-flex items-center gap-1 rounded-md bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-100 px-1.5 py-px text-xs font-bold font-mono uppercase'>
               <TicketPercent className='h-3 w-3' /> {coupon}
             </span>
           : null}
@@ -57,7 +57,7 @@ export default function AdminOrderPaymentCard({
     label: (
       <span>
         Shipping
-        <span className='block text-[10px] text-amber-700/90 font-normal'>
+        <span className='block text-xs text-amber-700/90 font-normal'>
           Non-refundable on returns
         </span>
       </span>
@@ -72,7 +72,7 @@ export default function AdminOrderPaymentCard({
       label: (
         <span>
           COD handling fee
-          <span className='block text-[10px] text-amber-700/90 font-normal'>
+          <span className='block text-xs text-amber-700/90 font-normal'>
             Non-refundable on returns
           </span>
         </span>
@@ -124,7 +124,7 @@ export default function AdminOrderPaymentCard({
       )}
 
       {nonRefundable > 0 && !refund ?
-        <p className='rounded-xl bg-amber-50/80 border border-amber-100 px-3 py-2 text-[11px] text-amber-900 leading-snug'>
+        <p className='rounded-xl bg-amber-50/80 border border-amber-100 px-3 py-2 text-xs text-amber-900 leading-snug'>
           <span className='font-semibold'>Return refunds:</span> max{" "}
           <span className='tabular-nums font-bold'>{formatPrice(maxRefundable)}</span>{" "}
           to customer (shipping {formatPrice(order.shippingCharge || 0)}

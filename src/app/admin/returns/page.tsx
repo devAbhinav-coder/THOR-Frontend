@@ -3,12 +3,6 @@
 import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { adminApi } from "@/lib/api";
-import { formatPrice, formatDate, getOrderStatusColor, cn } from "@/lib/utils";
-import {
-  adminReturnChannelLabel,
-  RETURN_STATUS_LABELS,
-} from "@/lib/orderReturnHelpers";
 import {
   RotateCcw,
   CheckCircle2,
@@ -20,12 +14,47 @@ import {
   Package,
   Users,
   TrendingDown,
+  Search,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { HStack, Stack, VStack } from "@astryxdesign/core/Layout";
+import { Pagination } from "@astryxdesign/core/Pagination";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from "@astryxdesign/core/Table";
+import { Tab, TabList } from "@astryxdesign/core/TabList";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import toast from "react-hot-toast";
+
+import { adminApi } from "@/lib/api";
+import { formatPrice, formatDate } from "@/lib/utils";
+import {
+  adminReturnChannelLabel,
+  RETURN_STATUS_LABELS,
+} from "@/lib/orderReturnHelpers";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AdminErrorState from "@/components/admin/AdminErrorState";
 import { AdminAiExplainButton } from "@/components/admin/ai";
-import toast from "react-hot-toast";
+import {
+  AstryxAnimatedItem,
+  AstryxEmptyCard,
+  AstryxFilterBar,
+  AstryxPageFrame,
+  AstryxSection,
+  AstryxStatCard,
+  AstryxStatusBadge,
+} from "@/components/admin/astryx";
 
 type ReturnOrder = {
   _id: string;
@@ -91,14 +120,14 @@ const STATUS_TABS = [
   { label: "Refund only (no return)", value: "refund_only" },
 ];
 
-const RETURN_STATUS_COLORS: Record<string, string> = {
-  requested: "bg-yellow-100 text-yellow-800",
-  approved: "bg-sky-100 text-sky-800",
-  picked_up: "bg-indigo-100 text-indigo-800",
-  received: "bg-green-100 text-green-800",
-  rejected: "bg-red-100 text-red-800",
-  returned: "bg-blue-100 text-blue-800",
-  refund_only: "bg-rose-100 text-rose-800",
+const RETURN_BADGE_VARIANTS: Record<string, BadgeVariant> = {
+  requested: "warning",
+  approved: "info",
+  picked_up: "blue",
+  received: "success",
+  rejected: "error",
+  returned: "info",
+  refund_only: "error",
 };
 
 /** Rows with no return record are direct refunds (legacy, cancel or in-transit). */
@@ -280,516 +309,614 @@ export default function AdminReturnsPage() {
   const summary = insights?.summary;
   const totalPages = Math.max(1, Math.ceil(total / 20));
 
+  const kpis = [
+    {
+      label: "Open requests",
+      value: insightsLoading ? "…" : String(summary?.requested ?? 0),
+      icon: Clock as IconType,
+      variant: "warning" as const,
+    },
+    {
+      label: "In progress",
+      value: insightsLoading
+        ? "…"
+        : String(
+            (summary?.approved ?? 0) +
+              (summary?.pickedUp ?? 0) +
+              (summary?.received ?? 0),
+          ),
+      icon: CheckCircle2 as IconType,
+      variant: "success" as const,
+    },
+    {
+      label: "Rejected",
+      value: insightsLoading ? "…" : String(summary?.rejected ?? 0),
+      icon: XCircle as IconType,
+      variant: "default" as const,
+    },
+    {
+      label: "Returned & refunded",
+      value: insightsLoading ? "…" : String(summary?.returned ?? 0),
+      icon: RotateCcw as IconType,
+      variant: "default" as const,
+    },
+    {
+      label: "Refund only",
+      value: insightsLoading ? "…" : String(summary?.refundOnly ?? 0),
+      icon: TrendingDown as IconType,
+      variant: "danger" as const,
+    },
+    {
+      label: "Refunded (₹)",
+      value: insightsLoading
+        ? "…"
+        : formatPrice(summary?.totalRefundedAmount ?? 0),
+      icon: TrendingDown as IconType,
+      variant: "danger" as const,
+    },
+    {
+      label: "Orders refunded",
+      value: insightsLoading ? "…" : String(summary?.refundedOrdersCount ?? 0),
+      icon: RotateCcw as IconType,
+      variant: "default" as const,
+    },
+  ];
+
   return (
-    <div className='p-4 sm:p-6 xl:p-8 space-y-6 max-w-[1600px] mx-auto'>
+    <AstryxPageFrame gap={5}>
       <AdminPageHeader
-        title='Returns & refunds'
-        description='Track return requests, reasons, and which products or customers are involved most often. Data below is aggregated from all orders (not just this page).'
+        title="Returns & refunds"
+        description="Track return requests, reasons, and which products or customers are involved most often. Data below is aggregated from all orders (not just this page)."
         actions={
-          <>
-            <AdminAiExplainButton kind='returns' label='AI explain returns' />
+          <HStack gap={2} wrap="wrap" vAlign="center">
+            <AdminAiExplainButton kind="returns" label="AI explain returns" />
             <Button
-              type='button'
-              variant='outline'
-              size='sm'
-              className='rounded-xl border-gray-200'
+              label="Refresh"
+              variant="secondary"
+              size="sm"
+              icon={<Icon icon={RefreshCw as IconType} size="sm" />}
+              isLoading={insightsLoading && isLoading}
               onClick={handleRefresh}
-              disabled={insightsLoading && isLoading}
-            >
-              <RefreshCw
-                className={`h-4 w-4 mr-2 ${insightsLoading ? "animate-spin" : ""}`}
-              />
-              Refresh
-            </Button>
+            />
             <Button
-              type='button'
-              variant='outline'
-              size='sm'
-              className='rounded-xl border-gray-200'
+              label={exporting ? "Exporting…" : "Download CSV"}
+              variant="secondary"
+              size="sm"
+              icon={<Icon icon={Download as IconType} size="sm" />}
+              isDisabled={exporting || listError}
+              isLoading={exporting}
               onClick={downloadCsv}
-              disabled={exporting || listError}
-            >
-              <Download className='h-4 w-4 mr-2' />
-              {exporting ? "Exporting…" : "Download CSV"}
-            </Button>
-            <Link
-              href='/admin/orders'
-              className='inline-flex items-center justify-center rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-800 hover:border-brand-300 transition-colors'
-            >
-              All orders
-            </Link>
-          </>
+            />
+            <Button
+              label="All orders"
+              variant="secondary"
+              size="sm"
+              href="/admin/orders"
+              as={Link}
+            />
+          </HStack>
         }
       />
 
       {insightsError && (
         <AdminErrorState
-          title='Couldn’t load return insights'
-          message='The returns list may still work. Try refresh or check the API.'
+          title="Couldn’t load return insights"
+          message="The returns list may still work. Try refresh or check the API."
           onRetry={() => void refetchInsights()}
         />
       )}
 
       {/* KPIs - from backend aggregates */}
-      <div className='grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3'>
-        {[
-          {
-            label: "Open requests",
-            value: insightsLoading ? "…" : (summary?.requested ?? 0),
-            icon: Clock,
-            color: "bg-amber-50 text-amber-700",
-          },
-          {
-            label: "In progress",
-            value:
-              insightsLoading ? "…" : (
-                (summary?.approved ?? 0) +
-                (summary?.pickedUp ?? 0) +
-                (summary?.received ?? 0)
-              ),
-            icon: CheckCircle2,
-            color: "bg-green-50 text-green-700",
-          },
-          {
-            label: "Rejected",
-            value: insightsLoading ? "…" : (summary?.rejected ?? 0),
-            icon: XCircle,
-            color: "bg-gray-50 text-gray-600",
-          },
-          {
-            label: "Returned & refunded",
-            value: insightsLoading ? "…" : (summary?.returned ?? 0),
-            icon: RotateCcw,
-            color: "bg-blue-50 text-blue-700",
-          },
-          {
-            label: "Refund only",
-            value: insightsLoading ? "…" : (summary?.refundOnly ?? 0),
-            icon: TrendingDown,
-            color: "bg-rose-50 text-rose-700",
-          },
-          {
-            label: "Refunded (₹)",
-            value:
-              insightsLoading ? "…" : (
-                formatPrice(summary?.totalRefundedAmount ?? 0)
-              ),
-            icon: TrendingDown,
-            color: "bg-rose-50 text-rose-700",
-            small: true,
-          },
-          {
-            label: "Orders refunded",
-            value: insightsLoading ? "…" : (summary?.refundedOrdersCount ?? 0),
-            icon: RotateCcw,
-            color: "bg-navy-50 text-navy-800",
-          },
-        ].map(({ label, value, icon: Icon, color, small }) => (
-          <div
-            key={label}
-            className='bg-white rounded-xl p-4 border border-gray-100 shadow-sm'
-          >
-            <div
-              className={cn(
-                "h-9 w-9 rounded-lg flex items-center justify-center mb-2",
-                color,
-              )}
-            >
-              <Icon className='h-4 w-4' />
-            </div>
-            <p
-              className={cn(
-                "font-bold text-gray-900 leading-tight",
-                small ? "text-sm sm:text-base" : "text-xl",
-              )}
-            >
-              {value}
-            </p>
-            <p className='text-[10px] font-semibold text-gray-500 mt-1 uppercase tracking-wide'>
-              {label}
-            </p>
-          </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+        {kpis.map((kpi, idx) => (
+          <AstryxStatCard
+            key={kpi.label}
+            label={kpi.label}
+            value={kpi.value}
+            icon={kpi.icon}
+            variant={kpi.variant}
+            compact
+            index={idx}
+          />
         ))}
       </div>
 
-      <div className='grid grid-cols-1 lg:grid-cols-3 gap-6'>
-        <div className='lg:col-span-2 bg-white rounded-2xl border border-gray-100 p-5 sm:p-6 shadow-sm'>
-          <h3 className='font-serif text-lg font-bold text-gray-900 mb-1'>
-            Return reasons (all time)
-          </h3>
-          <p className='text-xs text-gray-500 mb-5'>
-            Weighted by number of return requests - same basis as dashboard
-            analytics.
-          </p>
-          {!insightsLoading && insights?.reasons?.length ?
-            <div className='space-y-3'>
+      {/* Insights row */}
+      <div className="astryx-grid-asymmetric-2-1">
+        <AstryxSection
+          title="Return reasons (all time)"
+          subtitle="Weighted by number of return requests - same basis as dashboard analytics."
+          index={1}
+        >
+          {!insightsLoading && insights?.reasons?.length ? (
+            <VStack gap={3}>
               {insights.reasons.map(({ _id: reason, count }) => (
-                <div key={reason} className='space-y-1'>
-                  <div className='flex items-center justify-between text-sm gap-2'>
-                    <span className='font-medium text-gray-800 truncate'>
+                <VStack key={reason} gap={1}>
+                  <HStack hAlign="between" vAlign="center" gap={2}>
+                    <Text
+                      type="body"
+                      weight="medium"
+                      color="primary"
+                      style={{
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
                       {reason}
-                    </span>
-                    <span className='font-bold text-gray-900 tabular-nums flex-shrink-0'>
+                    </Text>
+                    <Text
+                      type="body"
+                      weight="semibold"
+                      color="primary"
+                      hasTabularNumbers
+                    >
                       {count}
-                    </span>
-                  </div>
-                  <div className='h-2 bg-gray-100 rounded-full overflow-hidden'>
-                    <div
-                      className='h-full bg-gradient-to-r from-brand-400 to-brand-600 rounded-full transition-all'
-                      style={{ width: `${(count / maxReason) * 100}%` }}
-                    />
-                  </div>
-                </div>
+                    </Text>
+                  </HStack>
+                  <ProgressBar
+                    value={Math.round((count / maxReason) * 100)}
+                    label={reason}
+                    isLabelHidden
+                  />
+                </VStack>
               ))}
-            </div>
-          : <div className='py-12 text-center text-gray-400 text-sm border border-dashed border-gray-100 rounded-xl'>
-              {insightsLoading ?
-                "Loading reasons…"
-              : "No return reason data yet."}
-            </div>
-          }
-        </div>
+            </VStack>
+          ) : (
+            <AstryxEmptyCard
+              title={
+                insightsLoading
+                  ? "Loading reasons…"
+                  : "No return reason data yet."
+              }
+              isCompact
+            />
+          )}
+        </AstryxSection>
 
-        <div className='space-y-6'>
-          <div className='bg-white rounded-2xl border border-gray-100 p-5 shadow-sm'>
-            <div className='flex items-center gap-2 mb-3'>
-              <Package className='h-5 w-5 text-brand-600' />
-              <h3 className='font-semibold text-gray-900'>
-                Products in return orders
-              </h3>
-            </div>
-            <p className='text-xs text-gray-500 mb-3'>
-              Line items counted - a multi-item order adds multiple rows.
-            </p>
-            {!insightsLoading && insights?.topProducts?.length ?
-              <ul className='space-y-2.5'>
-                {insights.topProducts.slice(0, 8).map((p, i) => (
-                  <li
-                    key={p.productId}
-                    className='flex items-start justify-between gap-2 text-sm'
-                  >
-                    <span className='text-gray-400 w-5 flex-shrink-0'>
-                      {i + 1}.
-                    </span>
-                    <span className='flex-1 min-w-0'>
-                      <span className='font-medium text-gray-900 line-clamp-2'>
-                        {p.name}
-                      </span>
-                      {p.sku ?
-                        <span className='block text-[11px] text-gray-400 font-mono'>
-                          {p.sku}
-                        </span>
-                      : null}
-                    </span>
-                    <span className='font-bold text-gray-900 tabular-nums flex-shrink-0'>
-                      {p.returnCount}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            : <p className='text-sm text-gray-400'>
-                {insightsLoading ? "Loading…" : "No data yet."}
-              </p>
-            }
-          </div>
-
-          <div className='bg-white rounded-2xl border border-gray-100 p-5 shadow-sm'>
-            <div className='flex items-center gap-2 mb-3'>
-              <Users className='h-5 w-5 text-navy-700' />
-              <h3 className='font-semibold text-gray-900'>
-                Customers with most returns
-              </h3>
-            </div>
-            <p className='text-xs text-gray-500 mb-3'>
-              By number of return requests (not order value).
-            </p>
-            {!insightsLoading && insights?.topCustomers?.length ?
-              <ul className='space-y-2.5'>
-                {insights.topCustomers.slice(0, 8).map((c, i) => (
-                  <li
-                    key={c.userId || i}
-                    className='flex items-start justify-between gap-2 text-sm'
-                  >
-                    <span className='text-gray-400 w-5 flex-shrink-0'>
-                      {i + 1}.
-                    </span>
-                    <div className='flex-1 min-w-0'>
-                      <p className='font-medium text-gray-900 truncate'>
-                        {c.name}
-                      </p>
-                      <p className='text-[11px] text-gray-400 truncate'>
-                        {c.email}
-                      </p>
-                    </div>
-                    <span className='font-bold text-gray-900 tabular-nums flex-shrink-0'>
-                      {c.returnCount}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            : <p className='text-sm text-gray-400'>
-                {insightsLoading ? "Loading…" : "No data yet."}
-              </p>
-            }
-          </div>
-        </div>
-      </div>
-
-      <div className='flex flex-col sm:flex-row sm:items-center gap-3'>
-        <input
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          placeholder='Search order number…'
-          className='w-full sm:w-64 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300'
-        />
-        <p className='text-xs text-gray-500'>
-          {isLoading ? "Loading…" : `${total.toLocaleString()} order${total === 1 ? "" : "s"}`}
-        </p>
-      </div>
-
-      <div className='flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
-        {STATUS_TABS.map((tab) => (
-          <button
-            key={tab.value}
-            type='button'
-            onClick={() => {
-              setStatusFilter(tab.value);
-              setPage(1);
-            }}
-            className={cn(
-              "px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap border-2 transition-all",
-              statusFilter === tab.value ?
-                "bg-gray-900 text-white border-gray-900 shadow-md"
-              : "bg-white border-gray-100 text-gray-500 hover:border-gray-300 hover:text-gray-900",
-            )}
+        <VStack gap={5}>
+          <AstryxSection
+            title="Products in return orders"
+            subtitle="Line items counted - a multi-item order adds multiple rows."
+            icon={Package as IconType}
+            index={2}
           >
-            {tab.label}
-          </button>
-        ))}
+            {!insightsLoading && insights?.topProducts?.length ? (
+              <VStack gap={2}>
+                {insights.topProducts.slice(0, 8).map((p, i) => (
+                  <HStack key={p.productId} hAlign="between" vAlign="start" gap={2}>
+                    <Text
+                      type="supporting"
+                      color="secondary"
+                      style={{ width: 20, flexShrink: 0 }}
+                    >
+                      {i + 1}.
+                    </Text>
+                    <VStack gap={0} style={{ flex: 1, minWidth: 0 }}>
+                      <Text type="body" weight="medium" color="primary">
+                        {p.name}
+                      </Text>
+                      {p.sku ? (
+                        <Text type="code" color="secondary">
+                          {p.sku}
+                        </Text>
+                      ) : null}
+                    </VStack>
+                    <Text
+                      type="body"
+                      weight="semibold"
+                      color="primary"
+                      hasTabularNumbers
+                    >
+                      {p.returnCount}
+                    </Text>
+                  </HStack>
+                ))}
+              </VStack>
+            ) : (
+              <Text type="supporting" color="secondary">
+                {insightsLoading ? "Loading…" : "No data yet."}
+              </Text>
+            )}
+          </AstryxSection>
+
+          <AstryxSection
+            title="Customers with most returns"
+            subtitle="By number of return requests (not order value)."
+            icon={Users as IconType}
+            index={3}
+          >
+            {!insightsLoading && insights?.topCustomers?.length ? (
+              <VStack gap={2}>
+                {insights.topCustomers.slice(0, 8).map((c, i) => (
+                  <HStack
+                    key={c.userId || i}
+                    hAlign="between"
+                    vAlign="start"
+                    gap={2}
+                  >
+                    <Text
+                      type="supporting"
+                      color="secondary"
+                      style={{ width: 20, flexShrink: 0 }}
+                    >
+                      {i + 1}.
+                    </Text>
+                    <VStack gap={0} style={{ flex: 1, minWidth: 0 }}>
+                      <Text
+                        type="body"
+                        weight="medium"
+                        color="primary"
+                        style={{
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {c.name}
+                      </Text>
+                      <Text
+                        type="supporting"
+                        color="secondary"
+                        style={{
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {c.email}
+                      </Text>
+                    </VStack>
+                    <Text
+                      type="body"
+                      weight="semibold"
+                      color="primary"
+                      hasTabularNumbers
+                    >
+                      {c.returnCount}
+                    </Text>
+                  </HStack>
+                ))}
+              </VStack>
+            ) : (
+              <Text type="supporting" color="secondary">
+                {insightsLoading ? "Loading…" : "No data yet."}
+              </Text>
+            )}
+          </AstryxSection>
+        </VStack>
       </div>
+
+      {/* Filter bar */}
+      <AstryxFilterBar index={4}>
+        <Stack
+          direction="horizontal"
+          vAlign="center"
+          hAlign="between"
+          gap={3}
+          wrap="wrap"
+        >
+          <div style={{ flex: "1 1 240px", maxWidth: 340 }}>
+            <TextInput
+              label="Search order number"
+              isLabelHidden
+              type="search"
+              value={searchInput}
+              onChange={setSearchInput}
+              placeholder="Search order number…"
+              startIcon={<Icon icon={Search as IconType} size="sm" />}
+              width="100%"
+            />
+          </div>
+          <Text type="supporting" color="secondary" hasTabularNumbers>
+            {isLoading
+              ? "Loading…"
+              : `${total.toLocaleString()} order${total === 1 ? "" : "s"}`}
+          </Text>
+        </Stack>
+      </AstryxFilterBar>
+
+      {/* Status Tabs */}
+      <AstryxAnimatedItem index={5}>
+        <TabList
+          value={statusFilter}
+          onChange={(val) => {
+            setStatusFilter(val);
+            setPage(1);
+          }}
+          role="tablist"
+          hasDivider
+        >
+          {STATUS_TABS.map((tab) => (
+            <Tab key={tab.value || "all"} value={tab.value} label={tab.label} />
+          ))}
+        </TabList>
+      </AstryxAnimatedItem>
 
       {listError && !isLoading && (
         <AdminErrorState
-          title='Couldn’t load returns'
+          title="Couldn’t load returns"
           onRetry={() => void refetchReturns()}
         />
       )}
 
       {!listError && (
-        <div className='bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm'>
-          {isLoading ?
-            <div className='p-10 text-center text-gray-400 animate-pulse'>
-              Loading returns…
-            </div>
-          : returns.length === 0 ?
-            <div className='p-10 text-center'>
-              <RotateCcw className='h-10 w-10 text-gray-200 mx-auto mb-3' />
-              <p className='text-gray-500 font-medium'>
-                {search ?
-                  `No returns or refunds match "${search}".`
-                : "No returns or refunds for this filter."}
-              </p>
-            </div>
-          : <>
-              <div className='hidden sm:block overflow-x-auto'>
-                <table className='w-full min-w-[920px] text-sm'>
-                  <thead>
-                    <tr className='bg-gray-50 text-xs text-gray-500 uppercase tracking-wider'>
-                      <th className='text-left px-5 py-3 font-medium'>Order</th>
-                      <th className='text-left px-5 py-3 font-medium'>
-                        Customer
-                      </th>
-                      <th className='text-left px-5 py-3 font-medium'>
-                        Reason
-                      </th>
-                      <th className='text-left px-5 py-3 font-medium'>
-                        Refund
-                      </th>
-                      <th className='text-left px-5 py-3 font-medium'>
-                        Return
-                      </th>
-                      <th className='text-left px-5 py-3 font-medium'>Total</th>
-                      <th className='text-left px-5 py-3 font-medium'>Date</th>
-                      <th className='px-5 py-3' />
-                    </tr>
-                  </thead>
-                  <tbody className='divide-y divide-gray-50'>
+        <div key={statusFilter || "all"} className="astryx-panel-switch">
+          {isLoading ? (
+            <Card padding={6} className="astryx-section-card">
+              <Text
+                type="body"
+                color="secondary"
+                style={{ textAlign: "center" }}
+              >
+                Loading returns…
+              </Text>
+            </Card>
+          ) : returns.length === 0 ? (
+            <AstryxEmptyCard
+              icon={<Icon icon={RotateCcw as IconType} size="lg" />}
+              title={
+                search
+                  ? `No returns or refunds match "${search}".`
+                  : "No returns or refunds for this filter."
+              }
+            />
+          ) : (
+            <Card padding={0} className="astryx-section-card" style={{ overflow: "hidden" }}>
+              {/* Desktop table */}
+              <div className="hidden sm:block" style={{ overflowX: "auto" }}>
+                <Table
+                  hasHover
+                  dividers="rows"
+                  density="balanced"
+                  style={{ minWidth: 920 }}
+                >
+                  <TableHeader>
+                    <TableRow>
+                      <TableHeaderCell>Order</TableHeaderCell>
+                      <TableHeaderCell>Customer</TableHeaderCell>
+                      <TableHeaderCell>Reason</TableHeaderCell>
+                      <TableHeaderCell>Refund</TableHeaderCell>
+                      <TableHeaderCell>Return</TableHeaderCell>
+                      <TableHeaderCell>Total</TableHeaderCell>
+                      <TableHeaderCell>Date</TableHeaderCell>
+                      <TableHeaderCell />
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {returns.map((order) => (
-                      <tr
-                        key={order._id}
-                        className='hover:bg-gray-50 transition-colors'
-                      >
-                        <td className='px-5 py-3.5'>
-                          <p className='font-semibold text-brand-600'>
-                            {order.orderNumber}
-                          </p>
-                          <span
-                            className={cn(
-                              "text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize inline-block mt-0.5",
-                              getOrderStatusColor(order.status),
-                            )}
-                          >
-                            {order.status}
-                          </span>
-                        </td>
-                        <td className='px-5 py-3.5'>
-                          <p className='font-medium text-gray-900'>
-                            {order.user?.name || "-"}
-                          </p>
-                          <p className='text-xs text-gray-400 truncate max-w-[200px]'>
-                            {order.user?.email || ""}
-                          </p>
-                          <span className='mt-1 inline-block text-[10px] font-semibold text-gray-600 bg-gray-100 px-1.5 py-0.5 rounded'>
-                            {rowSource(order)}
-                          </span>
-                        </td>
-                        <td className='px-5 py-3.5 max-w-[220px]'>
-                          <p className='text-gray-700 truncate'>
-                            {order.returnRequest?.reason ||
-                              (order.refundData?.amount ?
-                                "Refunded without return"
-                              : "-")}
-                          </p>
-                          {order.returnRequest?.note ?
-                            <p className='text-xs text-gray-400 truncate'>
-                              {order.returnRequest.note}
-                            </p>
-                          : null}
-                        </td>
-                        <td className='px-5 py-3.5'>
-                          {order.refundData?.amount ?
+                      <TableRow key={order._id} className="astryx-row-interactive">
+                        <TableCell>
+                          <VStack gap={1}>
+                            <Text type="body" weight="semibold" color="primary">
+                              {order.orderNumber}
+                            </Text>
                             <div>
-                              <p className='text-sm font-bold text-gray-900 tabular-nums'>
+                              <AstryxStatusBadge status={order.status} />
+                            </div>
+                          </VStack>
+                        </TableCell>
+                        <TableCell>
+                          <VStack gap={0.5}>
+                            <Text type="body" weight="medium" color="primary">
+                              {order.user?.name || "-"}
+                            </Text>
+                            <Text
+                              type="supporting"
+                              color="secondary"
+                              style={{
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                                maxWidth: 200,
+                              }}
+                            >
+                              {order.user?.email || ""}
+                            </Text>
+                            <div>
+                              <Badge variant="neutral" label={rowSource(order)} />
+                            </div>
+                          </VStack>
+                        </TableCell>
+                        <TableCell style={{ maxWidth: 220 }}>
+                          <VStack gap={0.5}>
+                            <Text
+                              type="body"
+                              color="primary"
+                              style={{
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {order.returnRequest?.reason ||
+                                (order.refundData?.amount
+                                  ? "Refunded without return"
+                                  : "-")}
+                            </Text>
+                            {order.returnRequest?.note ? (
+                              <Text
+                                type="supporting"
+                                color="secondary"
+                                style={{
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                  whiteSpace: "nowrap",
+                                }}
+                              >
+                                {order.returnRequest.note}
+                              </Text>
+                            ) : null}
+                          </VStack>
+                        </TableCell>
+                        <TableCell>
+                          {order.refundData?.amount ? (
+                            <VStack gap={0.5}>
+                              <Text
+                                type="body"
+                                weight="semibold"
+                                color="primary"
+                                hasTabularNumbers
+                              >
                                 {formatPrice(order.refundData.amount)}
-                              </p>
-                              <p className='text-[11px] text-gray-500 capitalize'>
+                              </Text>
+                              <Text
+                                type="supporting"
+                                color="secondary"
+                                style={{ textTransform: "capitalize" }}
+                              >
                                 {String(order.refundData.method || "").replace(
                                   /_/g,
                                   " ",
                                 )}
-                              </p>
-                            </div>
-                          : order.returnRequest?.refundMethod ?
-                            <span className='text-xs font-semibold bg-blue-50 text-blue-700 px-2 py-1 rounded-lg capitalize'>
-                              Pending ·{" "}
-                              {order.returnRequest.refundMethod.replace(
-                                /_/g,
-                                " ",
-                              )}
-                            </span>
-                          : <span className='text-xs text-gray-400'>-</span>}
-                        </td>
-                        <td className='px-5 py-3.5'>
-                          <span
-                            className={cn(
-                              "text-xs font-semibold px-2.5 py-1 rounded-full",
-                              RETURN_STATUS_COLORS[rowReturnState(order)] ||
-                                "bg-gray-100 text-gray-700",
-                            )}
+                              </Text>
+                            </VStack>
+                          ) : order.returnRequest?.refundMethod ? (
+                            <Badge
+                              variant="info"
+                              label={`Pending · ${order.returnRequest.refundMethod.replace(/_/g, " ")}`}
+                            />
+                          ) : (
+                            <Text type="supporting" color="secondary">
+                              -
+                            </Text>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant={
+                              RETURN_BADGE_VARIANTS[rowReturnState(order)] ||
+                              "neutral"
+                            }
+                            label={rowReturnLabel(order)}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Text
+                            type="body"
+                            weight="semibold"
+                            color="primary"
+                            hasTabularNumbers
                           >
-                            {rowReturnLabel(order)}
-                          </span>
-                        </td>
-                        <td className='px-5 py-3.5 font-semibold text-gray-900 tabular-nums'>
-                          {formatPrice(order.total)}
-                        </td>
-                        <td className='px-5 py-3.5 text-gray-500'>
-                          {formatDate(rowDate(order))}
-                        </td>
-                        <td className='px-5 py-3.5'>
-                          <Link
+                            {formatPrice(order.total)}
+                          </Text>
+                        </TableCell>
+                        <TableCell>
+                          <Text
+                            type="supporting"
+                            color="secondary"
+                            hasTabularNumbers
+                          >
+                            {formatDate(rowDate(order))}
+                          </Text>
+                        </TableCell>
+                        <TableCell style={{ textAlign: "right" }}>
+                          <Button
+                            label="Open"
+                            variant="ghost"
+                            size="sm"
+                            endContent={
+                              <Icon icon={ChevronRight as IconType} size="xsm" />
+                            }
                             href={`/admin/orders/${order._id}`}
-                            className='inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700'
-                          >
-                            Open <ChevronRight className='h-3.5 w-3.5' />
-                          </Link>
-                        </td>
-                      </tr>
+                            as={Link}
+                          />
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
 
-              <div className='sm:hidden divide-y divide-gray-100'>
-                {returns.map((order) => (
-                  <Link
-                    key={order._id}
-                    href={`/admin/orders/${order._id}`}
-                    className='block px-4 py-4 hover:bg-gray-50'
-                  >
-                    <div className='flex justify-between items-start mb-2'>
-                      <div>
-                        <p className='text-sm font-bold text-brand-600'>
-                          {order.orderNumber}
-                        </p>
-                        <p className='text-xs text-gray-500'>
-                          {order.user?.name || "-"}
-                        </p>
-                      </div>
-                      <span
-                        className={cn(
-                          "text-xs font-semibold px-2.5 py-1 rounded-full",
-                          RETURN_STATUS_COLORS[rowReturnState(order)] ||
-                            "bg-gray-100 text-gray-700",
-                        )}
-                      >
-                        {rowReturnLabel(order)}
-                      </span>
-                    </div>
-                    <p className='text-xs text-gray-600 mb-1'>
-                      <span className='font-medium'>Reason:</span>{" "}
-                      {order.returnRequest?.reason ||
-                        (order.refundData?.amount ? "Refunded without return" : "-")}
-                    </p>
-                    <p className='text-[11px] text-gray-500 mb-1'>
-                      {rowSource(order)}
-                      {order.refundData?.amount ?
-                        ` · Refunded ${formatPrice(order.refundData.amount)}`
-                      : ""}
-                    </p>
-                    <div className='flex justify-between items-center'>
-                      <span className='text-xs text-gray-400'>
-                        {formatDate(rowDate(order))}
-                      </span>
-                      <span className='text-sm font-bold text-gray-900'>
-                        {formatPrice(order.total)}
-                      </span>
-                    </div>
-                  </Link>
+              {/* Mobile cards */}
+              <div className="sm:hidden">
+                {returns.map((order, idx) => (
+                  <div key={order._id}>
+                    {idx > 0 ? <Divider /> : null}
+                    <Link
+                      href={`/admin/orders/${order._id}`}
+                      style={{
+                        display: "block",
+                        padding: "var(--spacing-4, 16px)",
+                        textDecoration: "none",
+                      }}
+                      className="astryx-row-interactive"
+                    >
+                      <VStack gap={2}>
+                        <HStack hAlign="between" vAlign="start" gap={2}>
+                          <VStack gap={0.5}>
+                            <Text type="body" weight="semibold" color="primary">
+                              {order.orderNumber}
+                            </Text>
+                            <Text type="supporting" color="secondary">
+                              {order.user?.name || "-"}
+                            </Text>
+                          </VStack>
+                          <Badge
+                            variant={
+                              RETURN_BADGE_VARIANTS[rowReturnState(order)] ||
+                              "neutral"
+                            }
+                            label={rowReturnLabel(order)}
+                          />
+                        </HStack>
+                        <Text type="supporting" color="secondary">
+                          <Text
+                            type="supporting"
+                            weight="medium"
+                            color="primary"
+                            as="span"
+                          >
+                            Reason:
+                          </Text>{" "}
+                          {order.returnRequest?.reason ||
+                            (order.refundData?.amount
+                              ? "Refunded without return"
+                              : "-")}
+                        </Text>
+                        <Text type="supporting" color="secondary">
+                          {rowSource(order)}
+                          {order.refundData?.amount
+                            ? ` · Refunded ${formatPrice(order.refundData.amount)}`
+                            : ""}
+                        </Text>
+                        <HStack hAlign="between" vAlign="center">
+                          <Text type="supporting" color="secondary">
+                            {formatDate(rowDate(order))}
+                          </Text>
+                          <Text
+                            type="body"
+                            weight="semibold"
+                            color="primary"
+                            hasTabularNumbers
+                          >
+                            {formatPrice(order.total)}
+                          </Text>
+                        </HStack>
+                      </VStack>
+                    </Link>
+                  </div>
                 ))}
               </div>
-            </>
-          }
+            </Card>
+          )}
         </div>
       )}
 
       {total > 20 && !listError && (
-        <div className='flex justify-center items-center gap-3 flex-wrap'>
-          <Button
-            type='button'
-            variant='outline'
-            size='sm'
-            className='rounded-xl'
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-          >
-            Previous
-          </Button>
-          <span className='text-sm text-gray-600'>
+        <HStack hAlign="center" vAlign="center" gap={4} wrap="wrap">
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onChange={(nextPage) => setPage(nextPage)}
+            variant="compact"
+            size="sm"
+          />
+          <Text type="supporting" color="secondary" hasTabularNumbers>
             Page {page} of {totalPages} · {total.toLocaleString()} total
-          </span>
-          <Button
-            type='button'
-            variant='outline'
-            size='sm'
-            className='rounded-xl'
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Next
-          </Button>
-        </div>
+          </Text>
+        </HStack>
       )}
-    </div>
+    </AstryxPageFrame>
   );
 }

@@ -1,93 +1,94 @@
+"use client";
+
+import { Card } from "@astryxdesign/core/Card";
+import { Divider } from "@astryxdesign/core/Divider";
+import { HStack, VStack } from "@astryxdesign/core/Layout";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { AstryxPageFrame } from "@/components/admin/astryx";
+
 export default function AdminOrderDetailLoading() {
   return (
-    <div
-      className='min-h-full bg-[#f6f6f8] pb-16'
-      aria-busy
-      aria-label='Loading order'
-    >
-      {/* command bar */}
-      <div className='bg-white border-b border-gray-200'>
-        <div className='max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center gap-4'>
-          <div className='h-8 w-20 rounded-lg skeleton' />
-          <div className='flex-1 space-y-2'>
-            <div className='flex items-center gap-2'>
-              <div className='h-7 w-44 rounded skeleton' />
-              <div className='h-6 w-24 rounded-full skeleton' />
-              <div className='h-5 w-16 rounded-full skeleton' />
-            </div>
-            <div className='h-3 w-72 rounded skeleton' />
-          </div>
-          <div className='hidden sm:flex items-center gap-2'>
-            <div className='h-9 w-24 rounded-xl skeleton' />
-            <div className='h-9 w-9 rounded-xl skeleton' />
-            <div className='h-9 w-24 rounded-xl skeleton' />
-            <div className='h-9 w-32 rounded-xl skeleton' />
-          </div>
-        </div>
-        <div className='max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 hidden lg:flex gap-4 pb-2'>
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className='h-3 w-14 rounded skeleton' />
-          ))}
-        </div>
-      </div>
+    <div aria-busy aria-label="Loading order">
+      <AstryxPageFrame gap={5}>
+        <Card padding={4}>
+          <HStack hAlign="between" vAlign="center" gap={4} wrap="wrap">
+            <HStack gap={3} vAlign="center">
+              <Skeleton width={76} height={32} radius={2} index={0} />
+              <VStack gap={1.5}>
+                <HStack gap={2} vAlign="center">
+                  <Skeleton width={170} height={26} radius={2} index={1} />
+                  <Skeleton width={88} height={22} radius="rounded" index={2} />
+                  <Skeleton width={72} height={22} radius="rounded" index={2} />
+                </HStack>
+                <Skeleton width={280} height={14} radius={1} index={3} />
+              </VStack>
+            </HStack>
+            <HStack gap={2}>
+              <Skeleton width={96} height={32} radius={2} index={1} />
+              <Skeleton width={36} height={32} radius={2} index={2} />
+              <Skeleton width={90} height={32} radius={2} index={2} />
+              <Skeleton width={128} height={32} radius={2} index={3} />
+            </HStack>
+          </HStack>
+        </Card>
 
-      <div className='max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6'>
-        {/* summary strip */}
-        <div className='grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3'>
+        <div className="astryx-stats-strip-5" style={{ gap: "var(--spacing-3, 12px)" }}>
           {Array.from({ length: 5 }).map((_, i) => (
-            <div
-              key={i}
-              className='rounded-2xl border border-gray-200/80 bg-white px-4 py-3.5 flex items-start gap-3'
-            >
-              <div className='h-9 w-9 rounded-xl skeleton shrink-0' />
-              <div className='flex-1 space-y-2 pt-0.5'>
-                <div className='h-2.5 w-16 rounded skeleton' />
-                <div className='h-4 w-24 rounded skeleton' />
-                <div className='h-2.5 w-20 rounded skeleton' />
-              </div>
-            </div>
+            <Card key={i} padding={4}>
+              <VStack gap={2}>
+                <HStack hAlign="between" vAlign="center">
+                  <Skeleton width={72} height={12} radius={1} index={i} />
+                  <Skeleton width={28} height={28} radius={2} index={i} />
+                </HStack>
+                <Skeleton width={104} height={20} radius={1} index={i + 1} />
+                <Skeleton width={84} height={12} radius={1} index={i + 2} />
+              </VStack>
+            </Card>
           ))}
         </div>
 
-        <div className='grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] gap-6 items-start'>
-          <div className='space-y-6'>
-            <Card rows={3} />
-            <Card rows={4} tall />
-            <Card rows={1} />
-          </div>
-          <div className='space-y-6'>
-            <Card rows={3} />
-            <Card rows={4} />
-            <Card rows={2} />
-            <Card rows={2} />
-          </div>
+        <div className="astryx-grid-asymmetric-2-1">
+          <VStack gap={5}>
+            <SkeletonSection rows={3} />
+            <SkeletonSection rows={4} tall />
+            <SkeletonSection rows={2} />
+          </VStack>
+          <VStack gap={5}>
+            <SkeletonSection rows={3} />
+            <SkeletonSection rows={4} />
+            <SkeletonSection rows={2} />
+            <SkeletonSection rows={2} />
+          </VStack>
         </div>
-      </div>
+      </AstryxPageFrame>
     </div>
   );
 }
 
-function Card({ rows, tall }: { rows: number; tall?: boolean }) {
+function SkeletonSection({ rows, tall }: { rows: number; tall?: boolean }) {
   return (
-    <div className='rounded-2xl border border-gray-200/80 bg-white overflow-hidden'>
-      <div className='px-5 py-3.5 border-b border-gray-100 flex items-center gap-3'>
-        <div className='h-8 w-8 rounded-lg skeleton' />
-        <div className='h-4 w-32 rounded skeleton' />
+    <Card padding={0}>
+      <div style={{ padding: "14px 20px" }}>
+        <HStack gap={3} vAlign="center">
+          <Skeleton width={28} height={28} radius={2} index={0} />
+          <Skeleton width={140} height={16} radius={1} index={1} />
+        </HStack>
       </div>
-      <div className='p-5 space-y-4'>
-        {Array.from({ length: rows }).map((_, i) => (
-          <div key={i} className='flex gap-4'>
-            {tall ?
-              <div className='h-[72px] w-[60px] rounded-xl skeleton shrink-0' />
-            : null}
-            <div className='flex-1 space-y-2 pt-1'>
-              <div className='h-3.5 skeleton rounded w-3/4' />
-              <div className='h-3 skeleton rounded w-1/2' />
-              {tall ? <div className='h-3 skeleton rounded w-1/3' /> : null}
-            </div>
-          </div>
-        ))}
+      <Divider />
+      <div style={{ padding: 20 }}>
+        <VStack gap={4}>
+          {Array.from({ length: rows }).map((_, i) => (
+            <HStack key={i} gap={4} vAlign="center">
+              {tall ? <Skeleton width={60} height={72} radius={2} index={i} /> : null}
+              <VStack gap={1.5} style={{ flex: 1 }}>
+                <Skeleton width="72%" height={14} radius={1} index={i} />
+                <Skeleton width="48%" height={12} radius={1} index={i + 1} />
+                {tall ? <Skeleton width="32%" height={12} radius={1} index={i + 2} /> : null}
+              </VStack>
+            </HStack>
+          ))}
+        </VStack>
       </div>
-    </div>
+    </Card>
   );
 }

@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { HStack, VStack } from "@astryxdesign/core/Layout";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Text } from "@astryxdesign/core/Text";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
 
 type Props = {
   open: boolean;
@@ -20,118 +23,145 @@ type Props = {
   size?: "sm" | "md" | "lg";
 };
 
-const TONE: Record<NonNullable<Props["tone"]>, string> = {
-  default: "bg-gray-100 text-gray-700",
-  brand: "bg-brand-50 text-brand-700 ring-1 ring-brand-100",
-  red: "bg-red-50 text-red-700 ring-1 ring-red-100",
-  amber: "bg-amber-50 text-amber-700 ring-1 ring-amber-100",
+const TONE_STYLE: Record<
+  NonNullable<Props["tone"]>,
+  { backgroundColor: string; color: string; border: string }
+> = {
+  default: {
+    backgroundColor: "var(--color-background-muted)",
+    color: "var(--color-text-secondary)",
+    border: "1px solid var(--color-border)",
+  },
+  brand: {
+    backgroundColor: "var(--color-background-muted)",
+    color: "var(--color-text-primary)",
+    border: "1px solid var(--color-border-emphasized)",
+  },
+  red: {
+    backgroundColor: "var(--color-background-error-muted, var(--color-background-muted))",
+    color: "var(--color-text-error)",
+    border: "1px solid var(--color-border-error)",
+  },
+  amber: {
+    backgroundColor: "var(--color-background-warning-muted, var(--color-background-muted))",
+    color: "var(--color-text-warning)",
+    border: "1px solid var(--color-border-warning)",
+  },
 };
 
-const SIZE: Record<NonNullable<Props["size"]>, string> = {
-  sm: "sm:max-w-md",
-  md: "sm:max-w-lg",
-  lg: "sm:max-w-2xl",
+const WIDTH: Record<NonNullable<Props["size"]>, number> = {
+  sm: 448,
+  md: 520,
+  lg: 672,
 };
 
-/** Bottom-sheet on mobile, centered dialog on desktop. */
+/** Astryx Dialog shell for admin order modals. */
 export default function AdminOrderModalShell({
   open,
   onClose,
   title,
   eyebrow,
   description,
-  icon: Icon,
+  icon: IconComp,
   tone = "default",
   children,
   footer,
   busy,
   size = "md",
 }: Props) {
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !busy) onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open, busy, onClose]);
-
-  if (!open) return null;
-
   return (
-    <div className='fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4'>
-      <button
-        type='button'
-        aria-label='Close'
-        className='absolute inset-0 bg-navy-900/60 backdrop-blur-[2px]'
-        onClick={() => {
-          if (!busy) onClose();
-        }}
-      />
-      <div
-        role='dialog'
-        aria-modal='true'
-        className={cn(
-          "relative w-full bg-white rounded-t-3xl sm:rounded-2xl shadow-[0_30px_80px_-20px_rgba(15,23,42,0.55)] overflow-hidden animate-in slide-in-from-bottom-6 sm:slide-in-from-bottom-0 sm:zoom-in-95 fade-in duration-200 max-h-[92dvh] flex flex-col",
-          SIZE[size],
-        )}
-      >
-        <div className='px-5 sm:px-6 pt-5 pb-4 border-b border-gray-100 flex items-start gap-3'>
-          {Icon ?
-            <span
-              className={cn(
-                "h-10 w-10 rounded-xl flex items-center justify-center shrink-0",
-                TONE[tone],
-              )}
-              aria-hidden
-            >
-              <Icon className='h-5 w-5' />
-            </span>
-          : null}
-          <div className='min-w-0 flex-1'>
-            {eyebrow ?
-              <p className='text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400'>
-                {eyebrow}
-              </p>
-            : null}
-            <h3 className='text-lg font-bold text-gray-900 leading-tight'>
-              {title}
-            </h3>
-            {description ?
-              <p className='text-xs text-gray-500 mt-1 leading-relaxed'>
-                {description}
-              </p>
-            : null}
-          </div>
-          <button
-            type='button'
-            onClick={() => {
-              if (!busy) onClose();
+    <Dialog
+      isOpen={open}
+      onOpenChange={(next) => {
+        if (!next && !busy) onClose();
+      }}
+      purpose={busy ? "required" : "form"}
+      width={WIDTH[size]}
+      padding={0}
+    >
+      <VStack gap={0} style={{ maxHeight: "90dvh", overflow: "hidden" }}>
+        <div
+          style={{
+            paddingInline: "var(--spacing-5, 20px)",
+            paddingBlock: "var(--spacing-4, 16px)",
+          }}
+        >
+          <DialogHeader
+            title={title}
+            subtitle={
+              eyebrow || description ? (
+                <span>
+                  {eyebrow ? (
+                    <Text
+                      type="supporting"
+                      weight="semibold"
+                      color="secondary"
+                      as="span"
+                      style={{ display: "block", marginBottom: 2 }}
+                    >
+                      {eyebrow}
+                    </Text>
+                  ) : null}
+                  {description}
+                </span>
+              ) : undefined
+            }
+            startContent={
+              IconComp ? (
+                <span
+                  aria-hidden
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    width: 36,
+                    height: 36,
+                    borderRadius: "var(--radius-element, 8px)",
+                    flexShrink: 0,
+                    ...TONE_STYLE[tone],
+                  }}
+                >
+                  <Icon icon={IconComp as IconType} size="sm" />
+                </span>
+              ) : undefined
+            }
+            onOpenChange={(next) => {
+              if (!next && !busy) onClose();
             }}
-            disabled={busy}
-            className='shrink-0 -mr-1 -mt-1 h-8 w-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-gray-800 hover:bg-gray-100 transition-colors disabled:opacity-40'
-            aria-label='Close'
-          >
-            <X className='h-4 w-4' />
-          </button>
+          />
         </div>
-        <div className='px-5 sm:px-6 py-5 overflow-y-auto'>{children}</div>
-        {footer ?
-          <div className='px-5 sm:px-6 py-4 border-t border-gray-100 bg-gray-50/80 flex gap-3'>
-            {footer}
-          </div>
-        : null}
-      </div>
-    </div>
+        <Divider />
+        <div
+          style={{
+            padding: "var(--spacing-5, 20px)",
+            overflowY: "auto",
+            flex: "1 1 auto",
+          }}
+        >
+          {children}
+        </div>
+        {footer ? (
+          <>
+            <Divider />
+            <div
+              style={{
+                paddingInline: "var(--spacing-5, 20px)",
+                paddingBlock: "var(--spacing-4, 16px)",
+                backgroundColor: "var(--color-background-muted)",
+              }}
+            >
+              <HStack gap={3} hAlign="end" vAlign="center">
+                {footer}
+              </HStack>
+            </div>
+          </>
+        ) : null}
+      </VStack>
+    </Dialog>
   );
 }
 
 export const modalInputClass =
-  "w-full h-11 px-3.5 border rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-300 focus:border-brand-300 transition-shadow";
+  "w-full h-10 px-3 border border-[var(--color-border)] rounded-[var(--radius-element,8px)] text-sm bg-[var(--color-background-surface)] text-[var(--color-text-primary)] focus:outline-none focus:border-[var(--color-border-emphasized)] transition-colors";
 export const modalLabelClass =
-  "block text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-1.5";
+  "block text-xs font-medium text-[var(--color-text-secondary)] mb-1.5";

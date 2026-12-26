@@ -139,7 +139,7 @@ export function AdminAiProductCopySection({
         .map((v, i) => (
           <span
             key={i}
-            className='inline-flex items-center gap-1 rounded-lg bg-white border border-violet-100 px-2 py-1 text-[11px] text-slate-700'
+            className='inline-flex items-center gap-1 rounded-lg bg-white border border-violet-100 px-2 py-1 text-xs text-slate-700'
           >
             {v.size && <strong>{v.size}</strong>}
             {v.color && <span>· {v.color}</span>}
@@ -200,7 +200,7 @@ export function AdminAiProductCopySection({
 
   return (
     <div className='rounded-xl border border-violet-200 bg-violet-50/50 p-3 space-y-2.5 w-full'>
-      <p className='text-[11px] text-violet-900 leading-snug'>
+      <p className='text-xs text-violet-900 leading-snug'>
         <strong>AI listing writer:</strong> Pehle <strong>Fabric</strong> select
         karo + design notes likho → 2-line short description, full description,
         SEO, specs table (Fabric, Length, Work…).

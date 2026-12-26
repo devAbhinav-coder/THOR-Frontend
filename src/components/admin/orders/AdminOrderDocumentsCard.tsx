@@ -189,7 +189,7 @@ function DocRow({
       </span>
       <div className='min-w-0 flex-1'>
         <p className='text-sm font-semibold text-gray-900 leading-tight'>{title}</p>
-        <p className='text-[11px] text-gray-500 truncate'>{subtitle}</p>
+        <p className='text-xs text-gray-500 truncate'>{subtitle}</p>
       </div>
       <div className='flex items-center gap-1.5 shrink-0'>{children}</div>
     </div>

@@ -18,14 +18,14 @@ function StatCard({
 }) {
   return (
     <div className='rounded-xl border border-gray-200 bg-gray-50/50 px-3 py-2.5'>
-      <p className='text-[10px] font-medium text-gray-500 flex items-center gap-1'>
+      <p className='text-xs font-medium text-gray-500 flex items-center gap-1'>
         <Icon className='h-3 w-3 shrink-0' aria-hidden />
         {label}
       </p>
       <p className='text-2xl font-bold tabular-nums text-navy-900 mt-0.5'>
         {value.toLocaleString()}
       </p>
-      <p className='text-[9px] text-gray-400 mt-0.5 leading-snug'>{hint}</p>
+      <p className='text-xs text-gray-400 mt-0.5 leading-snug'>{hint}</p>
     </div>
   );
 }

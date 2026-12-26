@@ -2,18 +2,22 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Zap } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { VStack, HStack, Stack } from "@astryxdesign/core/Layout";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Text } from "@astryxdesign/core/Text";
+import { StatusDot, type StatusDotVariant } from "@astryxdesign/core/StatusDot";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import { adminAiApi } from "@/lib/adminAiApi";
-import { cn } from "@/lib/utils";
 import { AdminAiCard } from "./AdminAiCard";
 import { AdminAiFormattedContent } from "./AdminAiFormattedContent";
 import { useAdminAiStatus, aiErrorMessage } from "./useAdminAi";
 import type { AdminAiRuleAction, AdminAiTextResult } from "./types";
 
-const priorityStyles = {
-  high: "border-rose-200 bg-rose-50/60 text-rose-900",
-  medium: "border-amber-200 bg-amber-50/60 text-amber-900",
-  low: "border-slate-200 bg-slate-50/80 text-slate-700",
+const priorityDotVariant: Record<AdminAiRuleAction["priority"], StatusDotVariant> = {
+  high: "error",
+  medium: "warning",
+  low: "neutral",
 };
 
 export function AdminAiActionSuggestions() {
@@ -48,50 +52,84 @@ export function AdminAiActionSuggestions() {
 
   return (
     <AdminAiCard
-      title="Smart actions"
-      subtitle="Priority tasks + profit & costs snapshot"
+      title="Suggested actions"
+      subtitle="Priority tasks with profit and costs snapshot"
       loading={loading && rules.length === 0}
       error={error}
       onRefresh={load}
       compact
     >
-      {summary?.text && (
-        <div className="mb-4 border-b border-violet-100 pb-3">
-          <AdminAiFormattedContent
-            text={summary.text}
-            bullets={summary.bullets}
-            intro={summary.intro}
-          />
+      <VStack gap={4}>
+        {summary?.text && (
+          <VStack gap={3}>
+            <AdminAiFormattedContent
+              text={summary.text}
+              bullets={summary.bullets}
+              intro={summary.intro}
+            />
+            <Divider />
+          </VStack>
+        )}
+
+        <div
+          style={{
+            borderRadius: "var(--radius-element, 8px)",
+            border: "1px solid var(--color-border)",
+            overflow: "hidden",
+          }}
+        >
+          <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+            {rules.map((a, idx) => (
+              <li key={a.id} className="astryx-row-interactive">
+                {idx > 0 && <Divider />}
+                <div
+                  style={{
+                    paddingInline: "var(--spacing-4, 16px)",
+                    paddingBlock: "var(--spacing-3, 12px)",
+                  }}
+                >
+                  <Stack
+                    direction="horizontal"
+                    hAlign="between"
+                    vAlign="start"
+                    gap={3}
+                  >
+                    <VStack gap={1} style={{ minWidth: 0, flex: 1 }}>
+                      <HStack gap={2} vAlign="center">
+                        <StatusDot
+                          variant={priorityDotVariant[a.priority]}
+                          label={`${a.priority} priority`}
+                          isPulsing={a.priority === "high"}
+                        />
+                        <Text type="body" weight="medium" color="primary">
+                          {a.title}
+                        </Text>
+                      </HStack>
+                      <Text
+                        type="supporting"
+                        color="secondary"
+                        style={{ paddingLeft: "var(--spacing-4, 16px)" }}
+                      >
+                        {a.detail}
+                      </Text>
+                    </VStack>
+                    {a.href && (
+                      <IconButton
+                        label={`Go to ${a.title}`}
+                        variant="ghost"
+                        size="sm"
+                        href={a.href}
+                        as={Link}
+                        icon={<ArrowUpRight size={15} strokeWidth={1.75} />}
+                      />
+                    )}
+                  </Stack>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
-      )}
-      <ul className="space-y-2">
-        {rules.map((a) => (
-          <li
-            key={a.id}
-            className={cn(
-              "rounded-xl border px-3 py-2.5 flex items-start justify-between gap-2",
-              priorityStyles[a.priority],
-            )}
-          >
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <Zap className="h-3.5 w-3.5 shrink-0 opacity-70" />
-                <span className="font-semibold text-sm">{a.title}</span>
-              </div>
-              <p className="text-xs mt-0.5 opacity-90 leading-snug">{a.detail}</p>
-            </div>
-            {a.href && (
-              <Link
-                href={a.href}
-                className="shrink-0 flex h-8 w-8 items-center justify-center rounded-lg bg-white/80 hover:bg-white transition"
-                aria-label={`Go to ${a.title}`}
-              >
-                <ArrowUpRight className="h-4 w-4" />
-              </Link>
-            )}
-          </li>
-        ))}
-      </ul>
+      </VStack>
     </AdminAiCard>
   );
 }

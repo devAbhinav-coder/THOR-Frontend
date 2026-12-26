@@ -80,7 +80,7 @@ export default function AdminOrderActivityLog({ order }: { order: Order }) {
       title='Activity log'
       description='Every status change and customer message, newest first.'
       action={
-        <div className='inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 text-[11px] font-semibold'>
+        <div className='inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 text-xs font-semibold'>
           {(
             [
               ["all", `All ${entries.length}`],
@@ -129,13 +129,13 @@ export default function AdminOrderActivityLog({ order }: { order: Order }) {
                     <p className='text-sm font-semibold text-gray-900'>{m.label}</p>
                     <span
                       className={cn(
-                        "inline-flex items-center rounded-full px-1.5 py-px text-[10px] font-bold uppercase tracking-wider ring-1 ring-inset",
+                        "inline-flex items-center rounded-full px-1.5 py-px text-xs font-bold ring-1 ring-inset",
                         ACTOR_CHIP[actor],
                       )}
                     >
                       {actor}
                     </span>
-                    <time className='text-[11px] text-gray-400 ml-auto tabular-nums'>
+                    <time className='text-xs text-gray-400 ml-auto tabular-nums'>
                       {formatDateTime(e.at)}
                     </time>
                   </div>
@@ -161,10 +161,10 @@ export default function AdminOrderActivityLog({ order }: { order: Order }) {
                     <span className='font-semibold capitalize'>{e.label}</span>
                     <span className='text-gray-500'> sent to customer</span>
                   </p>
-                  <span className='inline-flex items-center rounded-full px-1.5 py-px text-[10px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-800 ring-1 ring-inset ring-indigo-100'>
+                  <span className='inline-flex items-center rounded-full px-1.5 py-px text-xs font-bold bg-indigo-50 text-indigo-800 ring-1 ring-inset ring-indigo-100'>
                     {e.channel.replace("_", "-")}
                   </span>
-                  <time className='text-[11px] text-gray-400 ml-auto tabular-nums'>
+                  <time className='text-xs text-gray-400 ml-auto tabular-nums'>
                     {formatDateTime(e.at)}
                   </time>
                 </div>

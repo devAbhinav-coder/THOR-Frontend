@@ -117,7 +117,7 @@ export default function AdminOrderRefundModal({
         <div className='rounded-2xl border border-gray-200 bg-gray-50/80 p-4'>
           <div className='flex items-end justify-between gap-3'>
             <div>
-              <p className='text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400'>
+              <p className='text-xs font-bold text-gray-400'>
                 Eligible refund
               </p>
               <p className='text-2xl font-bold text-gray-900 tabular-nums mt-0.5'>
@@ -129,7 +129,7 @@ export default function AdminOrderRefundModal({
             </p>
           </div>
           {nonRefundable > 0 ?
-            <p className='mt-3 text-[11px] text-amber-900 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5 leading-snug'>
+            <p className='mt-3 text-xs text-amber-900 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5 leading-snug'>
               Retained (non-refundable): shipping{" "}
               {formatPrice(order.shippingCharge || 0)}
               {(order.codFee || 0) > 0 ?
@@ -172,14 +172,14 @@ export default function AdminOrderRefundModal({
                     <span className='block text-sm font-semibold text-gray-900'>
                       {m.label}
                     </span>
-                    <span className='block text-[11px] text-gray-500'>{m.hint}</span>
+                    <span className='block text-xs text-gray-500'>{m.hint}</span>
                   </span>
                 </label>
               ))}
             </div>
             {bank && Object.values(bank).some(Boolean) ?
               <div className='mt-3 rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-xs space-y-1'>
-                <p className='text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1'>
+                <p className='text-xs font-bold text-gray-400 mb-1'>
                   Customer-provided details
                 </p>
                 {bank.upiId ?

@@ -40,7 +40,7 @@ export default function TopViewedTable({
             key={String(p._id)}
             className={`group relative flex items-center gap-2 ${compact ? "py-2" : "py-3"} first:pt-0 last:pb-0`}
           >
-            <span className='text-[10px] font-bold text-gray-300 w-4 tabular-nums shrink-0'>
+            <span className='text-xs font-bold text-gray-300 w-4 tabular-nums shrink-0'>
               {i + 1}
             </span>
             <div
@@ -69,7 +69,7 @@ export default function TopViewedTable({
                       <AdminPremiumBadge compact />
                     : null}
                   </div>
-                  <p className='text-[10px] text-gray-400 truncate'>
+                  <p className='text-xs text-gray-400 truncate'>
                     {p.category} · {formatPrice(p.price)}
                     {p.ratingAvg > 0 ?
                       <>
@@ -97,7 +97,7 @@ export default function TopViewedTable({
                     style={{ width: `${viewPct}%` }}
                   />
                 </div>
-                <span className='text-[9px] text-gray-500 tabular-nums shrink-0'>
+                <span className='text-xs text-gray-500 tabular-nums shrink-0'>
                   {p.views.toLocaleString()} views · {p.sold} sold
                 </span>
               </div>

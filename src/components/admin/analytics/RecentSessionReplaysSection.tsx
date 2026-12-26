@@ -88,7 +88,7 @@ export default function RecentSessionReplaysSection({ onWatchSession }: Props) {
 
       {replays.length > 0 ?
         <div className='overflow-x-auto'>
-          <table className='w-full text-[10px]'>
+          <table className='w-full text-xs'>
             <thead>
               <tr className='text-left text-gray-400 border-b border-gray-100'>
                 <th className='py-2 pr-2'>Last active</th>
@@ -134,7 +134,7 @@ export default function RecentSessionReplaysSection({ onWatchSession }: Props) {
                       type='button'
                       size='sm'
                       variant='secondary'
-                      className='h-7 text-[10px]'
+                      className='h-7 text-xs'
                       onClick={() => onWatchSession(r.sessionKey)}
                     >
                       <Film className='h-3 w-3 mr-1' />

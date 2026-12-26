@@ -28,7 +28,7 @@ function VisitHourBars({ data }: { data: { hour: number; visits: number }[] }) {
 
   return (
     <div className='space-y-2'>
-      <p className='text-[10px] text-gray-500'>
+      <p className='text-xs text-gray-500'>
         Peak browsing:{" "}
         <span className='font-bold text-gray-800'>
           {peak.hour}:00 IST · {peak.visits} sessions
@@ -104,7 +104,7 @@ function VisitWeekHourHeatmap({
 
   return (
     <div className='overflow-x-auto'>
-      <table className='w-full min-w-[520px] border-separate border-spacing-0.5 text-[9px]'>
+      <table className='w-full min-w-[520px] border-separate border-spacing-0.5 text-xs'>
         <thead>
           <tr>
             <th className='text-left text-gray-400 font-semibold pr-1 w-8' />
@@ -137,7 +137,7 @@ function VisitWeekHourHeatmap({
           ))}
         </tbody>
       </table>
-      <p className='text-[9px] text-gray-400 mt-2'>
+      <p className='text-xs text-gray-400 mt-2'>
         Darker = more unique sessions · last 30 days · Asia/Kolkata
       </p>
     </div>
@@ -174,7 +174,7 @@ export default function TrafficAnalyticsSection({
               <h3 className='text-sm font-semibold text-navy-900'>
                 Visitors by country
               </h3>
-              <p className='text-[10px] text-gray-500'>
+              <p className='text-xs text-gray-500'>
                 Edge geo on session start · last 30 days
               </p>
             </div>
@@ -189,7 +189,7 @@ export default function TrafficAnalyticsSection({
                 const max = insights.byCountry[0]?.visits ?? 1;
                 return (
                   <li key={row.code ?? row.label}>
-                    <div className='flex justify-between text-[11px] mb-0.5'>
+                    <div className='flex justify-between text-xs mb-0.5'>
                       <span className='text-gray-700 truncate pr-2'>
                         {row.label}
                       </span>
@@ -219,7 +219,7 @@ export default function TrafficAnalyticsSection({
               <h3 className='text-sm font-semibold text-navy-900'>
                 India · state &amp; city
               </h3>
-              <p className='text-[10px] text-gray-500'>
+              <p className='text-xs text-gray-500'>
                 Sessions with country IN · city/region from CDN headers
               </p>
             </div>
@@ -234,7 +234,7 @@ export default function TrafficAnalyticsSection({
                 const max = india[0]?.visits ?? 1;
                 return (
                   <li key={row.label}>
-                    <div className='flex justify-between text-[11px] mb-0.5'>
+                    <div className='flex justify-between text-xs mb-0.5'>
                       <span className='text-gray-700 truncate pr-2'>
                         {row.label}
                       </span>
@@ -256,7 +256,7 @@ export default function TrafficAnalyticsSection({
             </ul>
           }
           {india.some((r) => r.label.includes("Region not reported")) ?
-            <p className='text-[10px] text-gray-400 mt-2 leading-relaxed'>
+            <p className='text-xs text-gray-400 mt-2 leading-relaxed'>
               &quot;Region not reported&quot; = India detected but CDN did not
               send city/state when that session was saved. New visits on
               Vercel/Cloudflare usually include city + region code.
@@ -273,7 +273,7 @@ export default function TrafficAnalyticsSection({
               <h3 className='text-sm font-semibold text-navy-900'>
                 Top pages
               </h3>
-              <p className='text-[10px] text-gray-500'>
+              <p className='text-xs text-gray-500'>
                 Page views on route change · last 30 days
               </p>
             </div>
@@ -283,7 +283,7 @@ export default function TrafficAnalyticsSection({
               Page paths will appear after shoppers browse multiple screens.
             </p>
           : <div className='overflow-x-auto max-h-[220px] overflow-y-auto'>
-              <table className='w-full text-[10px]'>
+              <table className='w-full text-xs'>
                 <thead>
                   <tr className='text-gray-400 border-b border-gray-50'>
                     <th className='text-left py-1 font-semibold'>Path</th>
@@ -339,13 +339,13 @@ export default function TrafficAnalyticsSection({
               <h3 className='text-sm font-semibold text-navy-900'>
                 Live page activity
               </h3>
-              <p className='text-[10px] text-gray-500'>
+              <p className='text-xs text-gray-500'>
                 Latest route views · guest or signed-in shopper
               </p>
             </div>
           </div>
           <div className='overflow-x-auto'>
-            <table className='w-full text-[10px]'>
+            <table className='w-full text-xs'>
               <thead>
                 <tr className='text-gray-400 border-b border-gray-50'>
                   <th className='text-left py-1 pr-2'>When</th>

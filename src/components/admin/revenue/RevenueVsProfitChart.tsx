@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, useId } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ComposedChart,
   Bar,
@@ -13,6 +13,12 @@ import {
   Legend,
 } from 'recharts';
 import type { TooltipProps } from 'recharts';
+import { Card } from '@astryxdesign/core/Card';
+import { VStack, Stack } from '@astryxdesign/core/Layout';
+import { Text } from '@astryxdesign/core/Text';
+import { Divider } from '@astryxdesign/core/Divider';
+import { Skeleton } from '@astryxdesign/core/Skeleton';
+import { Center } from '@astryxdesign/core/Center';
 import { formatPrice } from '@/lib/utils';
 import { mergeMonthlyChartRows } from '@/lib/revenuePeriod';
 import type { DashboardAnalytics } from '@/types';
@@ -40,36 +46,59 @@ function ChartTooltip({ active, payload }: TooltipProps<number, string>) {
   if (!row) return null;
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white px-3.5 py-3 shadow-lg text-xs min-w-[200px]">
-      <p className="font-bold text-gray-900 mb-2 border-b border-gray-100 pb-1.5">{row.name}</p>
-      <div className="space-y-1">
-        <p className="flex justify-between gap-4">
-          <span className="text-blue-700">Gross revenue</span>
-          <span className="font-semibold tabular-nums">{formatPrice(row.grossRevenue)}</span>
-        </p>
-        <p className="flex justify-between gap-4">
-          <span className="text-red-600">Refunds</span>
-          <span className="font-semibold tabular-nums">−{formatPrice(row.refunds)}</span>
-        </p>
-        <p className="flex justify-between gap-4 border-t border-gray-100 pt-1">
-          <span className="text-navy-800 font-medium">Net revenue</span>
-          <span className="font-bold tabular-nums text-navy-900">{formatPrice(row.netRevenue)}</span>
-        </p>
-        <p className="flex justify-between gap-4 pt-1">
-          <span className="text-slate-600">Product revenue</span>
-          <span className="tabular-nums">{formatPrice(row.productRevenue)}</span>
-        </p>
-        <p className="flex justify-between gap-4">
-          <span className="text-slate-500">COGS</span>
-          <span className="tabular-nums">{formatPrice(row.cogs)}</span>
-        </p>
-        <p className="flex justify-between gap-4 border-t border-emerald-100 pt-1">
-          <span className="text-emerald-700 font-semibold">Gross profit</span>
-          <span className="font-bold tabular-nums text-emerald-800">{formatPrice(row.grossProfit)}</span>
-        </p>
-        <p className="text-[10px] text-gray-400 pt-0.5">{row.orders} orders</p>
-      </div>
-    </div>
+    <Card padding={3} elevation="low" style={{ minWidth: 210 }}>
+      <VStack gap={2}>
+        <Text type="supporting" weight="semibold" color="primary">
+          {row.name}
+        </Text>
+        <Divider />
+        <VStack gap={1}>
+          <Stack direction="horizontal" hAlign="between" gap={4}>
+            <Text type="supporting" color="secondary">Gross revenue</Text>
+            <Text type="supporting" weight="semibold" color="primary" hasTabularNumbers>
+              {formatPrice(row.grossRevenue)}
+            </Text>
+          </Stack>
+          <Stack direction="horizontal" hAlign="between" gap={4}>
+            <Text type="supporting" style={{ color: 'var(--color-text-error)' }}>Refunds</Text>
+            <Text type="supporting" weight="semibold" style={{ color: 'var(--color-text-error)' }} hasTabularNumbers>
+              −{formatPrice(row.refunds)}
+            </Text>
+          </Stack>
+          <Divider />
+          <Stack direction="horizontal" hAlign="between" gap={4}>
+            <Text type="supporting" weight="medium" color="primary">Net revenue</Text>
+            <Text type="supporting" weight="semibold" color="primary" hasTabularNumbers>
+              {formatPrice(row.netRevenue)}
+            </Text>
+          </Stack>
+          <Stack direction="horizontal" hAlign="between" gap={4}>
+            <Text type="supporting" color="secondary">Product revenue</Text>
+            <Text type="supporting" color="secondary" hasTabularNumbers>
+              {formatPrice(row.productRevenue)}
+            </Text>
+          </Stack>
+          <Stack direction="horizontal" hAlign="between" gap={4}>
+            <Text type="supporting" color="secondary">COGS</Text>
+            <Text type="supporting" color="secondary" hasTabularNumbers>
+              {formatPrice(row.cogs)}
+            </Text>
+          </Stack>
+          <Divider />
+          <Stack direction="horizontal" hAlign="between" gap={4}>
+            <Text type="supporting" weight="semibold" style={{ color: 'var(--color-text-success)' }}>
+              Gross profit
+            </Text>
+            <Text type="supporting" weight="semibold" style={{ color: 'var(--color-text-success)' }} hasTabularNumbers>
+              {formatPrice(row.grossProfit)}
+            </Text>
+          </Stack>
+          <Text type="supporting" color="secondary">
+            {row.orders} orders
+          </Text>
+        </VStack>
+      </VStack>
+    </Card>
   );
 }
 
@@ -87,7 +116,6 @@ export default function RevenueVsProfitChart({
   chartTitle?: string;
 }) {
   const [mounted, setMounted] = useState(false);
-  const uid = useId().replace(/:/g, '');
 
   useEffect(() => setMounted(true), []);
 
@@ -97,71 +125,89 @@ export default function RevenueVsProfitChart({
   );
 
   if (!mounted) {
-    return <div className="w-full rounded-2xl bg-gray-100 animate-pulse" style={{ height }} />;
+    return <Skeleton width="100%" height={height} radius={2} />;
   }
 
   if (!chartData.length) {
     return (
-      <div
-        className="flex items-center justify-center rounded-2xl border border-dashed border-gray-200 text-sm text-gray-500"
-        style={{ height }}
+      <Center
+        style={{
+          height,
+          borderRadius: 'var(--radius-element, 8px)',
+          border: '1px dashed var(--color-border-emphasized)',
+          backgroundColor: 'var(--color-background-muted)',
+        }}
       >
-        Not enough monthly data yet
-      </div>
+        <Text type="body" color="secondary">
+          Not enough monthly data yet
+        </Text>
+      </Center>
     );
   }
 
   return (
-    <div className="w-full" style={{ height }}>
-      {chartTitle && <p className="text-[10px] text-gray-400 mb-1 -mt-1">{chartTitle}</p>}
+    <div style={{ width: '100%', height }}>
+      {chartTitle && (
+        <Text type="supporting" color="secondary" style={{ marginBottom: 4 }}>
+          {chartTitle}
+        </Text>
+      )}
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-          <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
-          <YAxis tickFormatter={fmtAxis} tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} width={48} />
-          <Tooltip content={<ChartTooltip />} />
+          <CartesianGrid strokeDasharray="2 4" stroke="var(--color-border, #e4e4e7)" vertical={false} />
+          <XAxis
+            dataKey="name"
+            tick={{ fontSize: 11, fill: 'var(--color-text-secondary, #71717a)', fontFamily: 'ui-monospace, SFMono-Regular, monospace' }}
+            axisLine={false}
+            tickLine={false}
+          />
+          <YAxis
+            tickFormatter={fmtAxis}
+            tick={{ fontSize: 11, fill: 'var(--color-text-secondary, #71717a)', fontFamily: 'ui-monospace, SFMono-Regular, monospace' }}
+            axisLine={false}
+            tickLine={false}
+            width={48}
+          />
+          <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(0,0,0,0.035)' }} />
           <Legend
-            wrapperStyle={{ fontSize: 11, paddingTop: 8 }}
-            formatter={(value) => <span className="text-gray-600">{value}</span>}
+            wrapperStyle={{ fontSize: 12, paddingTop: 8 }}
+            formatter={(value) => (
+              <span style={{ color: 'var(--color-text-secondary)' }}>{value}</span>
+            )}
           />
           <Bar
             dataKey="grossRevenue"
             name="Gross revenue"
-            fill={`url(#gross-${uid})`}
-            radius={[4, 4, 0, 0]}
-            maxBarSize={22}
-            className="hover:opacity-80 transition-opacity cursor-pointer"
+            fill="#d4d4d8"
+            radius={[3, 3, 0, 0]}
+            maxBarSize={20}
+            isAnimationActive={false}
           />
           <Bar
             dataKey="netRevenue"
             name="Net revenue"
-            fill="#14192f"
-            radius={[4, 4, 0, 0]}
-            maxBarSize={22}
-            className="hover:opacity-80 transition-opacity cursor-pointer"
+            fill="#18181b"
+            radius={[3, 3, 0, 0]}
+            maxBarSize={20}
+            isAnimationActive={false}
           />
           <Bar
             dataKey="productRevenue"
             name="Product revenue"
-            fill="#d1ad68"
-            radius={[4, 4, 0, 0]}
-            maxBarSize={18}
-            className="hover:opacity-80 transition-opacity cursor-pointer"
+            fill="#a1a1aa"
+            radius={[3, 3, 0, 0]}
+            maxBarSize={16}
+            isAnimationActive={false}
           />
           <Line
             type="monotone"
             dataKey="grossProfit"
             name="Gross profit"
-            stroke="#059669"
-            strokeWidth={2.5}
-            dot={{ r: 3, fill: '#059669', stroke: '#fff', strokeWidth: 2 }}
+            stroke="#16a34a"
+            strokeWidth={2}
+            dot={{ r: 2.5, fill: '#16a34a', stroke: '#fff', strokeWidth: 1.5 }}
+            isAnimationActive={false}
           />
-          <defs>
-            <linearGradient id={`gross-${uid}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#c5a059" />
-              <stop offset="100%" stopColor="#e8d4a8" />
-            </linearGradient>
-          </defs>
         </ComposedChart>
       </ResponsiveContainer>
     </div>

@@ -24,7 +24,7 @@ function BreakdownList({
 }) {
   if (!rows.length) {
     return (
-      <div className='rounded-lg border border-dashed border-gray-200 p-3 text-[10px] text-gray-400 text-center'>
+      <div className='rounded-lg border border-dashed border-gray-200 p-3 text-xs text-gray-400 text-center'>
         No data yet
       </div>
     );
@@ -34,14 +34,14 @@ function BreakdownList({
     <div className='rounded-lg border border-gray-100 bg-white p-2.5'>
       <div className='flex items-center gap-1.5 mb-2'>
         <Icon className='h-3.5 w-3.5 text-brand-600' />
-        <h4 className='text-[10px] font-bold uppercase tracking-wide text-gray-500'>
+        <h4 className='text-xs font-bold text-gray-500'>
           {title}
         </h4>
       </div>
       <ul className='space-y-1.5'>
         {rows.map((row, index) => (
           <li key={`${title}-${index}-${row.label}`}>
-            <div className='flex justify-between gap-2 text-[11px] mb-0.5'>
+            <div className='flex justify-between gap-2 text-xs mb-0.5'>
               <span className='text-gray-700 truncate'>{row.label}</span>
               <span className='font-bold tabular-nums text-gray-900 shrink-0'>
                 {row.visits}
@@ -79,7 +79,7 @@ export default function VisitInsightsPanel({
         <p className='text-xs text-gray-600 font-medium'>
           Visit breakdown builds as traffic comes in
         </p>
-        <p className='text-[10px] text-gray-400 mt-1'>
+        <p className='text-xs text-gray-400 mt-1'>
           Country from CDN · referrer is not UTM · last 30 days
         </p>
       </div>
@@ -144,10 +144,10 @@ export default function VisitInsightsPanel({
           <div className='flex items-center gap-1.5 mb-2'>
             <Clock className='h-3.5 w-3.5 text-navy-700' />
             <div>
-              <h4 className='text-[10px] font-bold uppercase tracking-wide text-gray-500'>
+              <h4 className='text-xs font-bold text-gray-500'>
                 Recent sessions
               </h4>
-              <p className='text-[10px] text-gray-500 mt-0.5 max-w-2xl leading-relaxed'>
+              <p className='text-xs text-gray-500 mt-0.5 max-w-2xl leading-relaxed'>
                 One row per browser tab per IST calendar day (first landing).
                 Referrer differs from UTM tags. Per-route activity is in{" "}
                 <span className='font-medium text-gray-700'>
@@ -158,7 +158,7 @@ export default function VisitInsightsPanel({
             </div>
           </div>
           <div className='overflow-x-auto max-h-[320px] overflow-y-auto'>
-            <table className='w-full text-[10px] min-w-[720px]'>
+            <table className='w-full text-xs min-w-[720px]'>
               <thead className='sticky top-0 bg-white z-10'>
                 <tr className='text-gray-400 border-b border-gray-100'>
                   <th className='text-left font-semibold py-1 pr-2'>When</th>
@@ -205,7 +205,7 @@ export default function VisitInsightsPanel({
                           {v.country}
                         </span>
                         {v.region ?
-                          <span className='block text-[9px] text-gray-400 truncate max-w-[100px]'>
+                          <span className='block text-xs text-gray-400 truncate max-w-[100px]'>
                             {v.region}
                           </span>
                         : null}
@@ -228,7 +228,7 @@ export default function VisitInsightsPanel({
                       >
                         {campLine || "—"}
                         {v.hasFbclid ?
-                          <span className='block text-[9px] text-navy-700 font-semibold'>
+                          <span className='block text-xs text-navy-700 font-semibold'>
                             fbclid ✓
                           </span>
                         : null}
@@ -236,7 +236,7 @@ export default function VisitInsightsPanel({
                       <td className='py-1.5 pr-2 whitespace-nowrap'>
                         {v.marketingChannel ?
                           <span
-                            className={`inline-flex rounded px-1 py-0.5 text-[9px] font-bold ${
+                            className={`inline-flex rounded px-1 py-0.5 text-xs font-bold ${
                               v.marketingChannel === "instagram_link_in_bio" ?
                                 "bg-pink-50 text-pink-800"
                               : v.marketingChannel === "meta_paid_ad" ?
@@ -248,7 +248,7 @@ export default function VisitInsightsPanel({
                               v.marketingChannel}
                           </span>
                         : tagged ?
-                          <span className='text-gray-500 text-[9px]'>Tagged</span>
+                          <span className='text-gray-500 text-xs'>Tagged</span>
                         : "—"}
                       </td>
                       <td

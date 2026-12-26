@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Plus,
   Pencil,
@@ -10,11 +10,30 @@ import {
   QrCode,
   Copy,
 } from "lucide-react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { HStack, VStack } from "@astryxdesign/core/Layout";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from "@astryxdesign/core/Table";
+import { Text } from "@astryxdesign/core/Text";
 import { saleCampaignApi } from "@/lib/api";
 import { SaleCampaign } from "@/types";
 import { formatDate } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import {
+  AstryxEmptyCard,
+  AstryxPageFrame,
+  AstryxSection,
+} from "@/components/admin/astryx";
 import SaleCampaignFormModal from "@/components/admin/SaleCampaignFormModal";
 import toast from "react-hot-toast";
 import { getSiteUrl } from "@/lib/siteUrl";
@@ -23,7 +42,6 @@ import {
   downloadDataUrl,
   shareInvite,
 } from "@/lib/brandedQr";
-
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 export default function AdminSalesPage() {
@@ -96,138 +114,165 @@ export default function AdminSalesPage() {
   };
 
   return (
-    <div className='p-4 sm:p-6 xl:p-8 space-y-5'>
-      <div className='bg-gradient-to-r from-navy-900 to-brand-700 rounded-2xl p-5 text-white'>
-        <p className='text-xs uppercase tracking-widest text-white/70 font-semibold'>
-          Catalog Pricing
-        </p>
-        <h1 className='text-2xl font-serif font-bold mt-1'>Sale</h1>
-        <p className='text-sm text-white/80 mt-1'>
-          Put categories or products on sale - prices update on shop and PDP
-          while live. Optional popup image shows on store visits. Use QR / link
-          to send customers to the shop.
-        </p>
-        <div className='mt-3 flex flex-wrap gap-2'>
-          <button
-            type='button'
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(storeUrl);
-                toast.success("Shop link copied");
-              } catch {
-                toast.error("Could not copy");
-              }
-            }}
-            className='inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-medium hover:bg-white/25'
-          >
-            <Copy className='h-3.5 w-3.5' /> Copy shop link
-          </button>
-        </div>
-      </div>
+    <AstryxPageFrame gap={5}>
+      <AdminPageHeader
+        title="Sale"
+        badge="Catalog Pricing"
+        description="Put categories or products on sale - prices update on shop and PDP while live. Optional popup image shows on store visits. Use QR / link to send customers to the shop."
+        actions={
+          <HStack gap={2} wrap="wrap" vAlign="center">
+            <Button
+              label="Copy shop link"
+              variant="secondary"
+              icon={<Icon icon={Copy as IconType} size="sm" />}
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(storeUrl);
+                  toast.success("Shop link copied");
+                } catch {
+                  toast.error("Could not copy");
+                }
+              }}
+            />
+            <Button
+              label="Create Sale"
+              variant="primary"
+              icon={<Icon icon={Plus as IconType} size="sm" />}
+              onClick={() => {
+                setEditCampaign(null);
+                setIsModalOpen(true);
+              }}
+            />
+          </HStack>
+        }
+      />
 
-      <div className='flex items-center justify-between'>
-        <p className='text-gray-500 text-sm'>{campaigns.length} campaigns</p>
-        <Button
-          variant='brand'
-          onClick={() => {
-            setEditCampaign(null);
-            setIsModalOpen(true);
-          }}
-        >
-          <Plus className='h-4 w-4 mr-2' /> Create Sale
-        </Button>
-      </div>
-
-      <div className='bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm'>
-        {isLoading ?
-          <div className='p-8 text-center text-gray-400'>Loading...</div>
-        : campaigns.length === 0 ?
-          <div className='p-12 text-center'>
-            <Percent className='h-10 w-10 text-gray-300 mx-auto mb-3' />
-            <p className='text-gray-500'>No sale campaigns yet.</p>
+      <AstryxSection
+        title="Sale campaigns"
+        subtitle={`${campaigns.length} campaigns`}
+        contentPadding={0}
+        index={1}
+      >
+        {isLoading ? (
+          <div style={{ padding: "var(--spacing-5, 20px)" }}>
+            <VStack gap={3}>
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} width="100%" height={40} radius={2} index={i} />
+              ))}
+            </VStack>
           </div>
-        : <div className='overflow-x-auto'>
-            <table className='w-full'>
-              <thead>
-                <tr className='bg-gray-50 text-xs text-gray-500 uppercase tracking-wider'>
-                  <th className='text-left px-5 py-3'>Name</th>
-                  <th className='text-left px-5 py-3'>Discount</th>
-                  <th className='text-left px-5 py-3'>Scope</th>
-                  <th className='text-left px-5 py-3'>Window</th>
-                  <th className='text-left px-5 py-3'>Status</th>
-                  <th className='text-right px-5 py-3'>Actions</th>
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-gray-50'>
+        ) : campaigns.length === 0 ? (
+          <div style={{ padding: "var(--spacing-6, 24px)" }}>
+            <AstryxEmptyCard
+              icon={<Icon icon={Percent as IconType} size="lg" />}
+              title="No sale campaigns yet."
+              isCompact
+            />
+          </div>
+        ) : (
+          <div style={{ overflowX: "auto" }}>
+            <Table hasHover dividers="rows" density="balanced" style={{ minWidth: 720 }}>
+              <TableHeader>
+                <TableRow>
+                  <TableHeaderCell>Name</TableHeaderCell>
+                  <TableHeaderCell>Discount</TableHeaderCell>
+                  <TableHeaderCell>Scope</TableHeaderCell>
+                  <TableHeaderCell>Window</TableHeaderCell>
+                  <TableHeaderCell>Status</TableHeaderCell>
+                  <TableHeaderCell style={{ textAlign: "right" }}>
+                    Actions
+                  </TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {campaigns.map((c) => (
-                  <tr key={c._id} className='hover:bg-gray-50/80'>
-                    <td className='px-5 py-3.5'>
-                      <p className='font-medium text-gray-900'>{c.name}</p>
-                      {c.badgeText ?
-                        <p className='text-xs text-brand-700 mt-0.5'>
-                          Badge: {c.badgeText}
-                        </p>
-                      : null}
-                    </td>
-                    <td className='px-5 py-3.5 text-sm text-gray-700'>
-                      {c.discountType === "percentage" ?
-                        `${c.discountValue}%`
-                      : c.discountType === "fixed" ?
-                        `At ₹${c.discountValue}`
-                      : `₹${c.discountValue} off`}
-                    </td>
-                    <td className='px-5 py-3.5 text-sm capitalize text-gray-600'>
-                      {c.scopeType}
-                    </td>
-                    <td className='px-5 py-3.5 text-sm text-gray-600'>
-                      {formatDate(c.startDate)} → {formatDate(c.endDate)}
-                    </td>
-                    <td className='px-5 py-3.5'>
-                      <Badge variant={c.isActive ? "success" : "secondary"}>
-                        {c.isActive ? "Active" : "Inactive"}
-                      </Badge>
-                    </td>
-                    <td className='px-5 py-3.5 text-right'>
-                      <div className='inline-flex gap-1'>
-                        <button
-                          className='p-2 text-gray-400 hover:text-emerald-700'
-                          title='Copy shop link + download QR'
+                  <TableRow key={c._id} className="astryx-row-interactive">
+                    <TableCell>
+                      <VStack gap={0.5}>
+                        <Text type="body" weight="medium" color="primary">
+                          {c.name}
+                        </Text>
+                        {c.badgeText ? (
+                          <Text type="supporting" color="secondary">
+                            Badge: {c.badgeText}
+                          </Text>
+                        ) : null}
+                      </VStack>
+                    </TableCell>
+                    <TableCell>
+                      <Text type="body" color="primary" hasTabularNumbers>
+                        {c.discountType === "percentage"
+                          ? `${c.discountValue}%`
+                          : c.discountType === "fixed"
+                            ? `At ₹${c.discountValue}`
+                            : `₹${c.discountValue} off`}
+                      </Text>
+                    </TableCell>
+                    <TableCell>
+                      <Text
+                        type="body"
+                        color="secondary"
+                        style={{ textTransform: "capitalize" }}
+                      >
+                        {c.scopeType}
+                      </Text>
+                    </TableCell>
+                    <TableCell>
+                      <Text type="supporting" color="secondary" hasTabularNumbers>
+                        {formatDate(c.startDate)} → {formatDate(c.endDate)}
+                      </Text>
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={c.isActive ? "success" : "neutral"}
+                        label={c.isActive ? "Active" : "Inactive"}
+                      />
+                    </TableCell>
+                    <TableCell style={{ textAlign: "right" }}>
+                      <HStack gap={1} hAlign="end" vAlign="center">
+                        <IconButton
+                          label="Copy shop link + download QR"
+                          tooltip="Copy shop link + download QR"
+                          variant="ghost"
+                          size="sm"
+                          icon={<Icon icon={QrCode as IconType} size="sm" />}
                           onClick={() => shareSale(c)}
-                        >
-                          <QrCode className='h-4 w-4' />
-                        </button>
-                        <button
-                          className='p-2 text-gray-400 hover:text-brand-700'
+                        />
+                        <IconButton
+                          label="Edit sale"
+                          variant="ghost"
+                          size="sm"
+                          icon={<Icon icon={Pencil as IconType} size="sm" />}
                           onClick={() => {
                             setEditCampaign(c);
                             setIsModalOpen(true);
                           }}
-                        >
-                          <Pencil className='h-4 w-4' />
-                        </button>
-                        <button
-                          className='p-2 text-gray-400 hover:text-amber-700'
+                        />
+                        <IconButton
+                          label="Archive sale"
+                          variant="ghost"
+                          size="sm"
+                          icon={<Icon icon={Archive as IconType} size="sm" />}
                           onClick={() => handleArchive(c._id, c.name)}
-                        >
-                          <Archive className='h-4 w-4' />
-                        </button>
-                        <button
-                          className='p-2 text-gray-400 hover:text-red-600'
+                        />
+                        <IconButton
+                          label="Delete sale"
+                          variant="ghost"
+                          size="sm"
+                          icon={<Icon icon={Trash2 as IconType} size="sm" />}
                           onClick={() => handleDelete(c._id)}
-                        >
-                          <Trash2 className='h-4 w-4' />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                        />
+                      </HStack>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
-        }
-      </div>
+        )}
+      </AstryxSection>
 
-      {isModalOpen ?
+      {isModalOpen ? (
         <SaleCampaignFormModal
           campaign={editCampaign}
           onClose={() => {
@@ -240,7 +285,7 @@ export default function AdminSalesPage() {
             void queryClient.invalidateQueries({ queryKey: ["admin-sales"] });
           }}
         />
-      : null}
-    </div>
+      ) : null}
+    </AstryxPageFrame>
   );
 }

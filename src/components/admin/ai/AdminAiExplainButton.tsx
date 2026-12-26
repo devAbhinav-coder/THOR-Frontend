@@ -72,9 +72,9 @@ export function AdminAiExplainButton({
       </Button>
 
       {open && (
-        <div className="absolute z-50 left-0 sm:left-auto sm:right-0 mt-2 w-[min(calc(100vw-2rem),26rem)] rounded-xl border border-violet-200 bg-white shadow-xl p-4 max-h-[min(70vh,24rem)] overflow-y-auto">
+        <div className="absolute z-50 left-0 sm:left-auto sm:right-0 mt-2 w-[min(calc(100vw-2rem),26rem)] rounded-xl border border-violet-200 bg-white shadow-sm p-4 max-h-[min(70vh,24rem)] overflow-y-auto">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold uppercase tracking-wide text-violet-800">
+            <span className="text-xs font-bold text-violet-800">
               Rani AI
             </span>
             <button
@@ -93,7 +93,7 @@ export function AdminAiExplainButton({
           {data && !loading && (
             <>
               {data.cached && (
-                <span className="text-[10px] text-emerald-600 font-medium block mb-2">Cached</span>
+                <span className="text-xs text-emerald-600 font-medium block mb-2">Cached</span>
               )}
               <AdminAiFormattedContent
                 text={data.text}

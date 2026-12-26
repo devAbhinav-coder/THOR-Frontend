@@ -42,54 +42,57 @@ export default function ChannelSplitBar({
 
   return (
     <div className='space-y-3'>
-      <div className='h-2 w-full rounded-full overflow-hidden flex bg-gray-100 ring-1 ring-black/5'>
+      <div className='flex h-2 w-full overflow-hidden rounded-full bg-stone-100'>
         <div
-          className='h-full bg-gradient-to-r from-navy-900 to-navy-700 transition-all duration-500'
+          className='h-full bg-navy-900'
           style={{ width: `${onlinePct}%` }}
           title={`Online ${onlinePct.toFixed(1)}%`}
         />
         <div
-          className='h-full bg-gradient-to-r from-brand-600 to-brand-400 transition-all duration-500'
+          className='h-full bg-brand-500'
           style={{ width: `${offlinePct}%` }}
           title={`Offline ${offlinePct.toFixed(1)}%`}
         />
         <div
-          className='h-full bg-gradient-to-r from-violet-700 to-violet-500 transition-all duration-500'
+          className='h-full bg-stone-400'
           style={{ width: `${b2bPct}%` }}
           title={`B2B ${b2bPct.toFixed(1)}%`}
         />
       </div>
-      <div className='grid grid-cols-3 gap-2'>
-        <div className='rounded-lg bg-navy-50/80 border border-navy-100 p-2.5'>
-          <p className='text-[9px] font-bold uppercase tracking-wide text-navy-800/80'>
+      <div className='grid grid-cols-3 divide-x divide-black/[0.08] overflow-hidden rounded-xl border border-black/[0.08] bg-white'>
+        <div className='p-3'>
+          <p className='flex items-center gap-1.5 text-xs font-medium text-zinc-500'>
+            <span className='h-1.5 w-1.5 rounded-full bg-navy-900' aria-hidden />
             Online
           </p>
-          <p className='text-base font-bold text-navy-950 tabular-nums'>
+          <p className='mt-1.5 text-base font-medium text-navy-900 tabular-nums'>
             {formatPrice(onlineRevenue)}
           </p>
-          <p className='text-[9px] text-navy-700/90 tabular-nums'>
+          <p className='mt-0.5 text-xs text-zinc-500 tabular-nums'>
             {onlineCount} orders · {onlinePct.toFixed(0)}%
           </p>
         </div>
-        <div className='rounded-lg bg-brand-50/80 border border-brand-100 p-2.5'>
-          <p className='text-[9px] font-bold uppercase tracking-wide text-brand-900/80'>
+        <div className='p-3'>
+          <p className='flex items-center gap-1.5 text-xs font-medium text-zinc-500'>
+            <span className='h-1.5 w-1.5 rounded-full bg-brand-500' aria-hidden />
             Offline
           </p>
-          <p className='text-base font-bold text-brand-950 tabular-nums'>
+          <p className='mt-1.5 text-base font-medium text-navy-900 tabular-nums'>
             {formatPrice(offlineRevenue)}
           </p>
-          <p className='text-[9px] text-brand-800/90 tabular-nums'>
+          <p className='mt-0.5 text-xs text-zinc-500 tabular-nums'>
             {offlineCount} orders · {offlinePct.toFixed(0)}%
           </p>
         </div>
-        <div className='rounded-lg bg-violet-50/80 border border-violet-100 p-2.5'>
-          <p className='text-[9px] font-bold uppercase tracking-wide text-violet-900/80'>
+        <div className='p-3'>
+          <p className='flex items-center gap-1.5 text-xs font-medium text-zinc-500'>
+            <span className='h-1.5 w-1.5 rounded-full bg-stone-400' aria-hidden />
             B2B
           </p>
-          <p className='text-base font-bold text-violet-950 tabular-nums'>
+          <p className='mt-1.5 text-base font-medium text-navy-900 tabular-nums'>
             {formatPrice(b2bRevenue)}
           </p>
-          <p className='text-[9px] text-violet-800/90 tabular-nums'>
+          <p className='mt-0.5 text-xs text-zinc-500 tabular-nums'>
             {b2bCount} orders · {b2bPct.toFixed(0)}%
           </p>
         </div>

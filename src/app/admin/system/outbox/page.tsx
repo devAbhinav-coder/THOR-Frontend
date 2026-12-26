@@ -1,13 +1,35 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw, RotateCcw, AlertTriangle } from "lucide-react";
+import { RefreshCw, RotateCcw, AlertTriangle, CheckCircle2, Inbox } from "lucide-react";
 import toast from "react-hot-toast";
+import { Button } from "@astryxdesign/core/Button";
+import { Code } from "@astryxdesign/core/Code";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { HStack, VStack } from "@astryxdesign/core/Layout";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from "@astryxdesign/core/Table";
+import { Tab, TabList } from "@astryxdesign/core/TabList";
+import { Text } from "@astryxdesign/core/Text";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Card } from "@astryxdesign/core/Card";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { adminApi } from "@/lib/api";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AdminErrorState from "@/components/admin/AdminErrorState";
-import { Button } from "@/components/ui/button";
-import { cn, formatDateTime } from "@/lib/utils";
+import {
+  AstryxAnimatedItem,
+  AstryxPageFrame,
+  AstryxSection,
+} from "@/components/admin/astryx";
+import { formatDateTime } from "@/lib/utils";
 
 const OUTBOX_TYPES = [
   "order",
@@ -74,112 +96,159 @@ export default function AdminOutboxDlqPage() {
   );
 
   return (
-    <div className='p-4 sm:p-6 max-w-[1400px] mx-auto min-h-[calc(100dvh-4rem)] bg-[#FAF9F6] space-y-4'>
+    <AstryxPageFrame gap={5}>
       <AdminPageHeader
-        title='Outbox dead letter'
-        description='Failed outbox events stuck in dead_letter status. Replay after fixing the root cause.'
+        title="Outbox dead letter"
+        description="Failed outbox events stuck in dead_letter status. Replay after fixing the root cause."
         actions={
           <Button
-            variant='outline'
-            size='sm'
+            label="Refresh"
+            variant="secondary"
+            size="sm"
+            isDisabled={isLoading}
+            isLoading={isLoading}
+            icon={<Icon icon={RefreshCw as IconType} size="sm" />}
             onClick={() => void load()}
-            disabled={isLoading}
-          >
-            <RefreshCw
-              className={cn("h-4 w-4 mr-1.5", isLoading && "animate-spin")}
-            />
-            Refresh
-          </Button>
+          />
         }
       />
 
-      <div className='flex flex-wrap gap-2'>
-        {typeLabel.map((t) => (
-          <button
-            key={t.id}
-            type='button'
-            onClick={() => setType(t.id)}
-            className={cn(
-              "px-3 py-1.5 rounded-lg text-xs font-semibold capitalize border transition-colors",
-              type === t.id ?
-                "bg-navy-900 text-white border-navy-900"
-              : "bg-white text-gray-600 border-gray-200 hover:border-gray-300",
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <AstryxAnimatedItem index={1}>
+        <TabList
+          value={type}
+          onChange={(val) => setType(val as OutboxType)}
+          role="tablist"
+          hasDivider
+          aria-label="Outbox event type"
+        >
+          {typeLabel.map((t) => (
+            <Tab
+              key={t.id}
+              value={t.id}
+              label={t.label}
+              style={{ textTransform: "capitalize" }}
+            />
+          ))}
+        </TabList>
+      </AstryxAnimatedItem>
 
-      {loadError ?
-        <AdminErrorState onRetry={() => void load()} />
-      : isLoading ?
-        <div className='rounded-xl border bg-white p-8 animate-pulse h-48' />
-      : rows.length === 0 ?
-        <div className='rounded-xl border border-emerald-200 bg-emerald-50/60 p-8 text-center'>
-          <p className='text-sm font-medium text-emerald-900'>
-            No dead-letter entries for {type}
-          </p>
-        </div>
-      : <div className='rounded-xl border border-gray-200 bg-white overflow-hidden shadow-sm'>
-          <div className='overflow-x-auto'>
-            <table className='w-full text-sm'>
-              <thead>
-                <tr className='bg-gray-50 text-left text-[11px] uppercase tracking-wider text-gray-500'>
-                  <th className='px-4 py-3'>Event</th>
-                  <th className='px-4 py-3'>Attempts</th>
-                  <th className='px-4 py-3'>Last error</th>
-                  <th className='px-4 py-3'>Updated</th>
-                  <th className='px-4 py-3 w-28' />
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-gray-100'>
-                {rows.map((row) => (
-                  <tr key={row._id} className='hover:bg-gray-50/80'>
-                    <td className='px-4 py-3'>
-                      <p className='font-mono text-xs text-gray-800'>
-                        {row._id}
-                      </p>
-                      {row.eventType ?
-                        <p className='text-xs text-gray-500 mt-0.5'>
-                          {row.eventType}
-                        </p>
-                      : null}
-                    </td>
-                    <td className='px-4 py-3 tabular-nums'>
-                      {row.attempts ?? "-"}
-                    </td>
-                    <td className='px-4 py-3 max-w-md'>
-                      <p className='text-xs text-red-700 line-clamp-2 flex gap-1'>
-                        {row.lastError ?
-                          <>
-                            <AlertTriangle className='h-3.5 w-3.5 shrink-0 mt-0.5' />
-                            {row.lastError}
-                          </>
-                        : "-"}
-                      </p>
-                    </td>
-                    <td className='px-4 py-3 text-xs text-gray-500 whitespace-nowrap'>
-                      {row.updatedAt ? formatDateTime(row.updatedAt) : "-"}
-                    </td>
-                    <td className='px-4 py-3'>
-                      <Button
-                        size='sm'
-                        variant='outline'
-                        disabled={replayingId === row._id}
-                        onClick={() => void replay(row._id)}
-                      >
-                        <RotateCcw className='h-3.5 w-3.5 mr-1' />
-                        Replay
-                      </Button>
-                    </td>
-                  </tr>
+      <div key={type} className="astryx-panel-switch">
+        {loadError ? (
+          <AdminErrorState onRetry={() => void load()} />
+        ) : isLoading ? (
+          <AstryxAnimatedItem index={2}>
+            <Card padding={5} className="astryx-section-card">
+              <VStack gap={3}>
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <Skeleton key={i} height={36} radius={2} index={i} />
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      }
-    </div>
+              </VStack>
+            </Card>
+          </AstryxAnimatedItem>
+        ) : rows.length === 0 ? (
+          <AstryxAnimatedItem index={2}>
+            <Banner
+              status="success"
+              icon={<Icon icon={CheckCircle2 as IconType} size="sm" />}
+              title={`No dead-letter entries for ${type}`}
+            />
+          </AstryxAnimatedItem>
+        ) : (
+          <AstryxSection
+            index={2}
+            icon={Inbox as IconType}
+            title={
+              <span style={{ textTransform: "capitalize" }}>
+                {type.replace(/_/g, " ")} dead-letter queue
+              </span>
+            }
+            badge={<Badge variant="error" label={`${rows.length}`} />}
+            contentPadding={0}
+          >
+            <div style={{ overflowX: "auto" }}>
+              <Table density="balanced" dividers="rows" hasHover>
+                <TableHeader>
+                  <TableRow isHeaderRow>
+                    <TableHeaderCell>Event</TableHeaderCell>
+                    <TableHeaderCell>Attempts</TableHeaderCell>
+                    <TableHeaderCell>Last error</TableHeaderCell>
+                    <TableHeaderCell>Updated</TableHeaderCell>
+                    <TableHeaderCell style={{ width: 120 }} />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((row) => (
+                    <TableRow key={row._id} className="astryx-row-interactive">
+                      <TableCell>
+                        <VStack gap={0.5}>
+                          <Code size="inherit">{row._id}</Code>
+                          {row.eventType ? (
+                            <Text type="supporting" color="secondary">
+                              {row.eventType}
+                            </Text>
+                          ) : null}
+                        </VStack>
+                      </TableCell>
+                      <TableCell>
+                        <Text type="body" hasTabularNumbers>
+                          {row.attempts ?? "-"}
+                        </Text>
+                      </TableCell>
+                      <TableCell style={{ maxWidth: 420 }}>
+                        {row.lastError ? (
+                          <HStack gap={1.5} vAlign="start">
+                            <span
+                              style={{
+                                color: "var(--color-text-error)",
+                                marginTop: 2,
+                                flexShrink: 0,
+                              }}
+                            >
+                              <Icon icon={AlertTriangle as IconType} size="sm" />
+                            </span>
+                            <Text
+                              type="supporting"
+                              style={{
+                                color: "var(--color-text-error)",
+                                display: "-webkit-box",
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: "vertical",
+                                overflow: "hidden",
+                              }}
+                            >
+                              {row.lastError}
+                            </Text>
+                          </HStack>
+                        ) : (
+                          <Text type="supporting" color="secondary">
+                            -
+                          </Text>
+                        )}
+                      </TableCell>
+                      <TableCell style={{ whiteSpace: "nowrap" }}>
+                        <Text type="supporting" color="secondary">
+                          {row.updatedAt ? formatDateTime(row.updatedAt) : "-"}
+                        </Text>
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          label="Replay"
+                          size="sm"
+                          variant="secondary"
+                          isDisabled={replayingId === row._id}
+                          isLoading={replayingId === row._id}
+                          icon={<Icon icon={RotateCcw as IconType} size="sm" />}
+                          onClick={() => void replay(row._id)}
+                        />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </AstryxSection>
+        )}
+      </div>
+    </AstryxPageFrame>
   );
 }

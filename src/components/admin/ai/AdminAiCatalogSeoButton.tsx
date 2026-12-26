@@ -60,7 +60,7 @@ export function AdminAiCatalogSeoButton({
 
   return (
     <div className='rounded-xl border border-violet-200 bg-violet-50/50 p-3 space-y-2'>
-      <p className='text-[11px] text-violet-900 leading-snug'>
+      <p className='text-xs text-violet-900 leading-snug'>
         <strong>AI SEO ({providerLabel}):</strong> name se unique meta title +
         description generate karke fields fill karega (India shop intent).
       </p>

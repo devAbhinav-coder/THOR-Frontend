@@ -793,7 +793,7 @@ export default function PromotionFormModal({
           </div>
           <div className='mt-3'>
           <AdminOfferInfoBox tone='emerald'>
-            <p className='text-xs font-semibold uppercase tracking-wide text-emerald-900/80'>
+            <p className='text-xs font-semibold text-emerald-900/80'>
               Shoppers will see
             </p>
             <p className='mt-1 text-sm font-semibold text-emerald-950'>
@@ -898,7 +898,7 @@ export default function PromotionFormModal({
           />
           <div>
             <div className='flex items-center justify-between gap-2 mb-1.5'>
-              <label className='block text-xs font-semibold text-gray-600 uppercase tracking-wide'>
+              <label className='block text-xs font-semibold text-gray-600'>
                 Terms &amp; conditions
               </label>
               <AdminAiPromotionTermsButton

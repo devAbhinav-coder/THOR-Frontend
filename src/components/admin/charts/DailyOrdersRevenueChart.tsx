@@ -47,17 +47,14 @@ function DailyTooltip({ active, payload }: TooltipProps<number, string>) {
   const heading = row?.date ?? '';
 
   return (
-    <div className="rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-[0_12px_40px_-12px_rgba(15,23,42,0.22)]">
-      <div className="flex items-center gap-2 text-sm font-semibold text-navy-900">
-        <span className="text-brand-600" aria-hidden>
-          <BarChart3 className="h-3.5 w-3.5" strokeWidth={2.5} />
-        </span>
-        <span>{heading}</span>
+    <div className="rounded-lg border border-black/[0.08] bg-white px-3 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
+      <div className="flex items-center gap-2 text-xs font-medium text-navy-900">
+        <BarChart3 className="h-3.5 w-3.5 text-brand-700" strokeWidth={1.5} aria-hidden />
+        <span className="font-mono">{heading}</span>
       </div>
-      <p className="mt-1 text-[11px] text-gray-500">
-        {formatPrice(revenueVal)} gross ·{' '}
-        <span className="font-semibold text-brand-700 tabular-nums">{orderVal}</span>{' '}
-        {orderVal === 1 ? 'order' : 'orders'}
+      <p className="mt-1 text-xs text-zinc-500 tabular-nums">
+        <span className="font-medium text-navy-900">{formatPrice(revenueVal)}</span> gross ·{' '}
+        {orderVal} {orderVal === 1 ? 'order' : 'orders'}
       </p>
     </div>
   );
@@ -81,7 +78,6 @@ export function DailyOrdersRevenueChart({
   const [mounted, setMounted] = useState(false);
   const uid = useId().replace(/:/g, '');
   const gradId = `dailyRevFill-${uid}`;
-  const strokeGradId = `dailyRevStroke-${uid}`;
 
   useEffect(() => setMounted(true), []);
 
@@ -99,10 +95,7 @@ export function DailyOrdersRevenueChart({
   if (!mounted) {
     return (
       <div
-        className={cn(
-          'w-full rounded-2xl bg-gradient-to-br from-blue-50/90 to-slate-50 animate-pulse',
-          className,
-        )}
+        className={cn('w-full rounded-lg bg-stone-100', className)}
         style={{ height }}
       />
     );
@@ -112,7 +105,7 @@ export function DailyOrdersRevenueChart({
     return (
       <div
         className={cn(
-          'flex items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 text-sm text-slate-500',
+          'flex items-center justify-center rounded-lg border border-dashed border-black/[0.12] bg-stone-50 text-sm text-zinc-500',
           className,
         )}
         style={{ height }}
@@ -125,14 +118,14 @@ export function DailyOrdersRevenueChart({
   return (
     <div className={cn('w-full', className)}>
       {(title || subtitle || titleRight) && (
-        <div className="mb-4 flex items-start justify-between gap-3 px-0.5">
+        <div className="mb-4 flex items-start justify-between gap-3">
           <div className="min-w-0">
             {title && (
-              <h3 className="font-serif text-lg font-bold tracking-tight text-slate-900 md:text-xl">{title}</h3>
+              <h3 className="text-sm font-medium text-navy-900">{title}</h3>
             )}
-            {subtitle && <p className="mt-1 text-xs leading-relaxed text-slate-500">{subtitle}</p>}
+            {subtitle && <p className="mt-0.5 text-xs text-zinc-500">{subtitle}</p>}
           </div>
-          {titleRight ? <div className="shrink-0 pt-0.5 text-right">{titleRight}</div> : null}
+          {titleRight ? <div className="shrink-0 text-right">{titleRight}</div> : null}
         </div>
       )}
       <div className="flex w-full flex-col" style={{ height }}>
@@ -141,21 +134,15 @@ export function DailyOrdersRevenueChart({
             <ComposedChart data={chartData} margin={{ top: 12, right: 8, left: 0, bottom: 4 }}>
               <defs>
                 <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#14192f" stopOpacity={0.65} />
-                  <stop offset="40%" stopColor="#c5a059" stopOpacity={0.35} />
-                  <stop offset="80%" stopColor="#e8d4a8" stopOpacity={0.15} />
-                  <stop offset="100%" stopColor="#ffffff" stopOpacity={0} />
-                </linearGradient>
-                <linearGradient id={strokeGradId} x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#14192f" />
-                  <stop offset="100%" stopColor="#c5a059" />
+                  <stop offset="0%" stopColor="#14192f" stopOpacity={0.14} />
+                  <stop offset="100%" stopColor="#14192f" stopOpacity={0.01} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="2 6" stroke="#e2e8f0" vertical={false} strokeOpacity={0.95} />
+              <CartesianGrid strokeDasharray="2 4" stroke="#e7e5e4" vertical={false} />
               <XAxis
                 dataKey="tick"
-                tick={{ fill: '#64748b', fontSize: 9 }}
-                axisLine={{ stroke: '#e2e8f0' }}
+                tick={{ fill: '#71717a', fontSize: 10, fontFamily: 'ui-monospace, SFMono-Regular, monospace' }}
+                axisLine={{ stroke: '#e7e5e4' }}
                 tickLine={false}
                 minTickGap={28}
                 angle={-28}
@@ -165,7 +152,7 @@ export function DailyOrdersRevenueChart({
               <YAxis
                 yAxisId="left"
                 tickFormatter={formatAxisRupee}
-                tick={{ fill: '#64748b', fontSize: 11 }}
+                tick={{ fill: '#71717a', fontSize: 11, fontFamily: 'ui-monospace, SFMono-Regular, monospace' }}
                 axisLine={false}
                 tickLine={false}
                 width={48}
@@ -173,7 +160,7 @@ export function DailyOrdersRevenueChart({
               <YAxis
                 yAxisId="right"
                 orientation="right"
-                tick={{ fill: '#64748b', fontSize: 11 }}
+                tick={{ fill: '#71717a', fontSize: 11, fontFamily: 'ui-monospace, SFMono-Regular, monospace' }}
                 axisLine={false}
                 tickLine={false}
                 width={28}
@@ -181,19 +168,19 @@ export function DailyOrdersRevenueChart({
               />
               <Tooltip
                 content={<DailyTooltip />}
-                cursor={{ stroke: '#3b82f6', strokeWidth: 1, strokeDasharray: '4 4' }}
+                cursor={{ stroke: '#a1a1aa', strokeWidth: 1, strokeDasharray: '3 3' }}
               />
               <Area
                 yAxisId="left"
                 type="monotone"
                 dataKey="revenue"
                 name="Revenue"
-                stroke={`url(#${strokeGradId})`}
-                strokeWidth={2.5}
+                stroke="#14192f"
+                strokeWidth={1.75}
                 fill={`url(#${gradId})`}
                 dot={false}
-                activeDot={{ r: 5, fill: '#14192f', stroke: '#fff', strokeWidth: 2 }}
-                isAnimationActive
+                activeDot={{ r: 4, fill: '#14192f', stroke: '#fff', strokeWidth: 2 }}
+                isAnimationActive={false}
               />
               <Line
                 yAxisId="right"
@@ -201,28 +188,22 @@ export function DailyOrdersRevenueChart({
                 dataKey="orders"
                 name="Orders"
                 stroke="#c5a059"
-                strokeWidth={2.5}
-                dot={{ r: 3, fill: '#fff', stroke: '#c5a059', strokeWidth: 2 }}
-                activeDot={{ r: 5, strokeWidth: 2, fill: '#fff', stroke: '#b8924d' }}
-                opacity={0.95}
+                strokeWidth={1.75}
+                dot={{ r: 2.5, fill: '#fff', stroke: '#c5a059', strokeWidth: 1.5 }}
+                activeDot={{ r: 4, strokeWidth: 2, fill: '#c5a059', stroke: '#fff' }}
+                isAnimationActive={false}
               />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-slate-100/90 pt-3 text-[11px] text-slate-600">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-6 gap-y-2 border-t border-black/[0.06] pt-3 text-xs text-zinc-600">
           <span className="inline-flex items-center gap-2">
-            <span
-              className="h-2.5 w-5 rounded-sm bg-gradient-to-b from-navy-900 via-brand-500 to-white shadow-sm ring-1 ring-brand-200/60"
-              aria-hidden
-            />
-            <span className="font-medium text-slate-700">Gross revenue (paid + refunded)</span>
+            <span className="h-0.5 w-4 rounded-full bg-navy-900" aria-hidden />
+            <span>Gross revenue</span>
           </span>
           <span className="inline-flex items-center gap-2">
-            <span className="relative inline-flex h-3 w-7 items-center" aria-hidden>
-              <span className="h-0.5 w-full rounded-full bg-brand-500" />
-              <span className="absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-brand-500 bg-white shadow-sm" />
-            </span>
-            <span className="font-medium text-slate-700">Order count</span>
+            <span className="h-0.5 w-4 rounded-full bg-brand-500" aria-hidden />
+            <span>Order count</span>
           </span>
         </div>
       </div>

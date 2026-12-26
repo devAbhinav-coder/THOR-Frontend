@@ -1,0 +1,582 @@
+@import "@astryxdesign/theme-neutral/fonts.css";
+@import "@astryxdesign/core/astryx.css";
+@import "@astryxdesign/theme-neutral/theme.css";
+
+/* Keep Astryx neutral typography authoritative inside the admin theme scope,
+   preventing the storefront's unlayered serif heading rule from overriding it. */
+[data-astryx-theme="neutral"] {
+  font-family: var(--font-family-body, "Figtree", system-ui, sans-serif);
+  color: var(--color-text-primary);
+  background-color: var(--color-background-wash);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Guarantee crisp high-contrast fills & text/icons on Astryx buttons,
+   including Next.js <Link> buttons (`as={Link}`) and `type="submit"` buttons. */
+[data-astryx-theme="neutral"] .astryx-button[data-variant="primary"],
+[data-astryx-theme="neutral"] a.astryx-button[data-variant="primary"] {
+  background-color: var(--color-accent, #1b1b1b) !important;
+  color: var(--color-on-accent, #ffffff) !important;
+  border: 1px solid var(--color-accent, #1b1b1b);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 120ms ease;
+}
+
+[data-astryx-theme="neutral"] .astryx-button[data-variant="primary"]:hover:not(:disabled):not([aria-disabled="true"]),
+[data-astryx-theme="neutral"] a.astryx-button[data-variant="primary"]:hover {
+  background-color: #2e2e2e !important;
+  border-color: #2e2e2e;
+}
+
+[data-astryx-theme="neutral"] .astryx-button[data-variant="destructive"],
+[data-astryx-theme="neutral"] a.astryx-button[data-variant="destructive"] {
+  background-color: var(--color-error, #dc2626) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--color-error, #dc2626);
+}
+
+[data-astryx-theme="neutral"] .astryx-button[data-variant="secondary"],
+[data-astryx-theme="neutral"] a.astryx-button[data-variant="secondary"] {
+  background-color: var(--color-background-card, #ffffff);
+  color: var(--color-text-primary, #1b1b1b);
+  border: 1px solid var(--color-border-emphasized, #d4d4d8);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+[data-astryx-theme="neutral"] .astryx-button[data-variant="secondary"]:hover:not(:disabled):not([aria-disabled="true"]),
+[data-astryx-theme="neutral"] a.astryx-button[data-variant="secondary"]:hover {
+  background-color: var(--color-background-muted, #f4f4f5);
+  border-color: #a1a1aa;
+}
+
+[data-astryx-theme="neutral"] .astryx-button[data-variant="primary"] svg,
+[data-astryx-theme="neutral"] a.astryx-button[data-variant="primary"] svg,
+[data-astryx-theme="neutral"] .astryx-button[data-variant="destructive"] svg,
+[data-astryx-theme="neutral"] a.astryx-button[data-variant="destructive"] svg {
+  color: currentColor !important;
+}
+
+/* Crisp visible borders & interactive focus states on all Astryx form controls.
+   Style the outer field wrapper (.astryx-text-input / .astryx-text-area /
+   .astryx-selector) so startIcon, text, and clear buttons sit inside one box. */
+[data-astryx-theme="neutral"] .astryx-text-input:not([data-status]),
+[data-astryx-theme="neutral"] .astryx-text-area:not([data-status]),
+[data-astryx-theme="neutral"] .astryx-selector[data-variant="input"]:not([data-status]),
+[data-astryx-theme="neutral"] .astryx-number-input:not([data-status]) {
+  background-color: var(--color-background-card, #ffffff) !important;
+  border: 1px solid #d4d4d8 !important;
+  border-radius: var(--radius-element, 8px) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+
+[data-astryx-theme="neutral"] .astryx-text-input:not([data-status]):hover:not([data-disabled="disabled"]),
+[data-astryx-theme="neutral"] .astryx-text-area:not([data-status]):hover:not([data-disabled="disabled"]),
+[data-astryx-theme="neutral"] .astryx-selector[data-variant="input"]:not([data-status]):hover:not(:disabled),
+[data-astryx-theme="neutral"] .astryx-number-input:not([data-status]):hover {
+  border-color: #a1a1aa !important;
+}
+
+[data-astryx-theme="neutral"] .astryx-text-input:not([data-status]):focus-within,
+[data-astryx-theme="neutral"] .astryx-text-area:not([data-status]):focus-within,
+[data-astryx-theme="neutral"] .astryx-selector[data-variant="input"]:not([data-status]):focus-visible,
+[data-astryx-theme="neutral"] .astryx-selector[data-variant="input"]:not([data-status])[aria-expanded="true"],
+[data-astryx-theme="neutral"] .astryx-number-input:not([data-status]):focus-within {
+  border-color: #1b1b1b !important;
+  box-shadow: 0 0 0 3px rgba(27, 27, 27, 0.08) !important;
+  outline: none !important;
+}
+
+/* Keep nested native <input>/<textarea> borderless inside the wrapper */
+[data-astryx-theme="neutral"] .astryx-text-input input,
+[data-astryx-theme="neutral"] .astryx-text-area textarea,
+[data-astryx-theme="neutral"] .astryx-text-area-control,
+[data-astryx-theme="neutral"] .astryx-number-input input {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  outline: none !important;
+}
+
+/* Crisp visible borders on Switch tracks & native Date/Time inputs */
+[data-astryx-theme="neutral"] .astryx-date-time-input input,
+[data-astryx-theme="neutral"] .astryx-date-input input {
+  background-color: var(--color-background-card, #ffffff);
+  border: 1px solid #d4d4d8 !important;
+  border-radius: var(--radius-element, 8px);
+  padding-inline: 10px;
+  min-height: 36px;
+}
+
+[data-astryx-theme="neutral"] .astryx-date-time-input input:focus,
+[data-astryx-theme="neutral"] .astryx-date-input input:focus {
+  border-color: #1b1b1b !important;
+  box-shadow: 0 0 0 3px rgba(27, 27, 27, 0.08);
+  outline: none;
+}
+
+/* Crisp visible Card separation against the neutral wash canvas */
+[data-astryx-theme="neutral"] .astryx-card[data-variant="default"],
+[data-astryx-theme="neutral"] .astryx-card:not([data-variant]) {
+  background-color: var(--color-background-card, #ffffff);
+  border: 1px solid rgba(0, 0, 0, 0.1) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+[data-astryx-theme="neutral"] .astryx-card[data-variant="muted"] {
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Soft subtle wash behind admin page canvas so white cards pop cleanly */
+[data-astryx-theme="neutral"] .astryx-admin-page {
+  background-color: #f4f4f6;
+  min-height: 100%;
+}
+
+/* Responsive asymmetric editorial studio layout for Blog create/edit */
+[data-astryx-theme="neutral"] .astryx-blog-editor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-5, 1.25rem);
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  [data-astryx-theme="neutral"] .astryx-blog-editor-grid {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: var(--spacing-6, 1.5rem);
+  }
+}
+
+[data-astryx-theme="neutral"] h1,
+[data-astryx-theme="neutral"] h2,
+[data-astryx-theme="neutral"] h3,
+[data-astryx-theme="neutral"] h4,
+[data-astryx-theme="neutral"] h5,
+[data-astryx-theme="neutral"] h6 {
+  font-family: var(--font-family-heading, "Figtree", system-ui, sans-serif);
+}
+
+/* Force neutral theme light-surface polish & crisp scrollbars inside admin */
+[data-astryx-theme="neutral"] [data-lenis-prevent] {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-emphasized, #d4d4d8) transparent;
+}
+
+[data-astryx-theme="neutral"] [data-lenis-prevent]::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+[data-astryx-theme="neutral"] [data-lenis-prevent]::-webkit-scrollbar-thumb {
+  background: var(--color-border-emphasized, #d4d4d8);
+  border-radius: 9999px;
+}
+
+[data-astryx-theme="neutral"] [data-lenis-prevent]::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* =========================================================================
+   Admin SideNav & MobileNav — hidden scrollbars, crisp pinned header/footer,
+   zero item bleed/overlap, full responsiveness (expanded, collapsed, mobile)
+   ========================================================================= */
+[data-astryx-theme="neutral"] .astryx-admin-sidenav {
+  height: 100%;
+  max-height: 100dvh;
+  background-color: var(--color-background-wash);
+  border-right: 1px solid var(--color-border);
+  overflow: hidden !important;
+}
+
+/* Sticky top zone (brand header + View storefront button) */
+[data-astryx-theme="neutral"] .astryx-admin-sidenav > div:first-child {
+  position: relative;
+  z-index: 3;
+  flex-shrink: 0;
+  background-color: var(--color-background-wash);
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: var(--spacing-2, 8px);
+}
+
+/* Middle scrollable nav list — completely hide scrollbar while keeping scroll */
+[data-astryx-theme="neutral"] .astryx-admin-sidenav > div:nth-child(2) {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  padding-top: var(--spacing-2, 8px);
+  padding-bottom: var(--spacing-3, 12px);
+}
+
+[data-astryx-theme="neutral"] .astryx-admin-sidenav > div:nth-child(2)::-webkit-scrollbar,
+[data-astryx-theme="neutral"] .astryx-nav-scroll::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+
+[data-astryx-theme="neutral"] .astryx-nav-scroll {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Hide any nested scrollbar inside SideNav/MobileNav */
+[data-astryx-theme="neutral"] .astryx-admin-sidenav * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+[data-astryx-theme="neutral"] .astryx-admin-sidenav *::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Sticky bottom zone (user profile + Sign out) — solid opaque surface, flush bottom */
+[data-astryx-theme="neutral"] .astryx-admin-sidenav > div:last-child {
+  position: relative;
+  z-index: 3;
+  flex-shrink: 0;
+  background-color: var(--color-background-wash);
+  border-top: 1px solid var(--color-border);
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  margin-top: 0;
+}
+
+/* Responsive mobile drawer chrome */
+[data-astryx-theme="neutral"] .astryx-mobile-nav-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background-color: var(--color-background-wash);
+}
+
+[data-astryx-theme="neutral"] .astryx-mobile-nav-top {
+  flex-shrink: 0;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--color-border);
+  background-color: var(--color-background-wash);
+}
+
+[data-astryx-theme="neutral"] .astryx-mobile-nav-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-block: 8px;
+}
+
+[data-astryx-theme="neutral"] .astryx-mobile-nav-footer {
+  flex-shrink: 0;
+  border-top: 1px solid var(--color-border);
+  background-color: var(--color-background-wash);
+}
+
+/* Keyframes — subtle, springy, hardware-accelerated motion for every admin page */
+@keyframes astryx-fade-up {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes astryx-fade-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes astryx-scale-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes astryx-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes astryx-subtle-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(0.96);
+  }
+}
+
+/* Page & section choreography */
+[data-astryx-theme="neutral"] .astryx-admin-page {
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  padding: clamp(1rem, 2vw, 2rem);
+  padding-bottom: 3rem;
+  animation: astryx-fade-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-astryx-theme="neutral"] .astryx-section-reveal {
+  animation: astryx-fade-up 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--astryx-delay, 0ms);
+}
+
+[data-astryx-theme="neutral"] .astryx-header-reveal {
+  animation: astryx-fade-up 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-astryx-theme="neutral"] .astryx-panel-switch {
+  animation: astryx-scale-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Interactive surfaces — subtle tactile lift, crisp border contrast, zero gimmicks */
+[data-astryx-theme="neutral"] .astryx-interactive-card {
+  position: relative;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-astryx-theme="neutral"] .astryx-interactive-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-low, 0 4px 14px -4px rgba(0, 0, 0, 0.08));
+    border-color: var(--color-border-emphasized, rgba(0, 0, 0, 0.16));
+  }
+}
+
+[data-astryx-theme="neutral"] .astryx-interactive-card:active {
+  transform: translateY(0px) scale(0.996);
+}
+
+/* Subtle section card refinement (no vertical jump for large tables/forms) */
+[data-astryx-theme="neutral"] .astryx-section-card {
+  transition:
+    border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-astryx-theme="neutral"] .astryx-section-card:hover {
+    border-color: var(--color-border-emphasized, rgba(0, 0, 0, 0.14));
+    box-shadow: 0 2px 12px -4px rgba(0, 0, 0, 0.05);
+  }
+}
+
+/* Clickable metric/tile cells inside grouped strips */
+[data-astryx-theme="neutral"] .astryx-pulse-cell {
+  transition:
+    background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-astryx-theme="neutral"] .astryx-pulse-cell:hover {
+    background-color: var(--color-background-surface, rgba(0, 0, 0, 0.025));
+  }
+}
+
+/* Interactive list/table row refinement */
+[data-astryx-theme="neutral"] .astryx-row-interactive {
+  transition:
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-astryx-theme="neutral"] .astryx-row-interactive:hover {
+    background-color: var(--color-background-muted, rgba(0, 0, 0, 0.03));
+  }
+}
+
+/* Smooth icon micro-response on card hover */
+[data-astryx-theme="neutral"] .astryx-interactive-card .astryx-card-icon {
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-astryx-theme="neutral"] .astryx-interactive-card:hover .astryx-card-icon {
+    transform: scale(1.08);
+    color: var(--color-text-primary);
+  }
+}
+
+/* Accent top rule on spotlight metrics */
+[data-astryx-theme="neutral"] .astryx-spotlight-card {
+  border-color: var(--color-border-emphasized);
+  box-shadow: var(--shadow-low, 0 2px 10px -2px rgba(0, 0, 0, 0.06));
+}
+
+/* Animated top accent hairline inside sticky headers/cards */
+[data-astryx-theme="neutral"] .astryx-sticky-surface {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Polished Astryx Table wrapper overrides */
+[data-astryx-theme="neutral"] table {
+  border-collapse: collapse;
+}
+
+/* Optimized responsive grid helpers */
+[data-astryx-theme="neutral"] .astryx-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: var(--spacing-4, 1rem);
+}
+@media (min-width: 640px) {
+  [data-astryx-theme="neutral"] .astryx-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1280px) {
+  [data-astryx-theme="neutral"] .astryx-grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+[data-astryx-theme="neutral"] .astryx-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: var(--spacing-4, 1rem);
+}
+@media (min-width: 768px) {
+  [data-astryx-theme="neutral"] .astryx-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+[data-astryx-theme="neutral"] .astryx-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: var(--spacing-5, 1.25rem);
+}
+@media (min-width: 1024px) {
+  [data-astryx-theme="neutral"] .astryx-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+[data-astryx-theme="neutral"] .astryx-grid-asymmetric-1-2 {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: var(--spacing-5, 1.25rem);
+}
+@media (min-width: 1024px) {
+  [data-astryx-theme="neutral"] .astryx-grid-asymmetric-1-2 {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+[data-astryx-theme="neutral"] .astryx-grid-asymmetric-2-1 {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: var(--spacing-5, 1.25rem);
+}
+@media (min-width: 1280px) {
+  [data-astryx-theme="neutral"] .astryx-grid-asymmetric-2-1 {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+[data-astryx-theme="neutral"] .astryx-pulse-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+@media (min-width: 768px) {
+  [data-astryx-theme="neutral"] .astryx-pulse-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  [data-astryx-theme="neutral"] .astryx-pulse-grid > :not(:first-child) {
+    border-left: 1px solid var(--color-border);
+    border-top: none;
+  }
+}
+[data-astryx-theme="neutral"] .astryx-pulse-grid > :not(:first-child) {
+  border-top: 1px solid var(--color-border);
+}
+
+@media (min-width: 768px) {
+  [data-astryx-theme="neutral"] .astryx-pulse-grid > :not(:first-child) {
+    border-top: none;
+  }
+}
+
+[data-astryx-theme="neutral"] .astryx-stats-strip-5 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 1024px) {
+  [data-astryx-theme="neutral"] .astryx-stats-strip-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+[data-astryx-theme="neutral"] .astryx-stats-strip-4 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 1024px) {
+  [data-astryx-theme="neutral"] .astryx-stats-strip-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Reduced motion safety */
+@media (prefers-reduced-motion: reduce) {
+  [data-astryx-theme="neutral"] .astryx-admin-page,
+  [data-astryx-theme="neutral"] .astryx-section-reveal,
+  [data-astryx-theme="neutral"] .astryx-header-reveal,
+  [data-astryx-theme="neutral"] .astryx-panel-switch {
+    animation: none !important;
+  }
+
+  [data-astryx-theme="neutral"] .astryx-interactive-card,
+  [data-astryx-theme="neutral"] .astryx-section-card,
+  [data-astryx-theme="neutral"] .astryx-pulse-cell,
+  [data-astryx-theme="neutral"] .astryx-row-interactive,
+  [data-astryx-theme="neutral"] .astryx-interactive-card .astryx-card-icon {
+    transition: none !important;
+  }
+}
+

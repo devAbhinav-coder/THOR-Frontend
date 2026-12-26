@@ -12,12 +12,12 @@ export default function AdminPremiumBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 font-semibold text-amber-800",
-        compact ? "px-1.5 py-0.5 text-[9px]" : "px-2 py-0.5 text-[10px]",
+        "inline-flex items-center gap-1 rounded-md border border-brand-200/80 bg-brand-50 font-medium text-brand-800",
+        compact ? "px-1.5 py-0.5 text-xs" : "px-2 py-0.5 text-xs",
         className,
       )}
     >
-      <Crown className={compact ? "h-2.5 w-2.5" : "h-3 w-3"} aria-hidden />
+      <Crown className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} strokeWidth={1.5} aria-hidden />
       {compact ? "Premium" : "Premium Edit"}
     </span>
   );

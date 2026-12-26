@@ -26,7 +26,7 @@ export default function BlogImageShapePicker({ value, onChange, previewUrl, comp
   return (
     <div className="space-y-2">
       {!compact && (
-        <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Image shape</p>
+        <p className="text-xs font-bold text-gray-500">Image shape</p>
       )}
       <div className={`grid gap-2 ${compact ? "grid-cols-2" : "grid-cols-3 sm:grid-cols-6"}`}>
         {BLOG_IMAGE_LAYOUTS.map((layout) => {
@@ -38,7 +38,7 @@ export default function BlogImageShapePicker({ value, onChange, previewUrl, comp
               type="button"
               onClick={() => onChange(layout.value)}
               title={layout.hint}
-              className={`group flex flex-col items-center gap-1 p-1.5 rounded-lg border-2 transition-all ${
+              className={`group flex flex-col items-center gap-1 p-1.5 rounded-lg border-2 transition-colors ${
                 active ?
                   "border-brand-500 bg-brand-50/80 ring-2 ring-brand-200"
                 : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"
@@ -60,7 +60,7 @@ export default function BlogImageShapePicker({ value, onChange, previewUrl, comp
                 }
               </div>
               <span
-                className={`text-[9px] font-semibold text-center leading-tight ${
+                className={`text-xs font-semibold text-center leading-tight ${
                   active ? "text-brand-700" : "text-gray-500"
                 }`}
               >

@@ -165,7 +165,7 @@ export default function AdminOrderInitiateReturnCard({
             <MicroLabel>Return reason</MicroLabel>
             {ADMIN_RETURN_REASON_GROUPS.map((g) => (
               <div key={g.group}>
-                <p className='text-[11px] font-semibold text-gray-500 mb-1.5'>
+                <p className='text-xs font-semibold text-gray-500 mb-1.5'>
                   {g.group}
                 </p>
                 <div className='grid sm:grid-cols-2 gap-2'>
@@ -177,7 +177,7 @@ export default function AdminOrderInitiateReturnCard({
                       className={chipClass(reason === r.value)}
                     >
                       <span className='block text-sm font-semibold'>{r.value}</span>
-                      <span className='block text-[11px] text-gray-500'>{r.hint}</span>
+                      <span className='block text-xs text-gray-500'>{r.hint}</span>
                     </button>
                   ))}
                 </div>
@@ -189,7 +189,7 @@ export default function AdminOrderInitiateReturnCard({
               className={cn(chipClass(reason === ADMIN_RETURN_OTHER), "w-full")}
             >
               <span className='block text-sm font-semibold'>Other</span>
-              <span className='block text-[11px] text-gray-500'>
+              <span className='block text-xs text-gray-500'>
                 Write the reason yourself
               </span>
             </button>

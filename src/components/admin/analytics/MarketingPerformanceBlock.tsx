@@ -40,49 +40,49 @@ export default function MarketingPerformanceBlock({
         <h4 className='text-xs font-semibold text-navy-900'>
           Marketing performance
         </h4>
-        <p className='text-[10px] text-gray-500 mt-0.5'>
+        <p className='text-xs text-gray-500 mt-0.5'>
           Last 30 days · tagged landing URL to paid order
         </p>
       </div>
 
       <div className='grid grid-cols-3 divide-x divide-gray-100 border-b border-gray-100'>
         <div className='px-3 py-3 text-center sm:text-left'>
-          <p className='text-[10px] font-medium text-gray-500 uppercase tracking-wide'>
+          <p className='text-xs font-medium text-gray-500'>
             Sessions
           </p>
           <p className='text-xl sm:text-2xl font-bold tabular-nums text-gray-900 mt-0.5'>
             {taggedSessions}
           </p>
-          <p className='text-[9px] text-gray-400 mt-0.5'>
+          <p className='text-xs text-gray-400 mt-0.5'>
             UTM or fbclid on landing URL
           </p>
         </div>
         <div className='px-3 py-3 text-center sm:text-left'>
-          <p className='text-[10px] font-medium text-gray-500 uppercase tracking-wide'>
+          <p className='text-xs font-medium text-gray-500'>
             Orders
           </p>
           <p className='text-xl sm:text-2xl font-bold tabular-nums text-navy-900 mt-0.5'>
             {orders}
           </p>
-          <p className='text-[9px] text-gray-400 mt-0.5'>
+          <p className='text-xs text-gray-400 mt-0.5'>
             Paid with saved marketing tag
           </p>
         </div>
         <div className='px-3 py-3 text-center sm:text-left'>
-          <p className='text-[10px] font-medium text-gray-500 uppercase tracking-wide'>
+          <p className='text-xs font-medium text-gray-500'>
             Revenue
           </p>
           <p className='text-xl sm:text-2xl font-bold tabular-nums text-emerald-700 mt-0.5'>
             {formatPrice(revenue)}
           </p>
-          <p className='text-[9px] text-gray-400 mt-0.5'>
+          <p className='text-xs text-gray-400 mt-0.5'>
             Tagged orders · {visitToOrder}% session to order
           </p>
         </div>
       </div>
 
       {(fbclidSessions > 0 || fbclidOrders > 0 || taggedSessions > 0) && (
-        <div className='px-3 py-2 bg-brand-50/50 border-b border-brand-100/60 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-gray-600'>
+        <div className='px-3 py-2 bg-brand-50/50 border-b border-brand-100/60 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600'>
           <span>
             <span className='font-semibold text-gray-800'>Meta click id:</span>{" "}
             {fbclidSessions} sessions → {fbclidOrders} paid
@@ -95,7 +95,7 @@ export default function MarketingPerformanceBlock({
       )}
 
       <div className='p-3'>
-        <p className='text-[10px] font-bold uppercase tracking-wide text-gray-500 mb-2'>
+        <p className='text-xs font-bold text-gray-500 mb-2'>
           Where traffic came from
         </p>
         {channels.length === 0 ?
@@ -103,9 +103,9 @@ export default function MarketingPerformanceBlock({
             <p className='text-xs font-medium text-gray-700'>
               No tagged sessions yet
             </p>
-            <p className='text-[10px] text-gray-500 mt-1 max-w-md mx-auto leading-relaxed'>
+            <p className='text-xs text-gray-500 mt-1 max-w-md mx-auto leading-relaxed'>
               Add UTM parameters to bio or ad links (
-              <code className='bg-white px-1 rounded text-[9px]'>
+              <code className='bg-white px-1 rounded text-xs'>
                 utm_content=link_in_bio
               </code>
               ). Direct and untagged visits are excluded from this summary.
@@ -147,10 +147,10 @@ function ChannelList({ rows }: { rows: ChannelRow[] }) {
               />
               <div className='min-w-0 flex-1'>
                 <div className='flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5'>
-                  <p className='text-[11px] font-bold text-gray-900'>
+                  <p className='text-xs font-bold text-gray-900'>
                     {row.title}
                   </p>
-                  <div className='flex items-center gap-1 text-[10px] tabular-nums text-gray-600'>
+                  <div className='flex items-center gap-1 text-xs tabular-nums text-gray-600'>
                     <span>
                       <strong className='text-gray-900'>{row.visits}</strong>{" "}
                       sessions

@@ -76,23 +76,23 @@ export default function AdminVisitPopupPreview({
             </p>
           ) : null}
           {showCouponCode ? (
-            <div className="mb-2 flex items-center justify-between rounded-lg border border-white/20 bg-black/25 px-2.5 py-2 backdrop-blur-sm">
+            <div className="mb-2 flex items-center justify-between rounded-lg border border-white/20 bg-black/25 px-2.5 py-2">
               <span className={typo.codeClass} style={visitPopupTextStyle(styleId, textColor)}>
                 {showCouponCode}
               </span>
-              <span className="inline-flex items-center gap-1 rounded-md bg-brand-600 px-2 py-1 text-[8px] font-bold uppercase text-white">
+              <span className="inline-flex items-center gap-1 rounded-md bg-brand-600 px-2 py-1 text-[8px] font-bold text-white">
                 <Copy className="h-2.5 w-2.5" /> Copy
               </span>
             </div>
           ) : (
-            <div className="mb-2 flex items-center justify-center gap-1 rounded-lg bg-brand-600 px-2 py-2 text-[9px] font-bold uppercase tracking-wide text-white">
+            <div className="mb-2 flex items-center justify-center gap-1 rounded-lg bg-brand-600 px-2 py-2 text-xs font-bold text-white">
               {ctaLabel}
               <ArrowRight className="h-3 w-3" />
             </div>
           )}
         </div>
       </div>
-      <p className="border-t border-gray-100 bg-gray-50 px-2 py-2 text-center text-[10px] leading-relaxed text-gray-500">
+      <p className="border-t border-gray-100 bg-gray-50 px-2 py-2 text-center text-xs leading-relaxed text-gray-500">
         Storefront preview ·{' '}
         <span className="font-medium text-gray-700">{styleLabel}</span>
         {' · '}

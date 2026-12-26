@@ -4,9 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import OrderLineThumbnail, {
-  OfflineLinePlaceholderThumbnail,
-} from "@/components/orders/OrderLineThumbnail";
 import {
   ArrowLeft,
   Banknote,
@@ -14,8 +11,8 @@ import {
   HandIcon,
   MapPin,
   PackageSearch,
-  PenLine,
   Plus,
+  Search,
   Smartphone,
   Store,
   Trash2,
@@ -23,6 +20,30 @@ import {
   UserRound,
   Wallet,
 } from "lucide-react";
+import toast from "react-hot-toast";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Heading } from "@astryxdesign/core/Heading";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { HStack, Stack, VStack } from "@astryxdesign/core/Layout";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Text } from "@astryxdesign/core/Text";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { TextInput } from "@astryxdesign/core/TextInput";
+
+import OrderLineThumbnail, {
+  OfflineLinePlaceholderThumbnail,
+} from "@/components/orders/OrderLineThumbnail";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import {
+  AstryxAnimatedItem,
+  AstryxEmptyCard,
+  AstryxPageFrame,
+} from "@/components/admin/astryx";
 import { adminApi, categoryApi } from "@/lib/api";
 import type {
   AdminCreateB2bOrderBody,
@@ -38,15 +59,9 @@ import {
 import { isShopCatalogCategory } from "@/lib/categoryFilters";
 import { cn, formatPrice } from "@/lib/utils";
 import { hideScrollbarCls } from "@/components/admin/shared/AdminOfferFormUi";
-import { Button } from "@/components/ui/button";
-import { SearchField } from "@/components/ui/SearchField";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import toast from "react-hot-toast";
 
 const OTHER_CATEGORY_VALUE = "__other__";
-
-const pill =
-  "rounded-xl border px-3 py-2 text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400";
 
 export type CatalogDraft = {
   id: string;
@@ -110,9 +125,8 @@ function lineLabel(
     const p = line.selectedProduct;
     if (!p) return "Catalog product";
     const v = p.variants.find((x) => x.sku === line.variantSku);
-    const vLabel =
-      v ?
-        [v.size, v.color].filter(Boolean).join(" · ") || v.sku
+    const vLabel = v
+      ? [v.size, v.color].filter(Boolean).join(" · ") || v.sku
       : line.variantSku;
     return vLabel ? `${p.name} (${vLabel})` : p.name;
   }
@@ -127,22 +141,9 @@ function lineLabel(
 }
 
 function newLineId(): string {
-  return typeof crypto !== "undefined" && crypto.randomUUID ?
-      crypto.randomUUID()
+  return typeof crypto !== "undefined" && crypto.randomUUID
+    ? crypto.randomUUID()
     : `ln_${Date.now()}_${Math.floor(Math.random() * 1e9)}`;
-}
-
-function catalogWithId(id: string): CatalogDraft {
-  return {
-    id,
-    kind: "catalog",
-    pickLoading: false,
-    selectedProduct: null,
-    variantSku: "",
-    quantity: 1,
-    unitPrice: "",
-    unitCost: "",
-  };
 }
 
 function manualWithId(id: string): ManualDraft {
@@ -175,42 +176,35 @@ function LineProfitHint({ line }: { line: DraftLine }) {
   const missingCost = !Number.isFinite(uc) || uc <= 0;
 
   return (
-    <div
-      className={cn(
-        "rounded-lg border px-3 py-2 text-xs",
-        missingCost ?
-          "border-amber-200 bg-amber-50/80 text-amber-900"
-        : "border-emerald-200 bg-emerald-50/60 text-emerald-900",
-      )}
-    >
-      <div className='flex flex-wrap items-center gap-x-4 gap-y-1'>
-        <span>
-          Revenue:{" "}
-          <strong className='tabular-nums'>{formatPrice(revenue)}</strong>
-        </span>
-        <span>
-          COGS:{" "}
-          <strong className='tabular-nums'>
-            {Number.isFinite(uc) ? formatPrice(cogs) : "-"}
-          </strong>
-        </span>
-        <span>
-          Profit:{" "}
-          <strong className='tabular-nums'>{formatPrice(profit)}</strong>
-          {revenue > 0 && Number.isFinite(uc) ?
-            <span className='text-[10px] opacity-80'>
-              {" "}
-              ({margin.toFixed(0)}%)
-            </span>
-          : null}
-        </span>
-      </div>
-      {missingCost ?
-        <p className='mt-1 text-[10px] opacity-90'>
-          Enter cost of goods for this line so revenue reports stay accurate.
-        </p>
-      : null}
-    </div>
+    <Banner
+      status={missingCost ? "warning" : "success"}
+      container="card"
+      title={
+        <HStack gap={4} wrap="wrap" vAlign="center">
+          <Text type="supporting" color="primary">
+            Revenue: <strong style={{ fontVariantNumeric: "tabular-nums" }}>{formatPrice(revenue)}</strong>
+          </Text>
+          <Text type="supporting" color="primary">
+            COGS:{" "}
+            <strong style={{ fontVariantNumeric: "tabular-nums" }}>
+              {Number.isFinite(uc) ? formatPrice(cogs) : "-"}
+            </strong>
+          </Text>
+          <Text type="supporting" color="primary">
+            Profit:{" "}
+            <strong style={{ fontVariantNumeric: "tabular-nums" }}>
+              {formatPrice(profit)}
+            </strong>
+            {revenue > 0 && Number.isFinite(uc) ? ` (${margin.toFixed(0)}%)` : ""}
+          </Text>
+        </HStack>
+      }
+      description={
+        missingCost
+          ? "Enter cost of goods for this line so revenue reports stay accurate."
+          : undefined
+      }
+    />
   );
 }
 
@@ -221,9 +215,9 @@ function buildCatalogLineFromProduct(
   if (!full.variants?.length) return null;
   const first = full.variants[0]!;
   const listed =
-    typeof first.price === "number" && first.price >= 0 ?
-      first.price
-    : full.price;
+    typeof first.price === "number" && first.price >= 0
+      ? first.price
+      : full.price;
   const cost = variantCostFromProduct(full, first.sku);
   return {
     id: id ?? newLineId(),
@@ -256,8 +250,8 @@ function QtyInput({
 
   return (
     <input
-      type='text'
-      inputMode='numeric'
+      type="text"
+      inputMode="numeric"
       value={text}
       onChange={(e) => {
         const v = e.target.value;
@@ -273,8 +267,18 @@ function QtyInput({
         setText(String(n));
         onChange(n);
       }}
-      className='h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-300'
-      aria-label='Quantity'
+      aria-label="Quantity"
+      style={{
+        height: 36,
+        width: "100%",
+        borderRadius: "var(--radius-element, 8px)",
+        border: "1px solid var(--color-border)",
+        backgroundColor: "var(--color-background-surface)",
+        color: "var(--color-text-primary)",
+        paddingInline: 12,
+        fontSize: "var(--font-size-sm, 14px)",
+        fontVariantNumeric: "tabular-nums",
+      }}
     />
   );
 }
@@ -298,132 +302,150 @@ function CatalogLineCard({
   if (!product) return null;
 
   const variant = product.variants.find((v) => v.sku === line.variantSku);
-  const variantLabel =
-    variant ?
-      [variant.size, variant.color].filter(Boolean).join(" · ") || variant.sku
+  const variantLabel = variant
+    ? [variant.size, variant.color].filter(Boolean).join(" · ") || variant.sku
     : line.variantSku;
 
   return (
-    <div className='rounded-xl border border-gray-200 bg-white p-4 space-y-3 shadow-sm'>
-      <div className='flex items-start gap-3'>
-        <div className='relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-gray-100 ring-1 ring-gray-200/80'>
-          {product.images[0]?.url ?
-            <Image
-              src={product.images[0].url}
-              alt=''
-              fill
-              className='object-cover'
-              sizes='56px'
-            />
-          : null}
-        </div>
-        <div className='min-w-0 flex-1'>
-          <div className='flex items-start justify-between gap-2'>
-            <div className='min-w-0'>
-              <p className='text-[10px] font-bold uppercase tracking-wide text-brand-600'>
-                Item {index + 1} · Catalog
-              </p>
-              <p className='text-sm font-semibold text-gray-900 truncate'>
-                {product.name}
-              </p>
-              {variantLabel ?
-                <p className='text-xs text-gray-500 truncate'>{variantLabel}</p>
-              : null}
-            </div>
-            <button
-              type='button'
-              onClick={onRemove}
-              className='shrink-0 rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600'
-              aria-label='Remove line'
-            >
-              <Trash2 className='h-4 w-4' />
-            </button>
-          </div>
-          <button
-            type='button'
-            onClick={onChangeProduct}
-            className='mt-1 text-xs font-medium text-brand-700 hover:text-brand-800 hover:underline'
+    <Card padding={4} className="astryx-section-card">
+      <VStack gap={3}>
+        <HStack gap={3} vAlign="start">
+          <div
+            style={{
+              position: "relative",
+              height: 56,
+              width: 56,
+              flexShrink: 0,
+              overflow: "hidden",
+              borderRadius: "var(--radius-element, 8px)",
+              backgroundColor: "var(--color-background-muted)",
+              border: "1px solid var(--color-border)",
+            }}
           >
-            Change product
-          </button>
-        </div>
-      </div>
+            {product.images[0]?.url ? (
+              <Image
+                src={product.images[0].url}
+                alt=""
+                fill
+                style={{ objectFit: "cover" }}
+                sizes="56px"
+              />
+            ) : null}
+          </div>
+          <VStack gap={1} style={{ minWidth: 0, flex: 1 }}>
+            <HStack hAlign="between" vAlign="start" gap={2}>
+              <VStack gap={0.5} style={{ minWidth: 0 }}>
+                <Badge variant="neutral" label={`Item ${index + 1} · Catalog`} />
+                <Text
+                  type="body"
+                  weight="semibold"
+                  color="primary"
+                  style={{
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {product.name}
+                </Text>
+                {variantLabel ? (
+                  <Text type="supporting" color="secondary">
+                    {variantLabel}
+                  </Text>
+                ) : null}
+              </VStack>
+              <IconButton
+                label="Remove line"
+                variant="ghost"
+                size="sm"
+                icon={<Icon icon={Trash2 as IconType} size="sm" />}
+                onClick={onRemove}
+              />
+            </HStack>
+            <div>
+              <Button
+                label="Change product"
+                variant="ghost"
+                size="sm"
+                onClick={onChangeProduct}
+              />
+            </div>
+          </VStack>
+        </HStack>
 
-      <div className='grid gap-3 sm:grid-cols-2'>
-        <label className='block space-y-1.5 sm:col-span-2'>
-          <span className='text-xs text-gray-500'>
-            Variant
-            {product.variants.length > 1 ?
-              ` (${product.variants.length} options)`
-            : ""}
-          </span>
-          {line.pickLoading ?
-            <div className='flex h-11 items-center rounded-xl border border-gray-200 bg-gray-50 px-3 text-sm text-gray-500'>
-              Loading variants…
-            </div>
-          : product.variants.length === 0 ?
-            <div className='flex h-11 items-center rounded-xl border border-amber-200 bg-amber-50 px-3 text-sm text-amber-800'>
-              No variants on this product
-            </div>
-          : <select
-              value={line.variantSku}
-              onChange={(e) => {
-                const sku = e.target.value;
-                const v = product.variants.find((x) => x.sku === sku);
-                const listed =
-                  v && typeof v.price === "number" && v.price >= 0 ?
-                    v.price
-                  : product.price;
-                const cost = variantCostFromProduct(product, sku);
-                patch(lineId, {
-                  variantSku: sku,
-                  unitPrice: String(listed),
-                  unitCost: formatCostInput(cost),
-                });
-              }}
-              className='h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300'
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            {line.pickLoading ? (
+              <Text type="supporting" color="secondary">
+                Loading variants…
+              </Text>
+            ) : product.variants.length === 0 ? (
+              <Banner
+                status="warning"
+                container="card"
+                title="No variants on this product"
+              />
+            ) : (
+              <Selector
+                label={`Variant${product.variants.length > 1 ? ` (${product.variants.length} options)` : ""}`}
+                value={line.variantSku}
+                onChange={(sku) => {
+                  const v = product.variants.find((x) => x.sku === sku);
+                  const listed =
+                    v && typeof v.price === "number" && v.price >= 0
+                      ? v.price
+                      : product.price;
+                  const cost = variantCostFromProduct(product, sku);
+                  patch(lineId, {
+                    variantSku: sku,
+                    unitPrice: String(listed),
+                    unitCost: formatCostInput(cost),
+                  });
+                }}
+                options={product.variants.map((v) => {
+                  const label =
+                    [v.size, v.color].filter(Boolean).join(" · ") || "Default";
+                  return {
+                    value: v.sku,
+                    label: `${label} - stock ${v.stock}`,
+                  };
+                })}
+              />
+            )}
+          </div>
+          <label style={{ display: "block" }}>
+            <Text
+              type="label"
+              color="primary"
+              as="span"
+              style={{ display: "block", marginBottom: 6 }}
             >
-              {product.variants.map((v) => {
-                const label =
-                  [v.size, v.color].filter(Boolean).join(" · ") || "Default";
-                return (
-                  <option key={v.sku} value={v.sku}>
-                    {label} - stock {v.stock}
-                  </option>
-                );
-              })}
-            </select>
-          }
-        </label>
-        <label className='block space-y-1.5'>
-          <span className='text-xs text-gray-500'>Quantity (1–50)</span>
-          <QtyInput
-            value={line.quantity}
-            onChange={(n) => patch(lineId, { quantity: n })}
-          />
-        </label>
-        <label className='block space-y-1.5'>
-          <span className='text-xs text-gray-500'>Selling price (₹)</span>
-          <input
+              Quantity (1–50)
+            </Text>
+            <QtyInput
+              value={line.quantity}
+              onChange={(n) => patch(lineId, { quantity: n })}
+            />
+          </label>
+          <TextInput
+            label="Selling price (₹)"
             value={line.unitPrice}
-            onChange={(e) => patch(lineId, { unitPrice: e.target.value })}
-            className='h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300'
+            onChange={(val) => patch(lineId, { unitPrice: val })}
+            width="100%"
           />
-        </label>
-        <label className='block space-y-1.5 sm:col-span-2'>
-          <span className='text-xs text-gray-500'>
-            Cost of goods - COGS (₹) · per unit
-          </span>
-          <input
-            value={line.unitCost}
-            onChange={(e) => patch(lineId, { unitCost: e.target.value })}
-            className='h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300'
-            placeholder='Purchase cost per unit'
-          />
-        </label>
-      </div>
-      <LineProfitHint line={line} />
-    </div>
+          <div className="sm:col-span-2">
+            <TextInput
+              label="Cost of goods - COGS (₹) · per unit"
+              value={line.unitCost}
+              onChange={(val) => patch(lineId, { unitCost: val })}
+              placeholder="Purchase cost per unit"
+              width="100%"
+            />
+          </div>
+        </div>
+        <LineProfitHint line={line} />
+      </VStack>
+    </Card>
   );
 }
 
@@ -434,8 +456,6 @@ function ManualLineEditor({
   shopCategories,
   shopSubcategories,
   categoriesLoading,
-  onRemove,
-  canRemove,
 }: {
   lineId: string;
   line: ManualDraft;
@@ -447,9 +467,9 @@ function ManualLineEditor({
   canRemove: boolean;
 }) {
   const selectedCategory =
-    line.categorySelect && line.categorySelect !== OTHER_CATEGORY_VALUE ?
-      shopCategories.find((c) => c._id === line.categorySelect)
-    : null;
+    line.categorySelect && line.categorySelect !== OTHER_CATEGORY_VALUE
+      ? shopCategories.find((c) => c._id === line.categorySelect)
+      : null;
   const subcategoryOptions = subcategoriesForCategory(
     shopSubcategories,
     selectedCategory ?? undefined,
@@ -457,123 +477,120 @@ function ManualLineEditor({
   const previewLabel = lineLabel(line, shopCategories, shopSubcategories);
 
   return (
-    <div className='space-y-3'>
-      <label className='block space-y-1.5'>
-        <span className='text-xs text-gray-600'>Category</span>
-        <select
-          value={line.categorySelect}
-          onChange={(e) => {
-            const v = e.target.value;
-            patch(lineId, {
-              categorySelect: v,
-              subcategorySelect: "",
-              ...(v !== OTHER_CATEGORY_VALUE ? { customTitle: "" } : {}),
-            });
-          }}
-          disabled={categoriesLoading}
-          className='h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300 disabled:opacity-60'
-        >
-          <option value=''>
-            {categoriesLoading ? "Loading…" : "Choose category…"}
-          </option>
-          {shopCategories.map((c) => (
-            <option key={c._id} value={c._id}>
-              {c.name}
-            </option>
-          ))}
-          <option value={OTHER_CATEGORY_VALUE}>
-            Other - custom description
-          </option>
-        </select>
-      </label>
+    <VStack gap={3}>
+      <Selector
+        label="Category"
+        isDisabled={categoriesLoading}
+        value={line.categorySelect}
+        onChange={(v) => {
+          patch(lineId, {
+            categorySelect: v,
+            subcategorySelect: "",
+            ...(v !== OTHER_CATEGORY_VALUE ? { customTitle: "" } : {}),
+          });
+        }}
+        options={[
+          {
+            value: "",
+            label: categoriesLoading ? "Loading…" : "Choose category…",
+          },
+          ...shopCategories.map((c) => ({ value: c._id, label: c.name })),
+          { value: OTHER_CATEGORY_VALUE, label: "Other - custom description" },
+        ]}
+      />
       {selectedCategory && subcategoryOptions.length > 0 && (
-        <label className='block space-y-1.5'>
-          <span className='text-xs text-gray-600'>Subcategory</span>
-          <select
-            value={line.subcategorySelect}
-            onChange={(e) =>
-              patch(lineId, { subcategorySelect: e.target.value })
-            }
-            className='h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300'
-          >
-            <option value=''>All / not specific</option>
-            {subcategoryOptions.map((s) => (
-              <option key={s._id} value={s._id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Selector
+          label="Subcategory"
+          value={line.subcategorySelect}
+          onChange={(val) => patch(lineId, { subcategorySelect: val })}
+          options={[
+            { value: "", label: "All / not specific" },
+            ...subcategoryOptions.map((s) => ({ value: s._id, label: s.name })),
+          ]}
+        />
       )}
       {(line.categorySelect || line.customTitle.trim()) && (
-        <div className='flex items-center gap-3 rounded-lg border border-gray-100 bg-gray-50/80 px-3 py-2.5'>
-          {selectedCategory?.image ?
-            <OrderLineThumbnail
-              image={selectedCategory.image}
-              name={previewLabel}
-              isOfflineManual
-              className='h-11 w-11 rounded-lg'
-              sizes='44px'
-            />
-          : <OfflineLinePlaceholderThumbnail
-              className='h-11 w-11 rounded-lg'
-              sizes='44px'
-            />
-          }
-          <div className='min-w-0'>
-            <p className='text-sm font-medium text-gray-900 truncate'>
-              {previewLabel}
-            </p>
-            <p className='text-[11px] text-gray-500'>
-              {selectedCategory?.image ?
-                "Category photo on order"
-              : "Fashion placeholder on order (no category photo)"}
-            </p>
-          </div>
-        </div>
+        <Card padding={3} variant="muted">
+          <HStack gap={3} vAlign="center">
+            {selectedCategory?.image ? (
+              <OrderLineThumbnail
+                image={selectedCategory.image}
+                name={previewLabel}
+                isOfflineManual
+                className="h-11 w-11 rounded-lg"
+                sizes="44px"
+              />
+            ) : (
+              <OfflineLinePlaceholderThumbnail
+                className="h-11 w-11 rounded-lg"
+                sizes="44px"
+              />
+            )}
+            <VStack gap={0.5} style={{ minWidth: 0 }}>
+              <Text
+                type="body"
+                weight="medium"
+                color="primary"
+                style={{
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {previewLabel}
+              </Text>
+              <Text type="supporting" color="secondary">
+                {selectedCategory?.image
+                  ? "Category photo on order"
+                  : "Fashion placeholder on order (no category photo)"}
+              </Text>
+            </VStack>
+          </HStack>
+        </Card>
       )}
       {line.categorySelect === OTHER_CATEGORY_VALUE && (
-        <label className='block space-y-1.5'>
-          <span className='text-xs text-gray-600'>Custom description</span>
-          <input
-            value={line.customTitle}
-            onChange={(e) => patch(lineId, { customTitle: e.target.value })}
-            className='h-11 w-full rounded-xl border border-gray-200 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300'
-            placeholder='Appears as the line name on the order'
-          />
-        </label>
+        <TextInput
+          label="Custom description"
+          value={line.customTitle}
+          onChange={(val) => patch(lineId, { customTitle: val })}
+          placeholder="Appears as the line name on the order"
+          width="100%"
+        />
       )}
-      <div className='grid gap-3 sm:grid-cols-2'>
-        <label className='block space-y-1.5'>
-          <span className='text-xs text-gray-500'>Quantity (1–50)</span>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label style={{ display: "block" }}>
+          <Text
+            type="label"
+            color="primary"
+            as="span"
+            style={{ display: "block", marginBottom: 6 }}
+          >
+            Quantity (1–50)
+          </Text>
           <QtyInput
             value={line.quantity}
             onChange={(n) => patch(lineId, { quantity: n })}
           />
         </label>
-        <label className='block space-y-1.5'>
-          <span className='text-xs text-gray-500'>Selling price (₹)</span>
-          <input
-            value={line.unitPrice}
-            onChange={(e) => patch(lineId, { unitPrice: e.target.value })}
-            className='h-11 w-full rounded-xl border border-gray-200 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300'
-            placeholder='0'
-          />
-        </label>
-        <label className='block space-y-1.5 sm:col-span-2'>
-          <span className='text-xs text-gray-500'>
-            Cost of goods - COGS (₹)
-          </span>
-          <input
+        <TextInput
+          label="Selling price (₹)"
+          value={line.unitPrice}
+          onChange={(val) => patch(lineId, { unitPrice: val })}
+          placeholder="0"
+          width="100%"
+        />
+        <div className="sm:col-span-2">
+          <TextInput
+            label="Cost of goods - COGS (₹)"
             value={line.unitCost}
-            onChange={(e) => patch(lineId, { unitCost: e.target.value })}
-            className='h-11 w-full rounded-xl border border-gray-200 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300'
-            placeholder='Purchase cost per unit'
+            onChange={(val) => patch(lineId, { unitCost: val })}
+            placeholder="Purchase cost per unit"
+            width="100%"
           />
-        </label>
+        </div>
       </div>
       <LineProfitHint line={line} />
-    </div>
+    </VStack>
   );
 }
 
@@ -614,9 +631,7 @@ export default function AdminChannelOrderClient({
   const lineRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const pendingScrollLineId = useRef<string | null>(null);
   const [shopCategories, setShopCategories] = useState<Category[]>([]);
-  const [shopSubcategories, setShopSubcategories] = useState<SubCategory[]>(
-    [],
-  );
+  const [shopSubcategories, setShopSubcategories] = useState<SubCategory[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
 
   const [shipName, setShipName] = useState("");
@@ -640,8 +655,7 @@ export default function AdminChannelOrderClient({
       .then((res) => {
         if (cancelled) return;
         const raw = res.data?.categories;
-        const list =
-          Array.isArray(raw) ? raw.filter(isShopCatalogCategory) : [];
+        const list = Array.isArray(raw) ? raw.filter(isShopCatalogCategory) : [];
         list.sort((a, b) => a.name.localeCompare(b.name));
         setShopCategories(list);
       })
@@ -777,9 +791,9 @@ export default function AdminChannelOrderClient({
         if (replaceCatalogLineId) {
           setLines((prev) =>
             prev.map((l) =>
-              l.id === replaceCatalogLineId && l.kind === "catalog" ?
-                { ...built, id: replaceCatalogLineId }
-              : l,
+              l.id === replaceCatalogLineId && l.kind === "catalog"
+                ? { ...built, id: replaceCatalogLineId }
+                : l,
             ),
           );
           pendingScrollLineId.current = replaceCatalogLineId;
@@ -841,10 +855,11 @@ export default function AdminChannelOrderClient({
         }
         const customerPh = phone.replace(/\D/g, "").slice(-10);
         const shipPh = shipPhone.replace(/\D/g, "").slice(-10);
-        const effectivePh =
-          /^[6-9]\d{9}$/.test(shipPh) ? shipPh
-          : /^[6-9]\d{9}$/.test(customerPh) ? customerPh
-          : "";
+        const effectivePh = /^[6-9]\d{9}$/.test(shipPh)
+          ? shipPh
+          : /^[6-9]\d{9}$/.test(customerPh)
+            ? customerPh
+            : "";
         if (!effectivePh) {
           return toast.error(
             "Add a valid 10-digit phone (customer or shipping) for Delhivery",
@@ -968,9 +983,9 @@ export default function AdminChannelOrderClient({
           lineItems.push({
             type: "manual",
             categoryId: line.categorySelect,
-            ...(line.subcategorySelect ?
-              { subcategoryId: line.subcategorySelect }
-            : {}),
+            ...(line.subcategorySelect
+              ? { subcategoryId: line.subcategorySelect }
+              : {}),
             quantity: q,
             unitPrice: up,
             unitCost: costPayload,
@@ -997,10 +1012,11 @@ export default function AdminChannelOrderClient({
         return null;
       }
       const shipPh = shipPhone.replace(/\D/g, "").slice(-10);
-      const effectivePh =
-        /^[6-9]\d{9}$/.test(shipPh) ? shipPh
-        : /^[6-9]\d{9}$/.test(ph) ? ph
-        : "";
+      const effectivePh = /^[6-9]\d{9}$/.test(shipPh)
+        ? shipPh
+        : /^[6-9]\d{9}$/.test(ph)
+          ? ph
+          : "";
       if (!effectivePh) {
         toast.error("Add a valid 10-digit phone for Delhivery shipping");
         return null;
@@ -1021,30 +1037,30 @@ export default function AdminChannelOrderClient({
     return {
       customerName: name,
       ...(em ? { email: em } : {}),
-      ...(ph && ph.length === 10 && /^[6-9]\d{9}$/.test(ph) ?
-        { phone: ph }
-      : {}),
+      ...(ph && ph.length === 10 && /^[6-9]\d{9}$/.test(ph)
+        ? { phone: ph }
+        : {}),
       ...(isB2b ? { orderSource: "b2b" as const } : { orderSource }),
       fulfillment,
       paymentMethod,
       lineItems,
       ...(shippingAddress ? { shippingAddress } : {}),
       ...(notes.trim() ? { notes: notes.trim().slice(0, 2000) } : {}),
-      ...(isB2b ?
-        {
-          b2bMeta: {
-            ...(companyName.trim() ?
-              { companyName: companyName.trim().slice(0, 120) }
-            : {}),
-            ...(gstin.trim() ?
-              { gstin: gstin.trim().toUpperCase().slice(0, 20) }
-            : {}),
-            ...(poNumber.trim() ?
-              { poNumber: poNumber.trim().slice(0, 60) }
-            : {}),
-          },
-        }
-      : {}),
+      ...(isB2b
+        ? {
+            b2bMeta: {
+              ...(companyName.trim()
+                ? { companyName: companyName.trim().slice(0, 120) }
+                : {}),
+              ...(gstin.trim()
+                ? { gstin: gstin.trim().toUpperCase().slice(0, 20) }
+                : {}),
+              ...(poNumber.trim()
+                ? { poNumber: poNumber.trim().slice(0, 60) }
+                : {}),
+            },
+          }
+        : {}),
     };
   }, [
     customerName,
@@ -1079,20 +1095,17 @@ export default function AdminChannelOrderClient({
     if (!body) return;
     setSubmitting(true);
     try {
-      const res =
-        isB2b ?
-          await adminApi.createB2bOrder(body as AdminCreateB2bOrderBody)
-        : await adminApi.createOfflineOrder(
-            body as AdminCreateOfflineOrderBody,
-          );
+      const res = isB2b
+        ? await adminApi.createB2bOrder(body as AdminCreateB2bOrderBody)
+        : await adminApi.createOfflineOrder(body as AdminCreateOfflineOrderBody);
       const order = res.data?.order as
         | { _id?: string; id?: string }
         | undefined;
       const id = order?._id || order?.id;
       toast.success(
-        isB2b ?
-          "B2B order created - stock updated"
-        : "Offline order created - confirmed & paid",
+        isB2b
+          ? "B2B order created - stock updated"
+          : "Offline order created - confirmed & paid",
       );
       if (id) {
         router.push(
@@ -1102,9 +1115,9 @@ export default function AdminChannelOrderClient({
     } catch (err: unknown) {
       const msg = (err as { message?: string })?.message;
       toast.error(
-        msg && msg !== "Something went wrong" ?
-          msg
-        : "Could not create order. Check stock, phone, and line items.",
+        msg && msg !== "Something went wrong"
+          ? msg
+          : "Could not create order. Check stock, phone, and line items.",
       );
     } finally {
       setSubmitting(false);
@@ -1119,850 +1132,984 @@ export default function AdminChannelOrderClient({
   ];
 
   return (
-    <div className='mx-auto max-w-4xl space-y-2 p-4 sm:p-6 xl:p-8'>
-      {/* Premium header */}
-      <div className='hidden sm:block relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-[#14192f] to-slate-800 p-5 shadow-xl'>
-        <div className='pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-brand-500/10 blur-3xl' />
-        <div className='relative flex flex-wrap items-center justify-between gap-3'>
-          <div>
-            <div className='flex items-center gap-2 mb-1'>
-              <Link
-                href='/admin/orders'
-                className='inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white transition-colors'
-              >
-                <ArrowLeft className='h-3.5 w-3.5' /> Orders
-              </Link>
-            </div>
-            <div className='flex items-center gap-2.5 flex-wrap'>
-              <span className='flex h-8 w-8 items-center justify-center rounded-lg bg-white/10'>
-                <HandIcon className='h-4 w-4 text-white' />
-              </span>
-              <h1 className='text-xl font-serif font-bold text-white'>
-                {isB2b ? "B2B Order" : "Offline Order"}
-              </h1>
-              <span className='rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white/70'>
-                {isB2b ? "Wholesale" : "POS"}
-              </span>
-            </div>
-            <p className='text-sm text-slate-400 mt-1'>
-              {isB2b ?
-                "Store catalog sale for wholesale buyers - stock, soldCount & analytics update automatically."
-              : "Record stall or personal-contact sales step-by-step."}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Progress Indicators */}
-      <div className='px-1 pt-2 pb-1'>
-        <div className='relative flex items-start justify-between'>
-          <div
-            className='pointer-events-none absolute left-5 right-5 top-5 h-0.5 -translate-y-1/2 rounded-full bg-gray-200'
-            aria-hidden
-          />
-          <div
-            className='pointer-events-none absolute left-5 top-5 h-0.5 -translate-y-1/2 rounded-full bg-brand-500 transition-all duration-500 ease-out'
-            style={{
-              width: `calc(${((currentStep - 1) / (steps.length - 1)) * 100}% - 0px)`,
-              maxWidth: "calc(100% - 2.5rem)",
-            }}
-            aria-hidden
-          />
-          {steps.map((step) => {
-            const Icon = step.icon;
-            const isActive = currentStep === step.id;
-            const isCompleted = currentStep > step.id;
-            return (
-              <div
-                key={step.id}
-                className='relative z-10 flex w-16 flex-col items-center gap-1.5 sm:w-20'
-              >
-                <button
-                  type='button'
-                  aria-current={isActive ? "step" : undefined}
-                  aria-label={`${step.title}${
-                    isActive ? " (current)"
-                    : isCompleted ? " (done)"
-                    : ""
-                  }`}
-                  onClick={() => {
-                    if (isCompleted || isActive) setCurrentStep(step.id);
-                  }}
-                  className={cn(
-                    "flex h-10 w-10 items-center justify-center rounded-full border-2 transition-all duration-300",
-                    isActive &&
-                      "border-brand-600 bg-brand-600 text-white shadow-md ring-4 ring-brand-100 scale-105",
-                    isCompleted &&
-                      !isActive &&
-                      "border-brand-500 bg-brand-500 text-white",
-                    !isActive &&
-                      !isCompleted &&
-                      "border-gray-200 bg-white text-gray-400",
-                  )}
-                >
-                  {isCompleted && !isActive ?
-                    <Check className='h-4 w-4' strokeWidth={2.5} />
-                  : <Icon className='h-4 w-4' />}
-                </button>
-                <span
-                  className={cn(
-                    "text-center text-[10px] font-bold uppercase tracking-wider sm:text-[11px]",
-                    isActive ? "text-brand-700"
-                    : isCompleted ? "text-gray-800"
-                    : "text-gray-400",
-                  )}
-                >
-                  {step.title}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      <div>
-        {/* Step 1 */}
-        <div className={cn(currentStep === 1 ? "block" : "hidden")}>
-          <section className='space-y-6 rounded-2xl border border-gray-100 bg-white p-5 sm:p-6 shadow-sm'>
-            <div className='space-y-4'>
-              <h2 className='text-lg font-bold text-gray-900'>
-                Customer Details
-              </h2>
-              <div className='grid gap-2 sm:grid-cols-2'>
-                <label className='block space-y-1.5 sm:col-span-2'>
-                  <span className='text-xs font-semibold uppercase tracking-wide text-gray-500'>
-                    Full name <span className='text-red-500'>*</span>
-                  </span>
-                  <input
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    className='h-11 w-full rounded-xl border border-gray-200 px-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300'
-                    placeholder='e.g. Priya Sharma'
-                  />
-                </label>
-                <label className='block space-y-1.5'>
-                  <span className='text-xs font-semibold uppercase tracking-wide text-gray-500'>
-                    Email (Optional)
-                  </span>
-                  <input
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className='h-11 w-full rounded-xl border border-gray-200 px-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300'
-                    placeholder='customer@email.com'
-                  />
-                </label>
-                <label className='block space-y-1.5'>
-                  <span className='text-xs font-semibold uppercase tracking-wide text-gray-500'>
-                    Phone (Optional)
-                  </span>
-                  <input
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className='h-11 w-full rounded-xl border border-gray-200 px-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300'
-                    placeholder='10-digit mobile'
-                  />
-                </label>
-              </div>
-              {isB2b ?
-                <div className='grid gap-2 sm:grid-cols-2 pt-2 border-t border-gray-100'>
-                  <label className='block space-y-1.5 sm:col-span-2'>
-                    <span className='text-xs font-semibold uppercase tracking-wide text-gray-500'>
-                      Company / buyer name
-                    </span>
-                    <input
-                      value={companyName}
-                      onChange={(e) => setCompanyName(e.target.value)}
-                      className='h-11 w-full rounded-xl border border-gray-200 px-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300'
-                      placeholder='e.g. Mehta Textiles Pvt Ltd'
-                    />
-                  </label>
-                  <label className='block space-y-1.5'>
-                    <span className='text-xs font-semibold uppercase tracking-wide text-gray-500'>
-                      GSTIN (optional)
-                    </span>
-                    <input
-                      value={gstin}
-                      onChange={(e) => setGstin(e.target.value.toUpperCase())}
-                      className='h-11 w-full rounded-xl border border-gray-200 px-3.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-300'
-                      placeholder='22AAAAA0000A1Z5'
-                    />
-                  </label>
-                  <label className='block space-y-1.5'>
-                    <span className='text-xs font-semibold uppercase tracking-wide text-gray-500'>
-                      PO number (optional)
-                    </span>
-                    <input
-                      value={poNumber}
-                      onChange={(e) => setPoNumber(e.target.value)}
-                      className='h-11 w-full rounded-xl border border-gray-200 px-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300'
-                      placeholder='Purchase order ref'
-                    />
-                  </label>
-                </div>
-              : null}
-            </div>
-
-            <div className='pt-4 border-t border-gray-100 mt-6 flex items-center justify-end gap-3'>
-              <Button
-                type='button'
-                variant='brand'
-                onClick={handleNext}
-                className='w-32 rounded-xl shadow-lg'
-              >
-                Next →
-              </Button>
-            </div>
-          </section>
-        </div>
-
-        {/* Step 2 */}
-        <div className={cn(currentStep === 2 ? "block" : "hidden")}>
-          <section className='space-y-6 rounded-2xl border border-gray-100 bg-white p-5 sm:p-6 shadow-sm'>
-            <div className='space-y-4'>
-              <h2 className='text-lg font-bold text-gray-900'>
-                Order Context & Fulfillment
-              </h2>
-
-              <div className='space-y-3'>
-                {!isB2b ?
-                  <>
-                    <p className='text-xs font-semibold uppercase tracking-wide text-gray-500'>
-                      Order source
-                    </p>
-                    <div className='flex gap-3'>
-                      <button
-                        type='button'
-                        onClick={() => setOrderSource("stall")}
-                        className={cn(
-                          pill,
-                          "flex-1 py-3 justify-center text-center text-sm",
-                          orderSource === "stall" ?
-                            "border-brand-400 bg-brand-50 text-brand-900 ring-1 ring-brand-200"
-                          : "border-gray-200 bg-gray-50/50 text-gray-700 hover:border-gray-300",
-                        )}
-                      >
-                        <Store className='mr-1.5 mb-0.5 inline h-4 w-4 opacity-80' />
-                        Stall / POS
-                      </button>
-                      <button
-                        type='button'
-                        onClick={() => setOrderSource("personal_contact")}
-                        className={cn(
-                          pill,
-                          "flex-1 py-3 justify-center text-center text-sm",
-                          orderSource === "personal_contact" ?
-                            "border-brand-400 bg-brand-50 text-brand-900 ring-1 ring-brand-200"
-                          : "border-gray-200 bg-gray-50/50 text-gray-700 hover:border-gray-300",
-                        )}
-                      >
-                        <UserRound className='mr-1.5 mb-0.5 inline h-4 w-4 opacity-80' />
-                        Personal contact
-                      </button>
-                    </div>
-                  </>
-                : <p className='text-sm text-violet-800 bg-violet-50 border border-violet-100 rounded-xl px-4 py-3'>
-                    B2B wholesale order - catalog lines reduce store inventory
-                    and appear under B2B in analytics.
-                  </p>
-                }
-              </div>
-
-              <div className='pt-4 border-t border-gray-100 space-y-3'>
-                <p className='text-xs font-semibold uppercase tracking-wide text-gray-500'>
-                  Fulfillment Method
-                </p>
-                <div className='flex gap-3'>
-                  <button
-                    type='button'
-                    onClick={() => setFulfillment("delhivery")}
-                    className={cn(
-                      pill,
-                      "flex-1 py-3 flex flex-col items-center justify-center gap-1.5",
-                      fulfillment === "delhivery" ?
-                        "border-brand-400 bg-brand-50 text-brand-900 ring-1 ring-brand-200"
-                      : "border-gray-200 bg-gray-50/50 text-gray-700 hover:border-gray-300",
-                    )}
-                  >
-                    <Truck className='h-5 w-5 opacity-80' />
-                    <span className='text-xs sm:text-sm'>Delhivery</span>
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => setFulfillment("offline_handover")}
-                    className={cn(
-                      pill,
-                      "flex-1 py-3 flex flex-col items-center justify-center gap-1.5",
-                      fulfillment === "offline_handover" ?
-                        "border-brand-400 bg-brand-50 text-brand-900 ring-1 ring-brand-200"
-                      : "border-gray-200 bg-gray-50/50 text-gray-700 hover:border-gray-300",
-                    )}
-                  >
-                    <HandIcon className='h-5 w-5 opacity-80' />
-                    <span className='text-xs sm:text-sm'>Handover</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {fulfillment === "delhivery" && (
-              <div className='space-y-4 rounded-xl border border-amber-100 bg-amber-50/40 p-4 sm:p-5 mt-6 animate-in fade-in slide-in-from-top-2'>
-                <div className='flex items-start gap-2 text-sm text-amber-900 font-medium pb-2 border-b border-amber-100/50'>
-                  <MapPin className='mt-0.5 h-4 w-4 shrink-0' />
-                  <p>Shipping Details for Delhivery Integration</p>
-                </div>
-                <div className='grid gap-4 sm:grid-cols-2'>
-                  <label className='block space-y-1.5'>
-                    <span className='text-xs text-gray-600 font-semibold'>
-                      Recipient name
-                    </span>
-                    <input
-                      value={shipName}
-                      onChange={(e) => setShipName(e.target.value)}
-                      className='h-11 w-full rounded-xl border border-gray-200 bg-white px-3.5 text-sm'
-                      placeholder='Defaults to customer name'
-                    />
-                  </label>
-                  <label className='block space-y-1.5'>
-                    <span className='text-xs text-gray-600 font-semibold'>
-                      Phone
-                    </span>
-                    <input
-                      value={shipPhone}
-                      onChange={(e) => setShipPhone(e.target.value)}
-                      className='h-11 w-full rounded-xl border border-gray-200 bg-white px-3.5 text-sm'
-                      placeholder='10-digit'
-                    />
-                  </label>
-                  <label className='block space-y-1.5 sm:col-span-2'>
-                    <span className='text-xs text-gray-600 font-semibold'>
-                      Flat / house (optional)
-                    </span>
-                    <input
-                      value={shipHouse}
-                      onChange={(e) => setShipHouse(e.target.value)}
-                      className='h-11 w-full rounded-xl border border-gray-200 bg-white px-3.5 text-sm'
-                    />
-                  </label>
-                  <label className='block space-y-1.5 sm:col-span-2'>
-                    <span className='text-xs text-gray-600 font-semibold'>
-                      Street / area <span className='text-red-500'>*</span>
-                    </span>
-                    <input
-                      value={shipStreet}
-                      onChange={(e) => setShipStreet(e.target.value)}
-                      className='h-11 w-full rounded-xl border border-gray-200 bg-white px-3.5 text-sm'
-                    />
-                  </label>
-                  <label className='block space-y-1.5 sm:col-span-2'>
-                    <span className='text-xs text-gray-600 font-semibold'>
-                      Landmark (optional)
-                    </span>
-                    <input
-                      value={shipLandmark}
-                      onChange={(e) => setShipLandmark(e.target.value)}
-                      className='h-11 w-full rounded-xl border border-gray-200 bg-white px-3.5 text-sm'
-                    />
-                  </label>
-                  <label className='block space-y-1.5'>
-                    <span className='text-xs text-gray-600 font-semibold'>
-                      City <span className='text-red-500'>*</span>
-                    </span>
-                    <input
-                      value={shipCity}
-                      onChange={(e) => setShipCity(e.target.value)}
-                      className='h-11 w-full rounded-xl border border-gray-200 bg-white px-3.5 text-sm'
-                    />
-                  </label>
-                  <label className='block space-y-1.5'>
-                    <span className='text-xs text-gray-600 font-semibold'>
-                      State <span className='text-red-500'>*</span>
-                    </span>
-                    <input
-                      value={shipState}
-                      onChange={(e) => setShipState(e.target.value)}
-                      className='h-11 w-full rounded-xl border border-gray-200 bg-white px-3.5 text-sm'
-                    />
-                  </label>
-                  <label className='block space-y-1.5 sm:col-span-2'>
-                    <span className='text-xs text-gray-600 font-semibold'>
-                      PIN code <span className='text-red-500'>*</span>
-                    </span>
-                    <input
-                      value={shipPin}
-                      onChange={(e) =>
-                        setShipPin(
-                          e.target.value.replace(/\D/g, "").slice(0, 6),
-                        )
-                      }
-                      className='h-11 w-full rounded-xl border border-gray-200 bg-white px-3.5 text-sm tracking-widest'
-                      placeholder='6 digits'
-                    />
-                  </label>
-                </div>
-              </div>
-            )}
-
-            <div className='pt-4 border-t border-gray-100 mt-6 flex items-center justify-between gap-3'>
-              <Button
-                type='button'
-                variant='outline'
-                onClick={handleBack}
-                className='w-24 rounded-xl shadow-sm'
-              >
-                ← Back
-              </Button>
-              <Button
-                type='button'
-                variant='brand'
-                onClick={handleNext}
-                className='w-32 rounded-xl shadow-lg'
-              >
-                Next →
-              </Button>
-            </div>
-          </section>
-        </div>
-
-        {/* Step 3 */}
-        <div className={cn(currentStep === 3 ? "block" : "hidden")}>
-          <section className='rounded-2xl border border-gray-100 bg-white shadow-sm overflow-visible'>
-            {/* Sticky search + summary */}
-            <div className='sticky top-0 z-40 border-b border-gray-100 bg-white/95 backdrop-blur-md px-4 py-4 sm:px-6 space-y-3'>
-              <div className='flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between'>
-                <div>
-                  <h2 className='text-lg font-bold text-gray-900'>
-                    Products &amp; prices
-                  </h2>
-                  <p className='text-xs text-gray-500 mt-0.5'>
-                    Search once at top - pick product, set qty &amp; price on
-                    the line below.
-                  </p>
-                </div>
-                <div className='flex items-center gap-2 text-sm shrink-0'>
-                  <span className='rounded-lg bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700 tabular-nums'>
-                    {lines.length} item{lines.length === 1 ? "" : "s"}
-                  </span>
-                  {lines.length > 0 ?
-                    <span className='rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-800 tabular-nums'>
-                      {formatPrice(step3Subtotal)}
-                    </span>
-                  : null}
-                </div>
-              </div>
-
-              <div ref={catalogSearchRef} className='relative z-50 scroll-mt-4'>
-                {replaceCatalogLineId ?
-                  <p className='mb-2 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2'>
-                    Replacing item - pick a new product from search, or{" "}
-                    <button
-                      type='button'
-                      className='underline font-semibold'
-                      onClick={() => setReplaceCatalogLineId(null)}
-                    >
-                      cancel
-                    </button>
-                  </p>
-                : null}
-                <SearchField
-                  value={catalogSearch}
-                  onChange={setCatalogSearch}
-                  placeholder='Search catalog product to add…'
-                  className='w-full'
-                  isLoading={catalogSearchLoading || catalogPickLoading}
-                />
-                {catalogHits.length > 0 ?
-                  <ul
-                    role='listbox'
-                    className={cn(
-                      "absolute z-[200] mt-1 w-full max-h-60 overflow-auto rounded-xl border border-gray-200 bg-white shadow-2xl ring-1 ring-black/5",
-                      hideScrollbarCls,
-                    )}
-                  >
-                    {catalogHits.map((p) => (
-                      <li key={p._id}>
-                        <button
-                          type='button'
-                          role='option'
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => pickCatalogProduct(p)}
-                          className='flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-brand-50/60'
-                        >
-                          <div className='relative h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-gray-100'>
-                            {p.images[0]?.url ?
-                              <Image
-                                src={p.images[0].url}
-                                alt=''
-                                fill
-                                className='object-cover'
-                                sizes='44px'
-                              />
-                            : null}
-                          </div>
-                          <span className='min-w-0 flex-1 truncate font-medium text-gray-900'>
-                            {p.name}
-                          </span>
-                          <span className='shrink-0 text-xs text-gray-500'>
-                            {formatPrice(p.price)}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                : null}
-              </div>
-
-              <div className='flex flex-wrap gap-2'>
+    <AstryxPageFrame gap={5}>
+      <div style={{ maxWidth: 896, width: "100%", marginInline: "auto" }}>
+        <VStack gap={5}>
+          {/* Header */}
+          <div className="hidden sm:block">
+            <VStack gap={2}>
+              <div>
                 <Button
-                  type='button'
-                  variant='outline'
-                  size='sm'
-                  className='rounded-xl'
-                  onClick={addManualLine}
-                >
-                  <Plus className='mr-1.5 h-4 w-4' /> Custom category line
-                </Button>
+                  label="Orders"
+                  variant="ghost"
+                  size="sm"
+                  icon={<Icon icon={ArrowLeft as IconType} size="sm" />}
+                  href="/admin/orders"
+                  as={Link}
+                />
               </div>
-            </div>
-
-            {/* Line items */}
-            <div
-              className={cn(
-                "px-4 py-4 sm:px-6 space-y-3 min-h-[120px]",
-                hideScrollbarCls,
-              )}
-            >
-              {lines.length === 0 ?
-                <div className='rounded-xl border border-dashed border-gray-200 bg-gray-50/60 px-4 py-10 text-center'>
-                  <PackageSearch className='h-9 w-9 text-gray-300 mx-auto mb-2' />
-                  <p className='text-sm font-medium text-gray-600'>
-                    No items yet
-                  </p>
-                  <p className='text-xs text-gray-400 mt-1 max-w-sm mx-auto'>
-                    Type a product name in the search above, or add a custom
-                    category line for non-catalog items.
-                  </p>
-                </div>
-              : lines.map((line, idx) => (
-                  <div
-                    key={line.id}
-                    ref={(el) => setLineRef(line.id, el)}
-                    className='scroll-mt-36 scroll-mb-32'
-                  >
-                    {line.kind === "catalog" ?
-                      line.selectedProduct ?
-                        <CatalogLineCard
-                          lineId={line.id}
-                          line={line}
-                          index={idx}
-                          patch={patchCatalog}
-                          onRemove={() => removeLine(line.id)}
-                          onChangeProduct={() => {
-                            setReplaceCatalogLineId(line.id);
-                            scrollToCatalogSearch();
-                            toast("Search above to replace this product", {
-                              icon: "↩️",
-                            });
-                          }}
-                        />
-                      : null
-                    : <div className='rounded-2xl border border-gray-200 bg-gray-50/40 p-3 sm:p-4'>
-                        <div className='mb-3 flex items-center justify-between gap-2'>
-                          <span className='text-[10px] font-bold uppercase tracking-wide text-violet-700 bg-violet-50 px-2.5 py-1 rounded-md'>
-                            Item {idx + 1} · Custom
-                          </span>
-                          <button
-                            type='button'
-                            onClick={() => removeLine(line.id)}
-                            className='rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600'
-                            aria-label='Remove line'
-                          >
-                            <Trash2 className='h-4 w-4' />
-                          </button>
-                        </div>
-                        <ManualLineEditor
-                          lineId={line.id}
-                          line={line}
-                          patch={patchManual}
-                          shopCategories={shopCategories}
-                          shopSubcategories={shopSubcategories}
-                          categoriesLoading={categoriesLoading}
-                          onRemove={() => removeLine(line.id)}
-                          canRemove={false}
-                        />
-                      </div>
-                    }
-                  </div>
-                ))
-              }
-            </div>
-
-            <div className='sticky bottom-0 z-30 flex items-center justify-between gap-3 border-t border-gray-100 bg-white/95 backdrop-blur-md px-4 py-4 sm:px-6'>
-              <Button
-                type='button'
-                variant='outline'
-                onClick={handleBack}
-                className='w-24 rounded-xl shadow-sm'
-              >
-                ← Back
-              </Button>
-              <div className='hidden sm:block text-xs text-gray-500 tabular-nums'>
-                {lines.length > 0 ?
-                  `${lines.length} items · ${formatPrice(step3Subtotal)}`
-                : "Add items to continue"}
-              </div>
-              <Button
-                type='button'
-                variant='brand'
-                onClick={handleNext}
-                className='w-32 rounded-xl shadow-lg'
-              >
-                Next →
-              </Button>
-            </div>
-          </section>
-        </div>
-
-        {/* Step 4 */}
-        <div className={cn(currentStep === 4 ? "block" : "hidden")}>
-          <section className='space-y-5 rounded-2xl border border-gray-100 bg-white p-5 sm:p-6 shadow-sm'>
-            <div>
-              <h2 className='text-lg font-bold text-gray-900'>
-                Payment &amp; confirm
-              </h2>
-              <p className='mt-1 text-sm text-gray-500'>
-                Choose how the customer paid, review the order, then create it.
-              </p>
-            </div>
-
-            <div className='space-y-2'>
-              <p className='text-xs font-semibold uppercase tracking-wide text-gray-500'>
-                Payment method <span className='text-red-500'>*</span>
-              </p>
-              <div className='grid gap-3 sm:grid-cols-2'>
-                <button
-                  type='button'
-                  onClick={() => setPaymentMethod("offline_upi")}
-                  aria-pressed={paymentMethod === "offline_upi"}
-                  className={cn(
-                    "relative flex items-center gap-3 rounded-xl border-2 px-4 py-4 text-left transition-all",
-                    paymentMethod === "offline_upi" ?
-                      "border-brand-600 bg-brand-50 shadow-sm ring-2 ring-brand-100"
-                    : "border-gray-200 bg-white hover:border-gray-300",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg",
-                      paymentMethod === "offline_upi" ?
-                        "bg-brand-600 text-white"
-                      : "bg-gray-100 text-gray-500",
-                    )}
-                  >
-                    <Smartphone className='h-5 w-5' />
-                  </span>
-                  <span className='min-w-0 flex-1'>
-                    <span className='block text-sm font-bold text-gray-900'>
-                      UPI
-                    </span>
-                    <span className='block text-xs text-gray-500'>
-                      Paid at sale via UPI
-                    </span>
-                  </span>
-                  {paymentMethod === "offline_upi" ?
-                    <Check
-                      className='h-5 w-5 shrink-0 text-brand-600'
-                      strokeWidth={2.5}
-                    />
-                  : null}
-                </button>
-                <button
-                  type='button'
-                  onClick={() => setPaymentMethod("offline_cash")}
-                  aria-pressed={paymentMethod === "offline_cash"}
-                  className={cn(
-                    "relative flex items-center gap-3 rounded-xl border-2 px-4 py-4 text-left transition-all",
-                    paymentMethod === "offline_cash" ?
-                      "border-brand-600 bg-brand-50 shadow-sm ring-2 ring-brand-100"
-                    : "border-gray-200 bg-white hover:border-gray-300",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg",
-                      paymentMethod === "offline_cash" ?
-                        "bg-brand-600 text-white"
-                      : "bg-gray-100 text-gray-500",
-                    )}
-                  >
-                    <Banknote className='h-5 w-5' />
-                  </span>
-                  <span className='min-w-0 flex-1'>
-                    <span className='block text-sm font-bold text-gray-900'>
-                      Cash
-                    </span>
-                    <span className='block text-xs text-gray-500'>
-                      Paid at sale in cash
-                    </span>
-                  </span>
-                  {paymentMethod === "offline_cash" ?
-                    <Check
-                      className='h-5 w-5 shrink-0 text-brand-600'
-                      strokeWidth={2.5}
-                    />
-                  : null}
-                </button>
-              </div>
-            </div>
-
-            <label className='block space-y-1.5'>
-              <span className='text-xs font-semibold uppercase tracking-wide text-gray-500'>
-                Internal notes (optional)
-              </span>
-              <textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                rows={3}
-                className='w-full resize-y rounded-xl border border-gray-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300'
-                placeholder='Reference for your team...'
+              <AdminPageHeader
+                title={isB2b ? "B2B order" : "Offline order"}
+                badge={isB2b ? "Wholesale" : "POS"}
+                description={
+                  isB2b
+                    ? "Store catalog sale for wholesale buyers — stock and analytics update automatically"
+                    : "Record stall or personal-contact sales step by step"
+                }
               />
-            </label>
+            </VStack>
+          </div>
 
-            <div className='rounded-xl border border-gray-200 bg-gray-50/80 p-4 space-y-3'>
-              <h3 className='text-sm font-bold text-gray-900'>Order summary</h3>
-              <ul className='space-y-2 text-sm'>
-                <li className='flex justify-between gap-3'>
-                  <span className='text-gray-500'>Customer</span>
-                  <span className='font-medium text-gray-900 text-right'>
-                    {customerName || "-"}
-                  </span>
-                </li>
-                <li className='flex justify-between gap-3'>
-                  <span className='text-gray-500'>Source</span>
-                  <span className='font-medium text-gray-900'>
-                    {isB2b ?
-                      "B2B wholesale"
-                    : orderSource === "stall" ?
-                      "Stall / POS"
-                    : "Personal"}
-                  </span>
-                </li>
-                <li className='flex justify-between gap-3'>
-                  <span className='text-gray-500'>Fulfillment</span>
-                  <span className='font-medium text-gray-900'>
-                    {fulfillment === "delhivery" ?
-                      "Delhivery"
-                    : "In-person handover"}
-                  </span>
-                </li>
-                <li className='flex justify-between gap-3'>
-                  <span className='text-gray-500'>Payment</span>
-                  <span className='font-medium text-gray-900'>
-                    {paymentMethod === "offline_upi" ? "UPI" : "Cash"}
-                  </span>
-                </li>
-              </ul>
-
-              <div className='border-t border-gray-200 pt-3 space-y-2'>
-                {lines.map((line, idx) => {
-                  const up = lineUnitPrice(line);
-                  const uc = lineUnitCost(line);
-                  const q = lineQty(line);
-                  const revenue = Number.isFinite(up) ? up * q : 0;
-                  const cogs = Number.isFinite(uc) ? uc * q : 0;
-                  const profit = revenue - cogs;
+          {/* Stepper */}
+          <AstryxAnimatedItem index={0}>
+            <Card padding={4} className="astryx-section-card">
+              <div
+                style={{
+                  position: "relative",
+                  display: "flex",
+                  alignItems: "flex-start",
+                  justifyContent: "space-between",
+                }}
+              >
+                <div
+                  aria-hidden
+                  style={{
+                    pointerEvents: "none",
+                    position: "absolute",
+                    left: 24,
+                    right: 24,
+                    top: 18,
+                    height: 2,
+                    borderRadius: 9999,
+                    backgroundColor: "var(--color-border)",
+                  }}
+                />
+                <div
+                  aria-hidden
+                  style={{
+                    pointerEvents: "none",
+                    position: "absolute",
+                    left: 24,
+                    top: 18,
+                    height: 2,
+                    borderRadius: 9999,
+                    backgroundColor: "var(--color-text-primary)",
+                    transition: "width 280ms cubic-bezier(0.22, 1, 0.36, 1)",
+                    width: `calc(${((currentStep - 1) / (steps.length - 1)) * 100}% - 12px)`,
+                    maxWidth: "calc(100% - 48px)",
+                  }}
+                />
+                {steps.map((step) => {
+                  const IconComp = step.icon;
+                  const isActive = currentStep === step.id;
+                  const isCompleted = currentStep > step.id;
                   return (
-                    <div key={line.id} className='space-y-0.5 text-sm'>
-                      <div className='flex justify-between gap-3'>
-                        <span className='min-w-0 text-gray-600'>
-                          <span className='text-gray-400'>#{idx + 1}</span>{" "}
-                          {lineLabel(line, shopCategories, shopSubcategories)}
-                          <span className='text-gray-400'> × {q}</span>
-                        </span>
-                        <span className='shrink-0 font-medium text-gray-900'>
-                          {Number.isFinite(up) ? formatPrice(revenue) : "-"}
-                        </span>
-                      </div>
-                      <div className='flex justify-between gap-3 text-[11px] text-gray-500 pl-4'>
-                        <span>COGS</span>
-                        <span className='tabular-nums'>
-                          {Number.isFinite(uc) ? formatPrice(cogs) : "-"}
-                        </span>
-                      </div>
-                      <div className='flex justify-between gap-3 text-[11px] pl-4'>
-                        <span className='text-emerald-700'>Line profit</span>
-                        <span className='tabular-nums font-medium text-emerald-800'>
-                          {Number.isFinite(up) && Number.isFinite(uc) ?
-                            formatPrice(profit)
-                          : "-"}
-                        </span>
-                      </div>
-                    </div>
+                    <VStack
+                      key={step.id}
+                      gap={1.5}
+                      hAlign="center"
+                      style={{ position: "relative", zIndex: 1, width: 76 }}
+                    >
+                      <button
+                        type="button"
+                        aria-current={isActive ? "step" : undefined}
+                        aria-label={`${step.title}${
+                          isActive
+                            ? " (current)"
+                            : isCompleted
+                              ? " (done)"
+                              : ""
+                        }`}
+                        onClick={() => {
+                          if (isCompleted || isActive) setCurrentStep(step.id);
+                        }}
+                        style={{
+                          display: "flex",
+                          height: 36,
+                          width: 36,
+                          alignItems: "center",
+                          justifyContent: "center",
+                          borderRadius: 9999,
+                          border: `2px solid ${
+                            isActive || isCompleted
+                              ? "var(--color-text-primary)"
+                              : "var(--color-border)"
+                          }`,
+                          backgroundColor:
+                            isActive || isCompleted
+                              ? "var(--color-text-primary)"
+                              : "var(--color-background-surface)",
+                          color:
+                            isActive || isCompleted
+                              ? "var(--color-background-surface)"
+                              : "var(--color-text-secondary)",
+                          cursor:
+                            isCompleted || isActive ? "pointer" : "default",
+                          transition: "all 200ms ease",
+                        }}
+                      >
+                        <Icon
+                          icon={(isCompleted && !isActive ? Check : IconComp) as IconType}
+                          size="sm"
+                        />
+                      </button>
+                      <Text
+                        type="supporting"
+                        weight={isActive ? "semibold" : "medium"}
+                        color={isActive || isCompleted ? "primary" : "secondary"}
+                      >
+                        {step.title}
+                      </Text>
+                    </VStack>
                   );
                 })}
               </div>
+            </Card>
+          </AstryxAnimatedItem>
 
-              <div className='space-y-1.5 border-t border-gray-200 pt-3 text-sm'>
-                <div className='flex items-center justify-between'>
-                  <span className='font-bold text-gray-900'>Total revenue</span>
-                  <span className='text-lg font-bold text-brand-700 tabular-nums'>
-                    {formatPrice(reviewSubtotal)}
-                  </span>
-                </div>
-                <div className='flex items-center justify-between text-gray-600'>
-                  <span>Total COGS</span>
-                  <span className='font-medium tabular-nums'>
-                    {formatPrice(reviewCogs)}
-                  </span>
-                </div>
-                <div className='flex items-center justify-between text-emerald-800'>
-                  <span className='font-semibold'>Gross profit</span>
-                  <span className='font-bold tabular-nums'>
-                    {formatPrice(reviewProfit)}
-                  </span>
-                </div>
-              </div>
-              {reviewLinesMissingCost > 0 ?
-                <p className='text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2'>
-                  {reviewLinesMissingCost} line
-                  {reviewLinesMissingCost > 1 ? "s" : ""} have no cost of goods
-                  - profit may be overstated on the revenue page.
-                </p>
-              : null}
-              <p className='text-[11px] text-gray-500'>
-                Order will be saved as <strong>confirmed &amp; paid</strong>
-                {fulfillment === "offline_handover" ?
-                  " and marked delivered"
-                : ""}
-                .
-              </p>
+          {/* Step 1 */}
+          {currentStep === 1 && (
+            <div key="step-1" className="astryx-panel-switch">
+              <Card padding={6} className="astryx-section-card">
+                <VStack gap={5}>
+                  <Heading level={2} color="primary">
+                    Customer Details
+                  </Heading>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="sm:col-span-2">
+                      <TextInput
+                        label="Full name"
+                        isRequired
+                        value={customerName}
+                        onChange={setCustomerName}
+                        placeholder="e.g. Priya Sharma"
+                        width="100%"
+                      />
+                    </div>
+                    <TextInput
+                      label="Email (Optional)"
+                      type="email"
+                      value={email}
+                      onChange={setEmail}
+                      placeholder="customer@email.com"
+                      width="100%"
+                    />
+                    <TextInput
+                      label="Phone (Optional)"
+                      type="tel"
+                      value={phone}
+                      onChange={setPhone}
+                      placeholder="10-digit mobile"
+                      width="100%"
+                    />
+                  </div>
+                  {isB2b ? (
+                    <>
+                      <Divider />
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="sm:col-span-2">
+                          <TextInput
+                            label="Company / buyer name"
+                            value={companyName}
+                            onChange={setCompanyName}
+                            placeholder="e.g. Mehta Textiles Pvt Ltd"
+                            width="100%"
+                          />
+                        </div>
+                        <TextInput
+                          label="GSTIN (optional)"
+                          value={gstin}
+                          onChange={(val) => setGstin(val.toUpperCase())}
+                          placeholder="22AAAAA0000A1Z5"
+                          width="100%"
+                        />
+                        <TextInput
+                          label="PO number (optional)"
+                          value={poNumber}
+                          onChange={setPoNumber}
+                          placeholder="Purchase order ref"
+                          width="100%"
+                        />
+                      </div>
+                    </>
+                  ) : null}
+                  <Divider />
+                  <HStack hAlign="end">
+                    <Button
+                      label="Next →"
+                      variant="primary"
+                      onClick={handleNext}
+                    />
+                  </HStack>
+                </VStack>
+              </Card>
             </div>
+          )}
 
-            <div className='sticky bottom-0 -mx-5 sm:-mx-6 border-t border-gray-100 bg-white/95 px-5 sm:px-6 py-4 backdrop-blur supports-[backdrop-filter]:bg-white/90'>
-              <div className='flex items-center justify-between gap-3'>
-                <Button
-                  type='button'
-                  variant='outline'
-                  onClick={handleBack}
-                  disabled={submitting}
-                  className='w-24 rounded-xl shadow-sm'
-                >
-                  ← Back
-                </Button>
-                <Button
-                  type='button'
-                  variant='brand'
-                  className='min-w-[160px] rounded-xl font-bold shadow-lg'
-                  loading={submitting}
-                  disabled={!paymentMethod || reviewSubtotal < 0}
-                  onClick={() => void handleSubmit()}
-                >
-                  Create order
-                </Button>
-              </div>
+          {/* Step 2 */}
+          {currentStep === 2 && (
+            <div key="step-2" className="astryx-panel-switch">
+              <Card padding={6} className="astryx-section-card">
+                <VStack gap={5}>
+                  <Heading level={2} color="primary">
+                    Order Context &amp; Fulfillment
+                  </Heading>
+
+                  <VStack gap={2}>
+                    {!isB2b ? (
+                      <>
+                        <Text type="label" color="primary">
+                          Order source
+                        </Text>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <Button
+                            label="Stall / POS"
+                            variant={orderSource === "stall" ? "primary" : "secondary"}
+                            size="lg"
+                            width="100%"
+                            icon={<Icon icon={Store as IconType} size="sm" />}
+                            onClick={() => setOrderSource("stall")}
+                          />
+                          <Button
+                            label="Personal contact"
+                            variant={
+                              orderSource === "personal_contact"
+                                ? "primary"
+                                : "secondary"
+                            }
+                            size="lg"
+                            width="100%"
+                            icon={<Icon icon={UserRound as IconType} size="sm" />}
+                            onClick={() => setOrderSource("personal_contact")}
+                          />
+                        </div>
+                      </>
+                    ) : (
+                      <Banner
+                        status="info"
+                        container="card"
+                        title="B2B wholesale order - catalog lines reduce store inventory and appear under B2B in analytics."
+                      />
+                    )}
+                  </VStack>
+
+                  <Divider />
+
+                  <VStack gap={2}>
+                    <Text type="label" color="primary">
+                      Fulfillment Method
+                    </Text>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Button
+                        label="Delhivery"
+                        variant={fulfillment === "delhivery" ? "primary" : "secondary"}
+                        size="lg"
+                        width="100%"
+                        icon={<Icon icon={Truck as IconType} size="sm" />}
+                        onClick={() => setFulfillment("delhivery")}
+                      />
+                      <Button
+                        label="Handover"
+                        variant={
+                          fulfillment === "offline_handover"
+                            ? "primary"
+                            : "secondary"
+                        }
+                        size="lg"
+                        width="100%"
+                        icon={<Icon icon={HandIcon as IconType} size="sm" />}
+                        onClick={() => setFulfillment("offline_handover")}
+                      />
+                    </div>
+                  </VStack>
+
+                  {fulfillment === "delhivery" && (
+                    <Card padding={4} variant="muted">
+                      <VStack gap={4}>
+                        <HStack gap={2} vAlign="center">
+                          <Icon icon={MapPin as IconType} size="sm" color="warning" />
+                          <Text type="body" weight="semibold" color="primary">
+                            Shipping Details for Delhivery Integration
+                          </Text>
+                        </HStack>
+                        <Divider />
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <TextInput
+                            label="Recipient name"
+                            value={shipName}
+                            onChange={setShipName}
+                            placeholder="Defaults to customer name"
+                            width="100%"
+                          />
+                          <TextInput
+                            label="Phone"
+                            type="tel"
+                            value={shipPhone}
+                            onChange={setShipPhone}
+                            placeholder="10-digit"
+                            width="100%"
+                          />
+                          <div className="sm:col-span-2">
+                            <TextInput
+                              label="Flat / house (optional)"
+                              value={shipHouse}
+                              onChange={setShipHouse}
+                              width="100%"
+                            />
+                          </div>
+                          <div className="sm:col-span-2">
+                            <TextInput
+                              label="Street / area"
+                              isRequired
+                              value={shipStreet}
+                              onChange={setShipStreet}
+                              width="100%"
+                            />
+                          </div>
+                          <div className="sm:col-span-2">
+                            <TextInput
+                              label="Landmark (optional)"
+                              value={shipLandmark}
+                              onChange={setShipLandmark}
+                              width="100%"
+                            />
+                          </div>
+                          <TextInput
+                            label="City"
+                            isRequired
+                            value={shipCity}
+                            onChange={setShipCity}
+                            width="100%"
+                          />
+                          <TextInput
+                            label="State"
+                            isRequired
+                            value={shipState}
+                            onChange={setShipState}
+                            width="100%"
+                          />
+                          <div className="sm:col-span-2">
+                            <TextInput
+                              label="PIN code"
+                              isRequired
+                              value={shipPin}
+                              onChange={(val) =>
+                                setShipPin(val.replace(/\D/g, "").slice(0, 6))
+                              }
+                              placeholder="6 digits"
+                              width="100%"
+                            />
+                          </div>
+                        </div>
+                      </VStack>
+                    </Card>
+                  )}
+
+                  <Divider />
+                  <HStack hAlign="between">
+                    <Button
+                      label="← Back"
+                      variant="secondary"
+                      onClick={handleBack}
+                    />
+                    <Button
+                      label="Next →"
+                      variant="primary"
+                      onClick={handleNext}
+                    />
+                  </HStack>
+                </VStack>
+              </Card>
             </div>
-          </section>
-        </div>
+          )}
+
+          {/* Step 3 */}
+          {currentStep === 3 && (
+            <div key="step-3" className="astryx-panel-switch">
+              <Card padding={0} className="astryx-section-card" style={{ overflow: "visible" }}>
+                <div
+                  className="astryx-sticky-surface"
+                  style={{
+                    position: "sticky",
+                    top: 0,
+                    zIndex: 40,
+                    padding: "var(--spacing-5, 20px)",
+                    backgroundColor: "var(--color-background-surface)",
+                  }}
+                >
+                  <VStack gap={3}>
+                    <Stack
+                      direction="horizontal"
+                      vAlign="end"
+                      hAlign="between"
+                      gap={3}
+                      wrap="wrap"
+                    >
+                      <VStack gap={0.5}>
+                        <Heading level={2} color="primary">
+                          Products &amp; prices
+                        </Heading>
+                        <Text type="supporting" color="secondary">
+                          Search once at top - pick product, set qty &amp; price
+                          on the line below.
+                        </Text>
+                      </VStack>
+                      <HStack gap={2} vAlign="center">
+                        <Badge
+                          variant="neutral"
+                          label={`${lines.length} item${lines.length === 1 ? "" : "s"}`}
+                        />
+                        {lines.length > 0 ? (
+                          <Badge
+                            variant="info"
+                            label={formatPrice(step3Subtotal)}
+                          />
+                        ) : null}
+                      </HStack>
+                    </Stack>
+
+                    <div
+                      ref={catalogSearchRef}
+                      style={{ position: "relative", zIndex: 50 }}
+                    >
+                      {replaceCatalogLineId ? (
+                        <div style={{ marginBottom: 8 }}>
+                          <Banner
+                            status="warning"
+                            container="card"
+                            title="Replacing item - pick a new product from search"
+                            endContent={
+                              <Button
+                                label="cancel"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setReplaceCatalogLineId(null)}
+                              />
+                            }
+                          />
+                        </div>
+                      ) : null}
+                      <TextInput
+                        label="Search catalog product"
+                        isLabelHidden
+                        type="search"
+                        value={catalogSearch}
+                        onChange={setCatalogSearch}
+                        placeholder="Search catalog product to add…"
+                        isLoading={catalogSearchLoading || catalogPickLoading}
+                        startIcon={<Icon icon={Search as IconType} size="sm" />}
+                        width="100%"
+                      />
+                      {catalogHits.length > 0 ? (
+                        <ul
+                          role="listbox"
+                          className={cn(hideScrollbarCls)}
+                          style={{
+                            position: "absolute",
+                            zIndex: 200,
+                            marginTop: 4,
+                            width: "100%",
+                            maxHeight: 240,
+                            overflow: "auto",
+                            borderRadius: "var(--radius-element, 8px)",
+                            border: "1px solid var(--color-border)",
+                            backgroundColor: "var(--color-background-surface)",
+                            boxShadow: "var(--shadow-low, 0 8px 24px -8px rgba(0,0,0,0.12))",
+                            listStyle: "none",
+                            padding: 0,
+                          }}
+                        >
+                          {catalogHits.map((p) => (
+                            <li key={p._id} className="astryx-row-interactive">
+                              <button
+                                type="button"
+                                role="option"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => pickCatalogProduct(p)}
+                                style={{
+                                  display: "flex",
+                                  width: "100%",
+                                  alignItems: "center",
+                                  gap: 12,
+                                  padding: "10px 12px",
+                                  textAlign: "left",
+                                  background: "transparent",
+                                  border: 0,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    position: "relative",
+                                    height: 44,
+                                    width: 44,
+                                    flexShrink: 0,
+                                    overflow: "hidden",
+                                    borderRadius: 6,
+                                    backgroundColor: "var(--color-background-muted)",
+                                  }}
+                                >
+                                  {p.images[0]?.url ? (
+                                    <Image
+                                      src={p.images[0].url}
+                                      alt=""
+                                      fill
+                                      style={{ objectFit: "cover" }}
+                                      sizes="44px"
+                                    />
+                                  ) : null}
+                                </div>
+                                <Text
+                                  type="body"
+                                  weight="medium"
+                                  color="primary"
+                                  style={{
+                                    flex: 1,
+                                    minWidth: 0,
+                                    overflow: "hidden",
+                                    textOverflow: "ellipsis",
+                                    whiteSpace: "nowrap",
+                                  }}
+                                >
+                                  {p.name}
+                                </Text>
+                                <Text
+                                  type="supporting"
+                                  color="secondary"
+                                  hasTabularNumbers
+                                >
+                                  {formatPrice(p.price)}
+                                </Text>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </div>
+
+                    <div>
+                      <Button
+                        label="Custom category line"
+                        variant="secondary"
+                        size="sm"
+                        icon={<Icon icon={Plus as IconType} size="sm" />}
+                        onClick={addManualLine}
+                      />
+                    </div>
+                  </VStack>
+                </div>
+
+                <Divider />
+
+                <div
+                  style={{
+                    padding: "var(--spacing-5, 20px)",
+                    minHeight: 120,
+                  }}
+                >
+                  {lines.length === 0 ? (
+                    <AstryxEmptyCard
+                      icon={<Icon icon={PackageSearch as IconType} size="lg" />}
+                      title="No items yet"
+                      description="Type a product name in the search above, or add a custom category line for non-catalog items."
+                      isCompact
+                    />
+                  ) : (
+                    <VStack gap={3}>
+                      {lines.map((line, idx) => (
+                        <div
+                          key={line.id}
+                          ref={(el) => setLineRef(line.id, el)}
+                          className="scroll-mt-36 scroll-mb-32"
+                        >
+                          {line.kind === "catalog" ? (
+                            line.selectedProduct ? (
+                              <CatalogLineCard
+                                lineId={line.id}
+                                line={line}
+                                index={idx}
+                                patch={patchCatalog}
+                                onRemove={() => removeLine(line.id)}
+                                onChangeProduct={() => {
+                                  setReplaceCatalogLineId(line.id);
+                                  scrollToCatalogSearch();
+                                  toast("Search above to replace this product", {
+                                    icon: "↩️",
+                                  });
+                                }}
+                              />
+                            ) : null
+                          ) : (
+                            <Card padding={4} variant="muted">
+                              <VStack gap={3}>
+                                <HStack hAlign="between" vAlign="center">
+                                  <Badge
+                                    variant="purple"
+                                    label={`Item ${idx + 1} · Custom`}
+                                  />
+                                  <IconButton
+                                    label="Remove line"
+                                    variant="ghost"
+                                    size="sm"
+                                    icon={<Icon icon={Trash2 as IconType} size="sm" />}
+                                    onClick={() => removeLine(line.id)}
+                                  />
+                                </HStack>
+                                <ManualLineEditor
+                                  lineId={line.id}
+                                  line={line}
+                                  patch={patchManual}
+                                  shopCategories={shopCategories}
+                                  shopSubcategories={shopSubcategories}
+                                  categoriesLoading={categoriesLoading}
+                                  onRemove={() => removeLine(line.id)}
+                                  canRemove={false}
+                                />
+                              </VStack>
+                            </Card>
+                          )}
+                        </div>
+                      ))}
+                    </VStack>
+                  )}
+                </div>
+
+                <Divider />
+
+                <div
+                  className="astryx-sticky-surface"
+                  style={{
+                    position: "sticky",
+                    bottom: 0,
+                    zIndex: 30,
+                    padding: "var(--spacing-4, 16px) var(--spacing-5, 20px)",
+                    backgroundColor: "var(--color-background-surface)",
+                  }}
+                >
+                  <HStack hAlign="between" vAlign="center" gap={3}>
+                    <Button
+                      label="← Back"
+                      variant="secondary"
+                      onClick={handleBack}
+                    />
+                    <Text
+                      type="supporting"
+                      color="secondary"
+                      hasTabularNumbers
+                      className="hidden sm:block"
+                    >
+                      {lines.length > 0
+                        ? `${lines.length} items · ${formatPrice(step3Subtotal)}`
+                        : "Add items to continue"}
+                    </Text>
+                    <Button
+                      label="Next →"
+                      variant="primary"
+                      onClick={handleNext}
+                    />
+                  </HStack>
+                </div>
+              </Card>
+            </div>
+          )}
+
+          {/* Step 4 */}
+          {currentStep === 4 && (
+            <div key="step-4" className="astryx-panel-switch">
+              <Card padding={6} className="astryx-section-card">
+                <VStack gap={5}>
+                  <VStack gap={1}>
+                    <Heading level={2} color="primary">
+                      Payment &amp; confirm
+                    </Heading>
+                    <Text type="supporting" color="secondary">
+                      Choose how the customer paid, review the order, then
+                      create it.
+                    </Text>
+                  </VStack>
+
+                  <VStack gap={2}>
+                    <Text type="label" color="primary">
+                      Payment method
+                    </Text>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Card
+                        padding={4}
+                        className={cn(
+                          "astryx-interactive-card",
+                          paymentMethod === "offline_upi" && "astryx-spotlight-card",
+                        )}
+                        onClick={() => setPaymentMethod("offline_upi")}
+                        style={{
+                          cursor: "pointer",
+                          borderColor:
+                            paymentMethod === "offline_upi"
+                              ? "var(--color-text-primary)"
+                              : undefined,
+                        }}
+                      >
+                        <HStack gap={3} vAlign="center">
+                          <span
+                            style={{
+                              display: "inline-flex",
+                              height: 40,
+                              width: 40,
+                              alignItems: "center",
+                              justifyContent: "center",
+                              borderRadius: "var(--radius-element, 8px)",
+                              backgroundColor:
+                                paymentMethod === "offline_upi"
+                                  ? "var(--color-text-primary)"
+                                  : "var(--color-background-muted)",
+                              color:
+                                paymentMethod === "offline_upi"
+                                  ? "var(--color-background-surface)"
+                                  : "var(--color-text-secondary)",
+                            }}
+                          >
+                            <Icon icon={Smartphone as IconType} size="sm" />
+                          </span>
+                          <VStack gap={0} style={{ flex: 1 }}>
+                            <Text type="body" weight="semibold" color="primary">
+                              UPI
+                            </Text>
+                            <Text type="supporting" color="secondary">
+                              Paid at sale via UPI
+                            </Text>
+                          </VStack>
+                          {paymentMethod === "offline_upi" ? (
+                            <Icon icon={Check as IconType} size="sm" color="primary" />
+                          ) : null}
+                        </HStack>
+                      </Card>
+
+                      <Card
+                        padding={4}
+                        className={cn(
+                          "astryx-interactive-card",
+                          paymentMethod === "offline_cash" && "astryx-spotlight-card",
+                        )}
+                        onClick={() => setPaymentMethod("offline_cash")}
+                        style={{
+                          cursor: "pointer",
+                          borderColor:
+                            paymentMethod === "offline_cash"
+                              ? "var(--color-text-primary)"
+                              : undefined,
+                        }}
+                      >
+                        <HStack gap={3} vAlign="center">
+                          <span
+                            style={{
+                              display: "inline-flex",
+                              height: 40,
+                              width: 40,
+                              alignItems: "center",
+                              justifyContent: "center",
+                              borderRadius: "var(--radius-element, 8px)",
+                              backgroundColor:
+                                paymentMethod === "offline_cash"
+                                  ? "var(--color-text-primary)"
+                                  : "var(--color-background-muted)",
+                              color:
+                                paymentMethod === "offline_cash"
+                                  ? "var(--color-background-surface)"
+                                  : "var(--color-text-secondary)",
+                            }}
+                          >
+                            <Icon icon={Banknote as IconType} size="sm" />
+                          </span>
+                          <VStack gap={0} style={{ flex: 1 }}>
+                            <Text type="body" weight="semibold" color="primary">
+                              Cash
+                            </Text>
+                            <Text type="supporting" color="secondary">
+                              Paid at sale in cash
+                            </Text>
+                          </VStack>
+                          {paymentMethod === "offline_cash" ? (
+                            <Icon icon={Check as IconType} size="sm" color="primary" />
+                          ) : null}
+                        </HStack>
+                      </Card>
+                    </div>
+                  </VStack>
+
+                  <TextArea
+                    label="Internal notes (optional)"
+                    value={notes}
+                    onChange={setNotes}
+                    rows={3}
+                    placeholder="Reference for your team..."
+                    width="100%"
+                  />
+
+                  <Card padding={4} variant="muted">
+                    <VStack gap={3}>
+                      <Heading level={3} color="primary">
+                        Order summary
+                      </Heading>
+                      <VStack gap={2}>
+                        <HStack hAlign="between" gap={3}>
+                          <Text type="supporting" color="secondary">Customer</Text>
+                          <Text type="body" weight="medium" color="primary">
+                            {customerName || "-"}
+                          </Text>
+                        </HStack>
+                        <HStack hAlign="between" gap={3}>
+                          <Text type="supporting" color="secondary">Source</Text>
+                          <Text type="body" weight="medium" color="primary">
+                            {isB2b
+                              ? "B2B wholesale"
+                              : orderSource === "stall"
+                                ? "Stall / POS"
+                                : "Personal"}
+                          </Text>
+                        </HStack>
+                        <HStack hAlign="between" gap={3}>
+                          <Text type="supporting" color="secondary">Fulfillment</Text>
+                          <Text type="body" weight="medium" color="primary">
+                            {fulfillment === "delhivery"
+                              ? "Delhivery"
+                              : "In-person handover"}
+                          </Text>
+                        </HStack>
+                        <HStack hAlign="between" gap={3}>
+                          <Text type="supporting" color="secondary">Payment</Text>
+                          <Text type="body" weight="medium" color="primary">
+                            {paymentMethod === "offline_upi" ? "UPI" : "Cash"}
+                          </Text>
+                        </HStack>
+                      </VStack>
+
+                      <Divider />
+
+                      <VStack gap={2}>
+                        {lines.map((line, idx) => {
+                          const up = lineUnitPrice(line);
+                          const uc = lineUnitCost(line);
+                          const q = lineQty(line);
+                          const revenue = Number.isFinite(up) ? up * q : 0;
+                          const cogs = Number.isFinite(uc) ? uc * q : 0;
+                          const profit = revenue - cogs;
+                          return (
+                            <VStack key={line.id} gap={0.5}>
+                              <HStack hAlign="between" gap={3}>
+                                <Text type="body" color="secondary" style={{ minWidth: 0 }}>
+                                  #{idx + 1}{" "}
+                                  {lineLabel(line, shopCategories, shopSubcategories)}{" "}
+                                  × {q}
+                                </Text>
+                                <Text type="body" weight="medium" color="primary" hasTabularNumbers>
+                                  {Number.isFinite(up) ? formatPrice(revenue) : "-"}
+                                </Text>
+                              </HStack>
+                              <HStack hAlign="between" gap={3} style={{ paddingLeft: 16 }}>
+                                <Text type="supporting" color="secondary">COGS</Text>
+                                <Text type="supporting" color="secondary" hasTabularNumbers>
+                                  {Number.isFinite(uc) ? formatPrice(cogs) : "-"}
+                                </Text>
+                              </HStack>
+                              <HStack hAlign="between" gap={3} style={{ paddingLeft: 16 }}>
+                                <Text
+                                  type="supporting"
+                                  style={{ color: "var(--color-text-success)" }}
+                                >
+                                  Line profit
+                                </Text>
+                                <Text
+                                  type="supporting"
+                                  weight="medium"
+                                  hasTabularNumbers
+                                  style={{ color: "var(--color-text-success)" }}
+                                >
+                                  {Number.isFinite(up) && Number.isFinite(uc)
+                                    ? formatPrice(profit)
+                                    : "-"}
+                                </Text>
+                              </HStack>
+                            </VStack>
+                          );
+                        })}
+                      </VStack>
+
+                      <Divider />
+
+                      <VStack gap={1.5}>
+                        <HStack hAlign="between">
+                          <Text type="body" weight="semibold" color="primary">
+                            Total revenue
+                          </Text>
+                          <Text type="large" weight="semibold" color="primary" hasTabularNumbers>
+                            {formatPrice(reviewSubtotal)}
+                          </Text>
+                        </HStack>
+                        <HStack hAlign="between">
+                          <Text type="body" color="secondary">Total COGS</Text>
+                          <Text type="body" weight="medium" color="secondary" hasTabularNumbers>
+                            {formatPrice(reviewCogs)}
+                          </Text>
+                        </HStack>
+                        <HStack hAlign="between">
+                          <Text
+                            type="body"
+                            weight="semibold"
+                            style={{ color: "var(--color-text-success)" }}
+                          >
+                            Gross profit
+                          </Text>
+                          <Text
+                            type="body"
+                            weight="semibold"
+                            hasTabularNumbers
+                            style={{ color: "var(--color-text-success)" }}
+                          >
+                            {formatPrice(reviewProfit)}
+                          </Text>
+                        </HStack>
+                      </VStack>
+
+                      {reviewLinesMissingCost > 0 ? (
+                        <Banner
+                          status="warning"
+                          container="card"
+                          title={`${reviewLinesMissingCost} line${reviewLinesMissingCost > 1 ? "s" : ""} have no cost of goods - profit may be overstated on the revenue page.`}
+                        />
+                      ) : null}
+
+                      <Text type="supporting" color="secondary">
+                        Order will be saved as <strong>confirmed &amp; paid</strong>
+                        {fulfillment === "offline_handover"
+                          ? " and marked delivered"
+                          : ""}
+                        .
+                      </Text>
+                    </VStack>
+                  </Card>
+
+                  <Divider />
+
+                  <HStack hAlign="between" vAlign="center" gap={3}>
+                    <Button
+                      label="← Back"
+                      variant="secondary"
+                      isDisabled={submitting}
+                      onClick={handleBack}
+                    />
+                    <Button
+                      label="Create order"
+                      variant="primary"
+                      isLoading={submitting}
+                      isDisabled={!paymentMethod || reviewSubtotal < 0}
+                      onClick={() => void handleSubmit()}
+                    />
+                  </HStack>
+                </VStack>
+              </Card>
+            </div>
+          )}
+        </VStack>
       </div>
-    </div>
+    </AstryxPageFrame>
   );
 }

@@ -75,14 +75,14 @@ function Kpi({
         <Icon className='h-3.5 w-3.5' />
       </div>
       <div className='min-w-0'>
-        <p className='text-[10px] font-bold uppercase tracking-wide text-gray-400'>
+        <p className='text-xs font-bold text-gray-400'>
           {label}
         </p>
-        <p className='text-lg font-extrabold text-gray-900 tabular-nums leading-tight'>
+        <p className='text-lg font-medium text-gray-900 tabular-nums leading-tight'>
           {value}
         </p>
         {hint ?
-          <p className='text-[10px] text-gray-500 mt-0.5'>{hint}</p>
+          <p className='text-xs text-gray-500 mt-0.5'>{hint}</p>
         : null}
       </div>
     </div>
@@ -191,7 +191,7 @@ export default function ProductSalesBreakdownModal({
       aria-label='Sold units breakdown'
     >
       <div
-        className='bg-white w-full sm:max-w-5xl max-h-[94vh] sm:max-h-[90vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden'
+        className='bg-white w-full sm:max-w-5xl max-h-[94vh] sm:max-h-[90vh] rounded-t-2xl sm:rounded-2xl shadow-sm flex flex-col overflow-hidden'
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -207,13 +207,13 @@ export default function ProductSalesBreakdownModal({
             </div>
           : null}
           <div className='min-w-0 flex-1'>
-            <p className='text-[10px] font-bold uppercase tracking-wide text-brand-700'>
+            <p className='text-xs font-bold text-brand-700'>
               Sold units · source of truth
             </p>
             <h3 className='text-base font-bold text-gray-900 truncate'>
               {b?.product.name ?? target?.productName ?? "Loading…"}
             </h3>
-            <p className='text-[11px] text-gray-500'>
+            <p className='text-xs text-gray-500'>
               {b?.period.label ?? "—"} · counted from{" "}
               <strong>paid order lines</strong> (website + offline + B2B). Same
               number as Revenue, Analytics and Dashboard.
@@ -243,7 +243,7 @@ export default function ProductSalesBreakdownModal({
           {isLoading ?
             <div className='space-y-3'>
               {[...Array(5)].map((_, i) => (
-                <div key={i} className='h-12 rounded-xl bg-gray-100 animate-pulse' />
+                <div key={i} className='h-12 rounded-xl bg-gray-100' />
               ))}
             </div>
           : isError || !b ?
@@ -259,14 +259,14 @@ export default function ProductSalesBreakdownModal({
               {/* SKU chips */}
               {b.bySku.length > 1 && (
                 <div className='flex flex-wrap items-center gap-1.5'>
-                  <span className='text-[10px] font-bold uppercase text-gray-400 mr-1'>
+                  <span className='text-xs font-bold text-gray-400 mr-1'>
                     SKU
                   </span>
                   <button
                     type='button'
                     onClick={() => setSkuFilter("")}
                     className={cn(
-                      "px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors",
+                      "px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors",
                       skuFilter === "" ?
                         "bg-navy-900 text-white border-navy-900"
                       : "bg-white text-gray-600 border-gray-200 hover:border-brand-200",
@@ -281,7 +281,7 @@ export default function ProductSalesBreakdownModal({
                       onClick={() => setSkuFilter(s.sku)}
                       title={s.sku}
                       className={cn(
-                        "px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors inline-flex items-center gap-1.5",
+                        "px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors inline-flex items-center gap-1.5",
                         skuFilter === s.sku ?
                           "bg-navy-900 text-white border-navy-900"
                         : "bg-white text-gray-600 border-gray-200 hover:border-brand-200",
@@ -290,7 +290,7 @@ export default function ProductSalesBreakdownModal({
                       {variantLabel(s)}
                       <span
                         className={cn(
-                          "tabular-nums text-[10px] px-1 rounded",
+                          "tabular-nums text-xs px-1 rounded",
                           skuFilter === s.sku ?
                             "bg-white/20"
                           : "bg-gray-100 text-gray-700",
@@ -349,7 +349,7 @@ export default function ProductSalesBreakdownModal({
                       show {b.totals.paidUnits} ({drift > 0 ? "+" : ""}
                       {drift}).
                     </p>
-                    <p className='text-[11px] text-amber-800 mt-0.5 leading-relaxed'>
+                    <p className='text-xs text-amber-800 mt-0.5 leading-relaxed'>
                       The counter is bumped when stock is <em>reserved</em>{" "}
                       (checkout hold, COD placed, offline order created) and
                       lags behind payments / cancellations. Admin pages now use
@@ -375,10 +375,10 @@ export default function ProductSalesBreakdownModal({
               {/* By channel */}
               <section className='rounded-xl border border-gray-100 overflow-hidden'>
                 <div className='px-3.5 py-2 bg-gray-50 border-b border-gray-100 flex items-center justify-between'>
-                  <p className='text-[11px] font-bold uppercase tracking-wide text-gray-600'>
+                  <p className='text-xs font-bold text-gray-600'>
                     By channel / source
                   </p>
-                  <p className='text-[10px] text-gray-400'>paid lines only</p>
+                  <p className='text-xs text-gray-400'>paid lines only</p>
                 </div>
                 {b.byChannel.length === 0 ?
                   <p className='px-3.5 py-4 text-xs text-gray-500'>
@@ -387,7 +387,7 @@ export default function ProductSalesBreakdownModal({
                   </p>
                 : <table className='w-full text-xs'>
                     <thead>
-                      <tr className='text-[10px] uppercase tracking-wide text-gray-400'>
+                      <tr className='text-xs text-gray-400'>
                         <th className='text-left px-3.5 py-2 font-semibold'>Channel</th>
                         <th className='text-right px-3.5 py-2 font-semibold'>Orders</th>
                         <th className='text-right px-3.5 py-2 font-semibold'>Units</th>
@@ -401,7 +401,7 @@ export default function ProductSalesBreakdownModal({
                           <td className='px-3.5 py-2'>
                             <span
                               className={cn(
-                                "inline-flex px-2 py-0.5 rounded-md border text-[11px] font-semibold",
+                                "inline-flex px-2 py-0.5 rounded-md border text-xs font-semibold",
                                 CHANNEL_STYLES[c.channel] ??
                                   "bg-gray-50 text-gray-700 border-gray-200",
                               )}
@@ -443,14 +443,14 @@ export default function ProductSalesBreakdownModal({
               {!skuFilter && b.bySku.length > 1 && (
                 <section className='rounded-xl border border-gray-100 overflow-hidden'>
                   <div className='px-3.5 py-2 bg-gray-50 border-b border-gray-100'>
-                    <p className='text-[11px] font-bold uppercase tracking-wide text-gray-600'>
+                    <p className='text-xs font-bold text-gray-600'>
                       Per SKU
                     </p>
                   </div>
                   <div className='overflow-x-auto'>
                     <table className='w-full text-xs min-w-[520px]'>
                       <thead>
-                        <tr className='text-[10px] uppercase tracking-wide text-gray-400'>
+                        <tr className='text-xs text-gray-400'>
                           <th className='text-left px-3.5 py-2 font-semibold'>Variant</th>
                           <th className='text-left px-3.5 py-2 font-semibold'>SKU</th>
                           <th className='text-right px-3.5 py-2 font-semibold'>Stock</th>
@@ -474,7 +474,7 @@ export default function ProductSalesBreakdownModal({
                             <td className='px-3.5 py-2 font-medium text-gray-800'>
                               {variantLabel(s)}
                             </td>
-                            <td className='px-3.5 py-2 font-mono text-[11px] text-gray-500'>{s.sku}</td>
+                            <td className='px-3.5 py-2 font-mono text-xs text-gray-500'>{s.sku}</td>
                             <td className='px-3.5 py-2 text-right tabular-nums'>{s.stock}</td>
                             <td className='px-3.5 py-2 text-right tabular-nums font-bold text-gray-900'>
                               {s.paidUnits}
@@ -511,7 +511,7 @@ export default function ProductSalesBreakdownModal({
               {/* Order lines */}
               <section className='rounded-xl border border-gray-100 overflow-hidden'>
                 <div className='px-3.5 py-2 bg-gray-50 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2'>
-                  <p className='text-[11px] font-bold uppercase tracking-wide text-gray-600'>
+                  <p className='text-xs font-bold text-gray-600'>
                     Orders ({lines.length})
                   </p>
                   <div className='flex items-center gap-1'>
@@ -527,7 +527,7 @@ export default function ProductSalesBreakdownModal({
                         type='button'
                         onClick={() => setLineFilter(f.id)}
                         className={cn(
-                          "px-2 py-0.5 rounded-md text-[10px] font-semibold border",
+                          "px-2 py-0.5 rounded-md text-xs font-semibold border",
                           lineFilter === f.id ?
                             "bg-brand-600 text-white border-brand-600"
                           : "bg-white text-gray-600 border-gray-200 hover:border-brand-200",
@@ -545,7 +545,7 @@ export default function ProductSalesBreakdownModal({
                 : <div className='overflow-x-auto'>
                     <table className='w-full text-xs min-w-[760px]'>
                       <thead>
-                        <tr className='text-[10px] uppercase tracking-wide text-gray-400'>
+                        <tr className='text-xs text-gray-400'>
                           <th className='text-left px-3.5 py-2 font-semibold'>Order</th>
                           <th className='text-left px-3.5 py-2 font-semibold'>Date</th>
                           <th className='text-left px-3.5 py-2 font-semibold'>Customer</th>
@@ -573,7 +573,7 @@ export default function ProductSalesBreakdownModal({
                                   href={`/admin/orders/${encodeURIComponent(l.orderId)}`}
                                   target='_blank'
                                   rel='noreferrer'
-                                  className='inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-brand-700 hover:underline'
+                                  className='inline-flex items-center gap-1 font-mono text-xs font-semibold text-brand-700 hover:underline'
                                   title='Open order in a new tab'
                                 >
                                   {l.orderNumber}
@@ -589,7 +589,7 @@ export default function ProductSalesBreakdownModal({
                               <td className='px-3.5 py-2'>
                                 <span
                                   className={cn(
-                                    "inline-flex px-1.5 py-0.5 rounded-md border text-[10px] font-semibold whitespace-nowrap",
+                                    "inline-flex px-1.5 py-0.5 rounded-md border text-xs font-semibold whitespace-nowrap",
                                     CHANNEL_STYLES[l.channel] ??
                                       "bg-gray-50 text-gray-700 border-gray-200",
                                   )}
@@ -599,21 +599,21 @@ export default function ProductSalesBreakdownModal({
                               </td>
                               <td className='px-3.5 py-2'>
                                 <p className='font-medium text-gray-800'>{variantLabel(l)}</p>
-                                <p className='font-mono text-[10px] text-gray-400'>{l.sku}</p>
+                                <p className='font-mono text-xs text-gray-400'>{l.sku}</p>
                               </td>
                               <td className='px-3.5 py-2 text-right tabular-nums font-bold text-gray-900'>
                                 {l.quantity}
                               </td>
                               <td className='px-3.5 py-2 text-right tabular-nums'>
                                 <p className='font-semibold'>{formatPrice(l.lineTotal)}</p>
-                                <p className='text-[10px] text-gray-400'>
+                                <p className='text-xs text-gray-400'>
                                   {l.quantity} × {formatPrice(l.price)}
                                 </p>
                               </td>
                               <td className='px-3.5 py-2'>
                                 <span
                                   className={cn(
-                                    "inline-flex px-1.5 py-0.5 rounded-md border text-[10px] font-semibold whitespace-nowrap",
+                                    "inline-flex px-1.5 py-0.5 rounded-md border text-xs font-semibold whitespace-nowrap",
                                     bucket.cls,
                                   )}
                                 >
@@ -622,7 +622,7 @@ export default function ProductSalesBreakdownModal({
                               </td>
                               <td className='px-3.5 py-2 capitalize whitespace-nowrap'>
                                 {l.status}
-                                <span className='block text-[10px] text-gray-400'>
+                                <span className='block text-xs text-gray-400'>
                                   pay: {l.paymentStatus} · {l.paymentMethod.replace("_", " ")}
                                 </span>
                               </td>
@@ -634,7 +634,7 @@ export default function ProductSalesBreakdownModal({
                   </div>
                 }
                 {b.truncated && (
-                  <p className='px-3.5 py-2 text-[10px] text-amber-700 bg-amber-50 border-t border-amber-100'>
+                  <p className='px-3.5 py-2 text-xs text-amber-700 bg-amber-50 border-t border-amber-100'>
                     Showing the latest 600 orders only. Narrow the period or
                     SKU to see everything.
                   </p>

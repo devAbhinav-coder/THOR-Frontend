@@ -925,7 +925,7 @@ export default function ProductFormModal({
         className='relative space-y-4'
       >
         {loadingProduct && (
-          <div className='absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-white/85 backdrop-blur-sm rounded-2xl min-h-[200px]'>
+          <div className='absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-white/85 rounded-2xl min-h-[200px]'>
             <Loader2 className='h-8 w-8 text-brand-600 animate-spin' />
             <p className='text-sm font-medium text-gray-600'>
               Loading product…
@@ -1156,7 +1156,7 @@ export default function ProductFormModal({
                   type='button'
                   onClick={() => toggleOccasion(occ)}
                   className={cn(
-                    "rounded-full border px-3 py-1.5 text-xs font-semibold transition-all",
+                    "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
                     (
                       form.occasions.some(
                         (o) => o.toLowerCase() === occ.toLowerCase(),
@@ -1334,7 +1334,7 @@ export default function ProductFormModal({
                   </div>
                 : null}
                 {savedPremiumHero && !premiumHeroFile ?
-                  <p className='mb-2 text-[11px] font-medium text-emerald-700'>
+                  <p className='mb-2 text-xs font-medium text-emerald-700'>
                     Saved hero on server - change file below to replace.
                   </p>
                 : null}
@@ -1354,7 +1354,7 @@ export default function ProductFormModal({
 
               <div className='sm:col-span-2 space-y-6 border-t border-amber-200/60 pt-4'>
                 <div>
-                  <p className='text-xs font-semibold uppercase tracking-wide text-amber-900/80'>
+                  <p className='text-xs font-semibold text-amber-900/80'>
                     First editorial row (beside 1st gallery image)
                   </p>
                   <p className='mt-1 text-xs text-gray-500'>
@@ -1415,7 +1415,7 @@ export default function ProductFormModal({
                 </AdminOfferField>
 
                 <div className='border-t border-amber-200/60 pt-4'>
-                  <p className='text-xs font-semibold uppercase tracking-wide text-amber-900/80'>
+                  <p className='text-xs font-semibold text-amber-900/80'>
                     Last editorial row (beside final image)
                   </p>
                   <p className='mt-1 text-xs text-gray-500'>
@@ -1733,7 +1733,7 @@ export default function ProductFormModal({
                 />
                 <p
                   className={cn(
-                    "text-[11px] mt-1",
+                    "text-xs mt-1",
                     form.seoDescription.length >= 120 ?
                       "text-emerald-600"
                     : "text-amber-600",
@@ -1758,7 +1758,7 @@ export default function ProductFormModal({
       {leaveDialogOpen ?
         <div className='fixed inset-0 z-[60] flex items-center justify-center bg-navy-950/45 p-4'>
           <div
-            className='w-full max-w-md rounded-2xl border border-gray-100 bg-white p-5 shadow-xl'
+            className='w-full max-w-md rounded-2xl border border-gray-100 bg-white p-5 shadow-sm'
             role='dialog'
             aria-labelledby='product-leave-title'
           >

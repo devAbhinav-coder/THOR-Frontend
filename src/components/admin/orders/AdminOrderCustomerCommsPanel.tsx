@@ -208,7 +208,7 @@ export default function AdminOrderCustomerCommsPanel({
       description='Manual courier updates and template emails.'
       action={
         comms.length > 0 ?
-          <span className='text-[11px] font-semibold text-gray-500 tabular-nums'>
+          <span className='text-xs font-semibold text-gray-500 tabular-nums'>
             {comms.length} sent
           </span>
         : null
@@ -261,7 +261,7 @@ export default function AdminOrderCustomerCommsPanel({
         <div className='space-y-3'>
           <div>
             <MicroLabel>Manual courier / tracking</MicroLabel>
-            <p className='text-[11px] text-gray-500 mt-0.5 leading-snug'>
+            <p className='text-xs text-gray-500 mt-0.5 leading-snug'>
               Non-Delhivery courier? Fill details, pick the email, tick “Mark
               shipped” if already dispatched.
             </p>
@@ -296,7 +296,7 @@ export default function AdminOrderCustomerCommsPanel({
                   type='button'
                   onClick={() => setNotifyMode(o.id)}
                   className={cn(
-                    "rounded-lg border px-2.5 py-1.5 text-left text-[11px] font-semibold transition-colors",
+                    "rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition-colors",
                     notifyMode === o.id ?
                       "border-brand-300 bg-brand-50 text-brand-900 ring-1 ring-brand-200"
                     : "border-gray-200 text-gray-700 hover:bg-gray-50",
@@ -306,7 +306,7 @@ export default function AdminOrderCustomerCommsPanel({
                 </button>
               ))}
             </div>
-            <p className='text-[11px] text-gray-500 leading-snug mt-1.5'>
+            <p className='text-xs text-gray-500 leading-snug mt-1.5'>
               {NOTIFY_OPTIONS.find((o) => o.id === notifyMode)?.help}
             </p>
           </div>
@@ -325,7 +325,7 @@ export default function AdminOrderCustomerCommsPanel({
             />
             <span>
               Mark order as <b>Shipped</b>
-              <span className='block text-[11px] text-gray-500'>
+              <span className='block text-xs text-gray-500'>
                 Customer sees the track button on the website.
               </span>
             </span>
@@ -367,7 +367,7 @@ export default function AdminOrderCustomerCommsPanel({
                     <p className='font-medium text-gray-800 truncate'>
                       {c.subject || kindLabel(c.kind)}
                     </p>
-                    <p className='text-[11px] text-gray-500'>
+                    <p className='text-xs text-gray-500'>
                       {kindLabel(c.kind)} · {formatDateTime(c.sentAt)}
                     </p>
                   </div>

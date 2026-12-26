@@ -55,7 +55,7 @@ export default function AdminCancelOrderModal({
       }}
     >
       <div
-        className="bg-white w-full sm:max-w-[520px] sm:mx-auto rounded-t-3xl sm:rounded-3xl flex flex-col max-h-[min(92dvh,920px)] sm:max-h-[90vh] shadow-2xl"
+        className="bg-white w-full sm:max-w-[520px] sm:mx-auto rounded-t-3xl sm:rounded-3xl flex flex-col max-h-[min(92dvh,920px)] sm:max-h-[90vh] shadow-sm"
         data-lenis-prevent
         role="dialog"
         aria-labelledby="admin-cancel-title"
@@ -89,7 +89,7 @@ export default function AdminCancelOrderModal({
 
         <div className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-8 py-5 space-y-5 min-h-0">
           <div>
-            <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">
+            <p className="text-xs font-bold text-gray-400 mb-2">
               Items in this order
             </p>
             <ul className="space-y-2 rounded-2xl border border-gray-100 bg-gray-50/80 p-3">
@@ -130,7 +130,7 @@ export default function AdminCancelOrderModal({
           </div>
 
           <fieldset>
-            <legend className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-3">
+            <legend className="text-xs font-bold text-gray-400 mb-3">
               Admin cancellation reason
             </legend>
             <div className="space-y-2">
@@ -165,7 +165,7 @@ export default function AdminCancelOrderModal({
             <div>
               <label
                 htmlFor="admin-cancel-other"
-                className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2 block"
+                className="text-xs font-bold text-gray-400 mb-2 block"
               >
                 Details (required)
               </label>
@@ -184,7 +184,7 @@ export default function AdminCancelOrderModal({
           : <div>
               <label
                 htmlFor="admin-cancel-note"
-                className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2 block"
+                className="text-xs font-bold text-gray-400 mb-2 block"
               >
                 Additional note (optional)
               </label>

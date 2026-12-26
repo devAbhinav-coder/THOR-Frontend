@@ -55,14 +55,14 @@ function MetricTile({
 }) {
   return (
     <div className='rounded-lg border border-gray-100 bg-gray-50/80 p-3'>
-      <p className='text-[10px] font-bold uppercase tracking-wide text-gray-500'>
+      <p className='text-xs font-bold text-gray-500'>
         {label}
       </p>
       <p className='text-xl font-bold tabular-nums text-navy-900 mt-1'>
         {value.toLocaleString()}
       </p>
       {sub ?
-        <p className='text-[9px] text-gray-400 mt-0.5'>{sub}</p>
+        <p className='text-xs text-gray-400 mt-0.5'>{sub}</p>
       : null}
     </div>
   );
@@ -155,7 +155,7 @@ export default function CommerceActivitySection({
               Hourly pattern appears after add-to-cart events.
             </p>
           : <>
-              <p className='text-[10px] text-gray-500 mb-2'>
+              <p className='text-xs text-gray-500 mb-2'>
                 Peak:{" "}
                 <span className='font-bold text-gray-800'>
                   {peakHour.hour}:00 · {peakHour.adds} adds
@@ -204,7 +204,7 @@ export default function CommerceActivitySection({
               {activity.topCartProducts.map((p) => (
                 <li
                   key={p.productId}
-                  className='flex justify-between gap-2 text-[11px]'
+                  className='flex justify-between gap-2 text-xs'
                 >
                   <Link
                     href={adminProductStoreHref({ slug: p.slug })}
@@ -234,7 +234,7 @@ export default function CommerceActivitySection({
               {activity.topWishlistProducts.map((p) => (
                 <li
                   key={p.productId}
-                  className='flex justify-between gap-2 text-[11px]'
+                  className='flex justify-between gap-2 text-xs'
                 >
                   <Link
                     href={adminProductStoreHref({ slug: p.slug })}
@@ -260,7 +260,7 @@ export default function CommerceActivitySection({
               Last page before drop-off
             </h3>
           </div>
-          <p className='text-[10px] text-gray-500 mb-2'>
+          <p className='text-xs text-gray-500 mb-2'>
             Sessions with add-to-cart but no checkout start (approx. exit page).
           </p>
           {!activity.cartDropoffPages.length ?
@@ -271,7 +271,7 @@ export default function CommerceActivitySection({
               {activity.cartDropoffPages.map((row) => (
                 <li
                   key={row.path}
-                  className='flex justify-between text-[11px] gap-2'
+                  className='flex justify-between text-xs gap-2'
                 >
                   <span className='text-gray-700 truncate'>{row.path}</span>
                   <span className='font-bold tabular-nums shrink-0'>
@@ -293,7 +293,7 @@ export default function CommerceActivitySection({
               {activity.addsBySource.map((row) => (
                 <li
                   key={row.source}
-                  className='flex justify-between text-[11px]'
+                  className='flex justify-between text-xs'
                 >
                   <span className='text-gray-700'>
                     {SOURCE_LABEL[row.source] ?? row.source}
@@ -313,7 +313,7 @@ export default function CommerceActivitySection({
             Recent events appear here.
           </p>
         : <div className='overflow-x-auto'>
-            <table className='w-full text-[10px]'>
+            <table className='w-full text-xs'>
               <thead>
                 <tr className='text-left text-gray-400 border-b border-gray-100'>
                   <th className='py-1.5 pr-2'>When</th>

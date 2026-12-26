@@ -152,7 +152,7 @@ export default function BlogMediaLibraryModal({
   return (
     <AdminFullScreenOverlay
       open={open}
-      className='bg-[#0f1117]/98 backdrop-blur-md'
+      className='bg-[#0f1117]/98'
     >
       {/* Header */}
       <header className='flex items-center justify-between gap-4 px-6 py-4 border-b border-white/10 bg-[#1a1d26] shrink-0'>
@@ -243,7 +243,7 @@ export default function BlogMediaLibraryModal({
                     key={item.index}
                     type='button'
                     onClick={() => toggleSelect(item.index)}
-                    className={`group relative aspect-square rounded-xl overflow-hidden border-2 transition-all focus:outline-none focus:ring-2 focus:ring-brand-500 ${
+                    className={`group relative aspect-square rounded-xl overflow-hidden border-2 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500 ${
                       isSelected || isMulti ?
                         "border-brand-500 ring-2 ring-brand-500/40 scale-[1.02]"
                       : "border-white/10 hover:border-white/30"
@@ -262,7 +262,7 @@ export default function BlogMediaLibraryModal({
                     }
                     <div className='absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity' />
                     <div className='absolute bottom-0 inset-x-0 p-2 flex items-center justify-between'>
-                      <span className='text-[10px] font-bold text-white/90'>
+                      <span className='text-xs font-bold text-white/90'>
                         #{item.index + 1}
                       </span>
                       <div className='flex gap-1'>
@@ -311,17 +311,17 @@ export default function BlogMediaLibraryModal({
             </div>
             <div className='flex flex-wrap gap-1.5'>
               {selectedItem.placement === "cover" && (
-                <span className='text-[10px] font-bold uppercase px-2 py-1 rounded-full bg-amber-500/20 text-amber-300'>
+                <span className='text-xs font-bold px-2 py-1 rounded-full bg-amber-500/20 text-amber-300'>
                   Featured
                 </span>
               )}
               {selectedItem.inStory && (
-                <span className='text-[10px] font-bold uppercase px-2 py-1 rounded-full bg-emerald-500/20 text-emerald-300'>
+                <span className='text-xs font-bold px-2 py-1 rounded-full bg-emerald-500/20 text-emerald-300'>
                   In story
                 </span>
               )}
               {selectedItem.placement === "gallery" && (
-                <span className='text-[10px] font-bold uppercase px-2 py-1 rounded-full bg-sky-500/20 text-sky-300'>
+                <span className='text-xs font-bold px-2 py-1 rounded-full bg-sky-500/20 text-sky-300'>
                   End gallery
                 </span>
               )}

@@ -1,9 +1,19 @@
 "use client";
 
-import { Sparkles, Loader2, RefreshCw, AlertCircle } from "lucide-react";
+import { Bot, RefreshCw } from "lucide-react";
+import { Card } from "@astryxdesign/core/Card";
+import { HStack, VStack, Stack } from "@astryxdesign/core/Layout";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { Badge } from "@astryxdesign/core/Badge";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Center } from "@astryxdesign/core/Center";
 import { AdminAiFormattedContent } from "./AdminAiFormattedContent";
+import { AstryxAnimatedItem } from "@/components/admin/astryx";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 
 type Props = {
   title: string;
@@ -15,6 +25,7 @@ type Props = {
   children: React.ReactNode;
   className?: string;
   compact?: boolean;
+  index?: number;
 };
 
 export function AdminAiCard({
@@ -27,72 +38,101 @@ export function AdminAiCard({
   children,
   className,
   compact,
+  index = 0,
 }: Props) {
   return (
-    <div
-      className={cn(
-        "relative overflow-hidden rounded-2xl border border-violet-200/80 bg-gradient-to-br from-violet-50/90 via-white to-amber-50/40 shadow-sm",
-        className,
-      )}
-    >
-      <div
-        className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-brand-400/10 blur-2xl"
-        aria-hidden
-      />
-      <div className={cn("relative", compact ? "p-4" : "p-5 sm:p-6")}>
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <div className="flex items-start gap-2.5 min-w-0">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-brand-600 text-white shadow-md">
-              <Sparkles className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <h3 className="font-semibold text-navy-900 text-sm sm:text-base leading-tight">
-                {title}
-              </h3>
-              {subtitle && (
-                <p className="text-xs text-slate-500 mt-0.5 leading-snug">{subtitle}</p>
-              )}
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {cached && (
-              <span className="text-[10px] font-medium uppercase tracking-wide text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">
-                Cached
-              </span>
-            )}
-            {onRefresh && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-8 w-8 p-0 rounded-lg"
-                onClick={onRefresh}
-                disabled={loading}
-                aria-label="Refresh AI"
+    <AstryxAnimatedItem index={index}>
+      <Card
+        padding={compact ? 4 : 5}
+        className={cn("astryx-section-card", className)}
+      >
+        <VStack gap={4}>
+          <Stack
+            direction="horizontal"
+            hAlign="between"
+            vAlign="start"
+            gap={3}
+          >
+            <HStack gap={3} vAlign="start" style={{ minWidth: 0, flex: 1 }}>
+              <span
+                className="astryx-card-icon"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  width: 30,
+                  height: 30,
+                  borderRadius: "var(--radius-element, 8px)",
+                  backgroundColor: "var(--color-background-muted)",
+                  border: "1px solid var(--color-border)",
+                  color: "var(--color-text-secondary)",
+                  flexShrink: 0,
+                  marginTop: 1,
+                }}
+                aria-hidden
               >
-                <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
-              </Button>
-            )}
-          </div>
-        </div>
+                <Icon icon={Bot as IconType} size="sm" />
+              </span>
+              <VStack gap={0.5} style={{ minWidth: 0 }}>
+                <Heading
+                  level={3}
+                  color="primary"
+                  style={{
+                    fontSize: "var(--font-size-base, 14px)",
+                    fontWeight: "var(--font-weight-semibold, 600)",
+                    lineHeight: 1.35,
+                  }}
+                >
+                  {title}
+                </Heading>
+                {subtitle && (
+                  <Text type="supporting" color="secondary">
+                    {subtitle}
+                  </Text>
+                )}
+              </VStack>
+            </HStack>
 
-        {loading && (
-          <div className="flex items-center gap-2 text-sm text-slate-600 py-6 justify-center">
-            <Loader2 className="h-4 w-4 animate-spin text-violet-600" />
-            Thinking…
-          </div>
-        )}
+            <HStack gap={2} vAlign="center" style={{ flexShrink: 0 }}>
+              {cached && <Badge variant="neutral" label="Cached" />}
+              {onRefresh && (
+                <IconButton
+                  label="Refresh brief"
+                  variant="ghost"
+                  size="sm"
+                  icon={
+                    <RefreshCw
+                      size={14}
+                      strokeWidth={1.75}
+                      className={loading ? "animate-spin" : undefined}
+                    />
+                  }
+                  onClick={onRefresh}
+                  isDisabled={loading}
+                />
+              )}
+            </HStack>
+          </Stack>
 
-        {!loading && error && (
-          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2.5 text-sm text-amber-900">
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-            <p>{error}</p>
-          </div>
-        )}
+          {loading && (
+            <Center style={{ paddingBlock: "var(--spacing-6, 24px)" }}>
+              <HStack gap={2} vAlign="center">
+                <Spinner size="sm" shade="subtle" />
+                <Text type="supporting" color="secondary">
+                  Preparing brief…
+                </Text>
+              </HStack>
+            </Center>
+          )}
 
-        {!loading && !error && children}
-      </div>
-    </div>
+          {!loading && error && (
+            <Banner status="warning" title={error} container="card" />
+          )}
+
+          {!loading && !error && children}
+        </VStack>
+      </Card>
+    </AstryxAnimatedItem>
   );
 }
 

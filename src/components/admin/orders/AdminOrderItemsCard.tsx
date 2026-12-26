@@ -90,7 +90,7 @@ export default function AdminOrderItemsCard({
                 className={cn(
                   "h-[72px] w-[60px] rounded-xl shadow-sm transition-transform",
                   usableImg &&
-                    "group-hover:scale-[1.03] group-hover:border-brand-300",
+                    " group-hover:border-brand-300",
                 )}
                 sizes='60px'
                 onClick={() => {
@@ -106,7 +106,7 @@ export default function AdminOrderItemsCard({
                         {it.name}
                       </p>
                       {isManual ?
-                        <span className='text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded border border-amber-200 bg-amber-50 text-amber-800'>
+                        <span className='text-xs font-bold px-1.5 py-0.5 rounded border border-amber-200 bg-amber-50 text-amber-800'>
                           Manual line
                         </span>
                       : null}
@@ -114,7 +114,7 @@ export default function AdminOrderItemsCard({
                         <Link
                           href={`/shop/${encodeURIComponent(slug)}`}
                           target='_blank'
-                          className='inline-flex items-center gap-0.5 text-[11px] font-semibold text-brand-700 hover:underline'
+                          className='inline-flex items-center gap-0.5 text-xs font-semibold text-brand-700 hover:underline'
                         >
                           View <ExternalLink className='h-3 w-3' />
                         </Link>
@@ -125,7 +125,7 @@ export default function AdminOrderItemsCard({
                       {variantBits.map((b) => (
                         <span
                           key={b}
-                          className='inline-flex items-center rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-medium text-gray-700'
+                          className='inline-flex items-center rounded-md bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-700'
                         >
                           {b}
                         </span>
@@ -138,7 +138,7 @@ export default function AdminOrderItemsCard({
                         />
                       : null}
                       {it.variant?.sku ?
-                        <span className='inline-flex items-center gap-0.5 text-[11px] text-gray-500 font-mono'>
+                        <span className='inline-flex items-center gap-0.5 text-xs text-gray-500 font-mono'>
                           {it.variant.sku}
                           <AdminCopyButton
                             value={it.variant.sku}
@@ -148,7 +148,7 @@ export default function AdminOrderItemsCard({
                         </span>
                       : null}
                       {it.lineCategory ?
-                        <span className='text-[11px] text-gray-500'>
+                        <span className='text-xs text-gray-500'>
                           · {it.lineCategory}
                         </span>
                       : null}
@@ -159,14 +159,14 @@ export default function AdminOrderItemsCard({
                     <p className='text-sm font-bold text-gray-900 tabular-nums'>
                       {formatPrice(lineTotal)}
                     </p>
-                    <p className='text-[11px] text-gray-500 tabular-nums mt-0.5'>
+                    <p className='text-xs text-gray-500 tabular-nums mt-0.5'>
                       {it.quantity} × {formatPrice(it.price)}
                     </p>
                   </div>
                 </div>
 
                 {(unitCogs > 0 || isManual) && (
-                  <div className='mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px]'>
+                  <div className='mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs'>
                     {unitCogs > 0 ?
                       <>
                         <span className='text-gray-500'>

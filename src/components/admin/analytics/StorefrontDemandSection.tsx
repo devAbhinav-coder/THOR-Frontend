@@ -128,7 +128,7 @@ export default function StorefrontDemandSection({
               <p className='text-sm font-bold tabular-nums text-gray-900'>
                 {s.value}
               </p>
-              <p className='text-[9px] text-gray-400 uppercase'>{s.label}</p>
+              <p className='text-xs text-gray-400'>{s.label}</p>
             </div>
           ))}
         </div>
@@ -138,14 +138,14 @@ export default function StorefrontDemandSection({
         <div className='grid grid-cols-1 lg:grid-cols-2 gap-3'>
           <div className='rounded-lg border border-gray-100 bg-white p-3'>
             <h3 className='text-xs font-bold text-gray-900'>Views vs sold</h3>
-            <p className='text-[10px] text-gray-500 mb-2'>Top 8 by views</p>
+            <p className='text-xs text-gray-500 mb-2'>Top 8 by views</p>
             <ViewsConversionChart rows={topViewed} />
           </div>
           <div className='rounded-lg border border-gray-100 bg-white p-3'>
             <h3 className='text-xs font-bold text-gray-900'>
               Conversion ranking
             </h3>
-            <p className='text-[10px] text-gray-500 mb-2'>
+            <p className='text-xs text-gray-500 mb-2'>
               Avg {stats.avgConv}%
             </p>
             <ConversionRateChart
@@ -177,7 +177,7 @@ export default function StorefrontDemandSection({
             <h3 className='text-xs font-semibold text-gray-900'>
               Product traffic
             </h3>
-            <span className='text-[10px] font-medium text-gray-500'>
+            <span className='text-xs font-medium text-gray-500'>
               {topViewed.length} SKUs
             </span>
           </div>
@@ -205,15 +205,15 @@ function InsightList({
     : "border-amber-100 bg-amber-50/40";
   return (
     <div className={`rounded-lg border p-3 ${border}`}>
-      <h4 className='text-[10px] font-bold uppercase tracking-wide text-gray-800'>
+      <h4 className='text-xs font-bold text-gray-800'>
         {title}
       </h4>
-      <p className='text-[9px] text-gray-500 mb-2'>{hint}</p>
+      <p className='text-xs text-gray-500 mb-2'>{hint}</p>
       <ul className='space-y-1'>
         {items.map((p) => (
           <li
             key={String(p._id)}
-            className='flex items-center justify-between gap-2 text-[11px]'
+            className='flex items-center justify-between gap-2 text-xs'
           >
             <Link
               href={adminProductStoreHref(p)}

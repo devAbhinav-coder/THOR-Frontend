@@ -27,9 +27,20 @@ import {
   XCircle,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
+import { Banner, type BannerStatus } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { HStack, Stack, VStack } from "@astryxdesign/core/Layout";
+import { Link as AstryxLink } from "@astryxdesign/core/Link";
+import { Text } from "@astryxdesign/core/Text";
+
 import { adminApi } from "@/lib/api";
 import type { Order, OrderStatus } from "@/types";
-import { Button } from "@/components/ui/button";
 import { cn, formatDateTime, formatPrice } from "@/lib/utils";
 import { getOrderCancellationInfo } from "@/lib/orderLifecycle";
 import { getMaxRefundableInr } from "@/lib/orderRefundPolicy";
@@ -74,6 +85,11 @@ import {
   paymentMethodLabel,
   primaryNextStatus,
 } from "@/components/admin/orders/AdminOrderStatusBadge";
+import {
+  AstryxAnimatedItem,
+  AstryxEmptyCard,
+  AstryxPageFrame,
+} from "@/components/admin/astryx";
 import AdminOrderDetailLoading from "./loading";
 
 /* ── helpers ─────────────────────────────────────────────────────────── */
@@ -95,30 +111,30 @@ function timeAgo(iso: string): string {
 
 function channelBadge(
   order: Order,
-): { label: string; icon: typeof Store; cls: string } | null {
+): { label: string; icon: typeof Store; variant: BadgeVariant } | null {
   if (order.productType === "custom")
     return {
       label: "Bespoke gift",
       icon: Gift,
-      cls: "bg-brand-50 text-brand-800 ring-brand-200",
+      variant: "info",
     };
   if (order.offlineMeta?.source === "b2b")
     return {
       label: "B2B",
       icon: Building2,
-      cls: "bg-emerald-50 text-emerald-800 ring-emerald-200",
+      variant: "success",
     };
   if (order.offlineMeta?.source === "stall")
     return {
       label: "Stall / POS",
       icon: Store,
-      cls: "bg-slate-100 text-slate-800 ring-slate-200",
+      variant: "neutral",
     };
   if (order.offlineMeta?.source === "personal_contact")
     return {
       label: "Personal contact",
       icon: UserIcon,
-      cls: "bg-slate-100 text-slate-800 ring-slate-200",
+      variant: "neutral",
     };
   return null;
 }
@@ -216,9 +232,7 @@ export default function AdminOrderDetailsPage() {
     const needsCodCancelRefund =
       needsPaidOrderRefund && order.paymentMethod === "cod";
     const cancellationInfo =
-      order.status === "cancelled" ?
-        getOrderCancellationInfo(order)
-      : undefined;
+      order.status === "cancelled" ? getOrderCancellationInfo(order) : undefined;
     const isB2b = order.offlineMeta?.source === "b2b";
     const taxId = getLinkedTaxInvoiceId(order);
     const items = order.items ?? [];
@@ -338,20 +352,23 @@ export default function AdminOrderDetailsPage() {
 
   if (!order || !derived) {
     return (
-      <div className='p-6 xl:p-8'>
-        <div className='bg-white rounded-2xl border border-gray-200 shadow-sm p-10 text-center max-w-md mx-auto'>
-          <div className='h-12 w-12 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-3'>
-            <Package className='h-6 w-6 text-gray-400' />
-          </div>
-          <p className='text-gray-900 font-semibold'>Order not found</p>
-          <p className='text-sm text-gray-500 mt-1'>
-            It may have been deleted or the link is wrong.
-          </p>
-          <Button asChild variant='brand' className='mt-5 rounded-xl'>
-            <Link href='/admin/orders'>Back to orders</Link>
-          </Button>
+      <AstryxPageFrame>
+        <div style={{ maxWidth: 448, marginInline: "auto", width: "100%" }}>
+          <AstryxEmptyCard
+            icon={<Icon icon={Package as IconType} size="lg" />}
+            title="Order not found"
+            description="It may have been deleted or the link is wrong."
+            actions={
+              <Button
+                label="Back to orders"
+                variant="primary"
+                href="/admin/orders"
+                as={Link}
+              />
+            }
+          />
         </div>
-      </div>
+      </AstryxPageFrame>
     );
   }
 
@@ -383,12 +400,17 @@ export default function AdminOrderDetailsPage() {
         disabled: s === order.status || s === "refunded",
         danger: s === "cancelled",
         hint:
-          s === order.status ? undefined
-          : s === "refunded" ? "Use Process refund — status alone is blocked"
-          : s === "shipped" ? "Opens tracking form"
-          : s === "cancelled" ? "Asks for a reason"
-          : natural ? undefined
-          : "Unusual - asks to confirm",
+          s === order.status
+            ? undefined
+            : s === "refunded"
+              ? "Use Process refund — status alone is blocked"
+              : s === "shipped"
+                ? "Opens tracking form"
+                : s === "cancelled"
+                  ? "Asks for a reason"
+                  : natural
+                    ? undefined
+                    : "Unusual - asks to confirm",
         onSelect: () => void applyStatus(s),
       };
     }),
@@ -407,28 +429,28 @@ export default function AdminOrderDetailsPage() {
       icon: ListChecks,
       href: "/admin/orders",
     },
-    ...(userId ?
-      [
-        {
-          key: "profile",
-          label: "Customer profile",
-          icon: UserIcon,
-          href: `/admin/users?highlight=${encodeURIComponent(userId)}`,
-        } as AdminOrderMenuItem,
-      ]
-    : []),
+    ...(userId
+      ? [
+          {
+            key: "profile",
+            label: "Customer profile",
+            icon: UserIcon,
+            href: `/admin/users?highlight=${encodeURIComponent(userId)}`,
+          } as AdminOrderMenuItem,
+        ]
+      : []),
     { type: "separator", key: "sep1" },
-    ...(order.status !== "cancelled" && order.status !== "refunded" ?
-      [
-        {
-          key: "cancel",
-          label: "Cancel order",
-          icon: Ban,
-          danger: true,
-          onSelect: () => setCancelModalOpen(true),
-        } as AdminOrderMenuItem,
-      ]
-    : []),
+    ...(order.status !== "cancelled" && order.status !== "refunded"
+      ? [
+          {
+            key: "cancel",
+            label: "Cancel order",
+            icon: Ban,
+            danger: true,
+            onSelect: () => setCancelModalOpen(true),
+          } as AdminOrderMenuItem,
+        ]
+      : []),
     {
       key: "delete",
       label: "Delete order",
@@ -443,474 +465,553 @@ export default function AdminOrderDetailsPage() {
   const ChannelIcon = channel?.icon;
 
   return (
-    <div className='min-h-full bg-[#f6f6f8] pb-16'>
+    <div style={{ minHeight: "100%", paddingBottom: "var(--spacing-10, 40px)" }}>
       {/* ── Command bar ───────────────────────────────────────────── */}
-      <div className='sticky top-0 z-30 bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/75 border-b border-gray-200'>
-        <div className='max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8'>
-          <div className='py-3 flex flex-wrap items-center gap-x-4 gap-y-3'>
-            <Link
-              href='/admin/orders'
-              className='inline-flex items-center gap-1.5 h-9 px-2.5 -ml-2.5 rounded-lg text-sm font-semibold text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors'
+      <div
+        className="astryx-sticky-surface astryx-header-reveal"
+        style={{
+          position: "sticky",
+          top: 0,
+          zIndex: 30,
+          backgroundColor: "var(--color-background-surface)",
+          borderBottom: "1px solid var(--color-border)",
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 1440,
+            marginInline: "auto",
+            paddingInline: "clamp(1rem, 2vw, 2rem)",
+          }}
+        >
+          <div style={{ paddingBlock: "var(--spacing-3, 12px)" }}>
+            <Stack
+              direction="horizontal"
+              vAlign="center"
+              hAlign="between"
+              gap={4}
+              wrap="wrap"
             >
-              <ArrowLeft className='h-4 w-4' />
-              <span className='hidden sm:inline'>Orders</span>
-            </Link>
-            <ChevronRight className='h-4 w-4 text-gray-300 hidden sm:block -ml-3' />
-
-            <div className='min-w-0 flex-1'>
-              <div className='flex flex-wrap items-center gap-2'>
-                <h1 className='font-serif text-xl sm:text-2xl font-bold text-gray-900 tracking-tight leading-none'>
-                  {order.orderNumber}
-                </h1>
-                <OrderStatusBadge status={order.status} />
-                <PaymentStatusBadge
-                  status={order.paymentStatus}
-                  order={order}
-                  size='sm'
-                />
-                {channel && ChannelIcon ?
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-full ring-1 ring-inset px-2 py-0.5 text-[11px] font-semibold",
-                      channel.cls,
-                    )}
-                  >
-                    <ChannelIcon className='h-3 w-3' /> {channel.label}
-                  </span>
-                : null}
-              </div>
-              <p className='text-xs text-gray-500 mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5'>
-                <span>Placed {formatDateTime(order.createdAt)}</span>
-                <span className='text-gray-300'>·</span>
-                <span>{timeAgo(order.createdAt)}</span>
-                <span className='text-gray-300'>·</span>
-                <span>
-                  {lineCount} line{lineCount === 1 ? "" : "s"}, {qty} pc
-                  {qty === 1 ? "" : "s"}
-                </span>
-                <span className='text-gray-300'>·</span>
-                <span className='font-semibold text-gray-700 tabular-nums'>
-                  {formatPrice(order.total)}
-                </span>
-              </p>
-            </div>
-
-            <div className='flex flex-wrap items-center gap-2 ml-auto'>
-              <AdminAiExplainButton
-                kind='order'
-                orderId={order._id}
-                label='AI explain'
-              />
-              <OrderReviewInvitePanel
-                orderId={order._id}
-                className='h-9 py-0'
-              />
-              <AdminOrderMenu
-                trigger={<MoreHorizontal className='h-4 w-4' />}
-                chevron={false}
-                items={moreMenu}
-                triggerClassName='w-9 px-0 justify-center'
-                width='w-64'
-              />
-              <AdminOrderMenu
-                trigger={
-                  <>
-                    <span
-                      className={cn(
-                        "h-2 w-2 rounded-full",
-                        orderStatusMeta(order.status).dot,
-                      )}
-                    />
-                    Status
-                  </>
-                }
-                items={statusMenu}
-                disabled={updating}
-                width='w-64'
-              />
-              {next ?
+              <HStack gap={3} vAlign="center" style={{ minWidth: 0, flex: "1 1 280px" }}>
                 <Button
-                  type='button'
-                  variant='brand'
-                  className='rounded-xl h-9 gap-1.5 shadow-sm'
-                  loading={updating}
-                  onClick={() => void applyStatus(next.status)}
-                >
-                  {next.label} <ArrowRight className='h-4 w-4' />
-                </Button>
-              : null}
-            </div>
+                  label="Orders"
+                  variant="ghost"
+                  size="sm"
+                  icon={<Icon icon={ArrowLeft as IconType} size="sm" />}
+                  href="/admin/orders"
+                  as={Link}
+                />
+                <span className="hidden sm:inline-flex" style={{ color: "var(--color-text-disabled)" }}>
+                  <Icon icon={ChevronRight as IconType} size="sm" />
+                </span>
+                <VStack gap={1} style={{ minWidth: 0 }}>
+                  <HStack gap={2} vAlign="center" wrap="wrap">
+                    <Heading level={1} color="primary" style={{ lineHeight: 1.15 }}>
+                      {order.orderNumber}
+                    </Heading>
+                    <OrderStatusBadge status={order.status} />
+                    <PaymentStatusBadge
+                      status={order.paymentStatus}
+                      order={order}
+                      size="sm"
+                    />
+                    {channel && ChannelIcon ? (
+                      <Badge
+                        variant={channel.variant}
+                        icon={<Icon icon={ChannelIcon as IconType} size="xsm" />}
+                        label={channel.label}
+                      />
+                    ) : null}
+                  </HStack>
+                  <HStack gap={2} vAlign="center" wrap="wrap">
+                    <Text type="supporting" color="secondary">
+                      Placed {formatDateTime(order.createdAt)}
+                    </Text>
+                    <Text type="supporting" color="disabled">·</Text>
+                    <Text type="supporting" color="secondary">
+                      {timeAgo(order.createdAt)}
+                    </Text>
+                    <Text type="supporting" color="disabled">·</Text>
+                    <Text type="supporting" color="secondary">
+                      {lineCount} line{lineCount === 1 ? "" : "s"}, {qty} pc
+                      {qty === 1 ? "" : "s"}
+                    </Text>
+                    <Text type="supporting" color="disabled">·</Text>
+                    <Text
+                      type="supporting"
+                      color="primary"
+                      weight="semibold"
+                      hasTabularNumbers
+                    >
+                      {formatPrice(order.total)}
+                    </Text>
+                  </HStack>
+                </VStack>
+              </HStack>
+
+              <HStack gap={2} vAlign="center" wrap="wrap" style={{ flexShrink: 0 }}>
+                <AdminAiExplainButton
+                  kind="order"
+                  orderId={order._id}
+                  label="AI explain"
+                />
+                <OrderReviewInvitePanel
+                  orderId={order._id}
+                  className="h-9 py-0"
+                />
+                <AdminOrderMenu
+                  trigger={<MoreHorizontal className="h-4 w-4" />}
+                  chevron={false}
+                  items={moreMenu}
+                  triggerClassName="w-9 px-0 justify-center"
+                  width="w-64"
+                />
+                <AdminOrderMenu
+                  trigger={
+                    <>
+                      <span
+                        className={cn(
+                          "h-2 w-2 rounded-full",
+                          orderStatusMeta(order.status).dot,
+                        )}
+                      />
+                      Status
+                    </>
+                  }
+                  items={statusMenu}
+                  disabled={updating}
+                  width="w-64"
+                />
+                {next ? (
+                  <Button
+                    label={next.label}
+                    variant="primary"
+                    size="sm"
+                    isLoading={updating}
+                    endContent={<Icon icon={ArrowRight as IconType} size="sm" />}
+                    onClick={() => void applyStatus(next.status)}
+                  />
+                ) : null}
+              </HStack>
+            </Stack>
           </div>
 
           {/* section jump links */}
           <nav
-            aria-label='Sections'
-            className='hidden lg:flex items-center gap-1 -mb-px overflow-x-auto'
+            aria-label="Sections"
+            className="hidden lg:flex"
+            style={{
+              alignItems: "center",
+              gap: "var(--spacing-3, 12px)",
+              paddingBottom: "var(--spacing-2, 8px)",
+              overflowX: "auto",
+            }}
           >
             {SECTION_LINKS.map((s) => (
-              <a
-                key={s.id}
-                href={`#${s.id}`}
-                className='px-2.5 py-2 text-xs font-semibold text-gray-500 hover:text-gray-900 border-b-2 border-transparent hover:border-brand-400 transition-colors whitespace-nowrap'
-              >
-                {s.label}
-              </a>
+              <AstryxLink key={s.id} href={`#${s.id}`}>
+                <Text type="supporting" weight="medium" color="secondary">
+                  {s.label}
+                </Text>
+              </AstryxLink>
             ))}
           </nav>
         </div>
       </div>
 
-      <div className='max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6'>
-        {/* ── Alerts ──────────────────────────────────────────────── */}
-        {order.paymentStatus === "failed" && order.status !== "cancelled" ?
-          <Alert tone='red' icon={XCircle} title='Payment failed'>
-            The customer’s payment did not go through. Do not ship until payment
-            is confirmed or the order is re-placed.
-          </Alert>
-        : null}
+      <div
+        className="astryx-admin-page"
+        style={{ maxWidth: 1440, paddingTop: "var(--spacing-5, 20px)" }}
+      >
+        <VStack gap={5}>
+          {/* ── Alerts ──────────────────────────────────────────────── */}
+          {order.paymentStatus === "failed" && order.status !== "cancelled" ? (
+            <OrderBanner
+              status="error"
+              icon={XCircle}
+              title="Payment failed"
+              description="The customer’s payment did not go through. Do not ship until payment is confirmed or the order is re-placed."
+            />
+          ) : null}
 
-        {order.status === "cancelled" &&
-        order.paymentMethod === "cod" &&
-        (order.paymentStatus === "failed" || order.paymentStatus === "pending") ?
-          <Alert tone='slate' icon={Ban} title='COD cancelled — no collection'>
-            Cash was not collected for this order. No refund step is needed.
-            Payment shows as: {getPaymentDisplay(order).label}.
-          </Alert>
-        : null}
+          {order.status === "cancelled" &&
+          order.paymentMethod === "cod" &&
+          (order.paymentStatus === "failed" ||
+            order.paymentStatus === "pending") ? (
+            <OrderBanner
+              status="info"
+              icon={Ban}
+              title="COD cancelled — no collection"
+              description={`Cash was not collected for this order. No refund step is needed. Payment shows as: ${getPaymentDisplay(order).label}.`}
+            />
+          ) : null}
 
-        {cancellationInfo?.reason || cancellationInfo?.initiatedBy ?
-          <Alert
-            tone={cancellationInfo.initiatedBy === "admin" ? "slate" : "amber"}
-            icon={Ban}
-            title={
-              cancellationInfo.initiatedBy === "admin" ?
-                "Cancelled by admin team"
-              : cancellationInfo.initiatedBy === "customer" ?
-                "Cancelled by customer"
-              : "Order cancelled"
-            }
-          >
-            {cancellationInfo.reason ?
-              <span className='whitespace-pre-wrap'>
-                {cancellationInfo.reason}
-              </span>
-            : "No reason recorded."}
-          </Alert>
-        : null}
+          {cancellationInfo?.reason || cancellationInfo?.initiatedBy ? (
+            <OrderBanner
+              status={cancellationInfo.initiatedBy === "admin" ? "info" : "warning"}
+              icon={Ban}
+              title={
+                cancellationInfo.initiatedBy === "admin"
+                  ? "Cancelled by admin team"
+                  : cancellationInfo.initiatedBy === "customer"
+                    ? "Cancelled by customer"
+                    : "Order cancelled"
+              }
+              description={
+                cancellationInfo.reason ? (
+                  <span style={{ whiteSpace: "pre-wrap" }}>
+                    {cancellationInfo.reason}
+                  </span>
+                ) : (
+                  "No reason recorded."
+                )
+              }
+            />
+          ) : null}
 
-        {needsRazorpayRefund ?
-          <Alert
-            tone='red'
-            icon={IndianRupee}
-            title='Refund required - paid online order was cancelled'
-            action={
-              <Button
-                type='button'
-                className='rounded-xl bg-red-600 hover:bg-red-700 text-white shrink-0 gap-1.5'
-                onClick={() => setRefundModalOpen(true)}
-              >
-                <Undo2 className='h-4 w-4' /> Refund{" "}
-                {formatPrice(maxRefundable)}
-              </Button>
-            }
-          >
-            Customer paid via Razorpay. Process the refund back to the original
-            payment method in one step.
-          </Alert>
-        : null}
+          {needsRazorpayRefund ? (
+            <OrderBanner
+              status="error"
+              icon={IndianRupee}
+              title="Refund required - paid online order was cancelled"
+              description="Customer paid via Razorpay. Process the refund back to the original payment method in one step."
+              endContent={
+                <Button
+                  label={`Refund ${formatPrice(maxRefundable)}`}
+                  variant="destructive"
+                  size="sm"
+                  icon={<Icon icon={Undo2 as IconType} size="sm" />}
+                  onClick={() => setRefundModalOpen(true)}
+                />
+              }
+            />
+          ) : null}
 
-        {needsCodCancelRefund ?
-          <Alert
-            tone='red'
-            icon={IndianRupee}
-            title='Refund required - COD was collected then order cancelled'
-            action={
-              <Button
-                type='button'
-                className='rounded-xl bg-red-600 hover:bg-red-700 text-white shrink-0 gap-1.5'
-                onClick={() => setRefundModalOpen(true)}
-              >
-                <Undo2 className='h-4 w-4' /> Refund{" "}
-                {formatPrice(maxRefundable)}
-              </Button>
-            }
-          >
-            Courier COD was marked paid. Send refund manually (UPI / bank / cash).
-          </Alert>
-        : null}
+          {needsCodCancelRefund ? (
+            <OrderBanner
+              status="error"
+              icon={IndianRupee}
+              title="Refund required - COD was collected then order cancelled"
+              description="Courier COD was marked paid. Send refund manually (UPI / bank / cash)."
+              endContent={
+                <Button
+                  label={`Refund ${formatPrice(maxRefundable)}`}
+                  variant="destructive"
+                  size="sm"
+                  icon={<Icon icon={Undo2 as IconType} size="sm" />}
+                  onClick={() => setRefundModalOpen(true)}
+                />
+              }
+            />
+          ) : null}
 
-        {order.returnStatus === "requested" ?
-          <Alert
-            tone='amber'
-            icon={Undo2}
-            title='Return requested - needs a decision'
-            action={
-              <a
-                href='#return'
-                className='inline-flex items-center gap-1 text-sm font-semibold text-amber-900 hover:underline shrink-0'
-              >
-                Review <ArrowRight className='h-4 w-4' />
-              </a>
-            }
-          >
-            {order.returnRequest?.reason ||
-              "Customer asked to return this order."}
-          </Alert>
-        : null}
+          {order.returnStatus === "requested" ? (
+            <OrderBanner
+              status="warning"
+              icon={Undo2}
+              title="Return requested - needs a decision"
+              description={
+                order.returnRequest?.reason ||
+                "Customer asked to return this order."
+              }
+              endContent={
+                <Button
+                  label="Review"
+                  variant="secondary"
+                  size="sm"
+                  href="#return"
+                  endContent={<Icon icon={ArrowRight as IconType} size="sm" />}
+                />
+              }
+            />
+          ) : null}
 
-        {order.returnStatus === "approved" || order.returnStatus === "picked_up" ?
-          <Alert
-            tone='amber'
-            icon={Undo2}
-            title={
-              order.returnStatus === "approved" ?
-                "Return approved - arrange pickup"
-              : "Return picked up - mark received when it arrives"
-            }
-            action={
-              <a
-                href='#return'
-                className='inline-flex items-center gap-1 text-sm font-semibold text-amber-900 hover:underline shrink-0'
-              >
-                Next step <ArrowRight className='h-4 w-4' />
-              </a>
-            }
-          >
-            Refund unlocks only after the item is received and inspected at the
-            warehouse.
-          </Alert>
-        : null}
+          {order.returnStatus === "approved" ||
+          order.returnStatus === "picked_up" ? (
+            <OrderBanner
+              status="warning"
+              icon={Undo2}
+              title={
+                order.returnStatus === "approved"
+                  ? "Return approved - arrange pickup"
+                  : "Return picked up - mark received when it arrives"
+              }
+              description="Refund unlocks only after the item is received and inspected at the warehouse."
+              endContent={
+                <Button
+                  label="Next step"
+                  variant="secondary"
+                  size="sm"
+                  href="#return"
+                  endContent={<Icon icon={ArrowRight as IconType} size="sm" />}
+                />
+              }
+            />
+          ) : null}
 
-        {returnReceivedAwaitingRefund ?
-          <Alert
-            tone='emerald'
-            icon={Undo2}
-            title='Return received - refund pending'
-            action={
-              <Button
-                type='button'
-                className='rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white shrink-0 gap-1.5'
-                onClick={() => setRefundModalOpen(true)}
-              >
-                Process refund
-              </Button>
-            }
-          >
-            Eligible amount {formatPrice(maxRefundable)} (shipping / COD fees
-            retained).
-          </Alert>
-        : null}
+          {returnReceivedAwaitingRefund ? (
+            <OrderBanner
+              status="success"
+              icon={Undo2}
+              title="Return received - refund pending"
+              description={`Eligible amount ${formatPrice(maxRefundable)} (shipping / COD fees retained).`}
+              endContent={
+                <Button
+                  label="Process refund"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setRefundModalOpen(true)}
+                />
+              }
+            />
+          ) : null}
 
-        {order.delhivery?.rtoDetected && order.status !== "delivered" ?
-          <Alert
-            tone='red'
-            icon={AlertTriangle}
-            title='RTO detected by Delhivery'
-          >
-            The parcel is returning to origin. Check the courier status and
-            contact the customer before re-dispatch.
-          </Alert>
-        : null}
+          {order.delhivery?.rtoDetected && order.status !== "delivered" ? (
+            <OrderBanner
+              status="error"
+              icon={AlertTriangle}
+              title="RTO detected by Delhivery"
+              description="The parcel is returning to origin. Check the courier status and contact the customer before re-dispatch."
+            />
+          ) : null}
 
-        {highlightNewB2b && isB2b && !taxId ?
-          <Alert
-            tone='emerald'
-            icon={Receipt}
-            title='B2B order saved'
-            action={
-              <a
-                href='#documents'
-                className='inline-flex items-center gap-1 text-sm font-semibold text-emerald-900 hover:underline shrink-0'
-              >
-                Create GST invoice <ArrowRight className='h-4 w-4' />
-              </a>
-            }
-          >
-            The GST tax invoice uses its own <b>INV-</b> number, separate from
-            order <b>{order.orderNumber}</b>.
-          </Alert>
-        : null}
-
-        {/* ── Summary strip ───────────────────────────────────────── */}
-        <div className='grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3'>
-          <Stat
-            icon={IndianRupee}
-            label='Order value'
-            value={formatPrice(order.total)}
-            sub={paymentMethodLabel(order.paymentMethod)}
-            emphasis
-          />
-          <Stat
-            icon={Package}
-            label='Items'
-            value={`${qty} pc${qty === 1 ? "" : "s"}`}
-            sub={`${lineCount} line${lineCount === 1 ? "" : "s"}${order.discount > 0 ? ` · −${formatPrice(order.discount)} off` : ""}`}
-          />
-          <Stat
-            icon={Truck}
-            label='Fulfilment'
-            value={
-              order.offlineMeta?.fulfillment === "offline_handover" ?
-                "Offline handover"
-              : order.trackingNumber ?
-                order.shippingCarrier || "Courier"
-              : "Not shipped"
-            }
-            sub={
-              order.trackingNumber ?
-                <span className='font-mono'>{order.trackingNumber}</span>
-              : order.delhivery?.shipmentCreatedAt ?
-                "Delhivery manifest created"
-              : orderStatusMeta(order.status).label
-            }
-          />
-          <Stat
-            icon={UserIcon}
-            label='Customer'
-            value={user?.name || order.shippingAddress?.name || "-"}
-            sub={
-              <span className='inline-flex items-center gap-1.5 min-w-0'>
-                <CustomerSegmentBadge segment={customerSegment} />
-                <span className='truncate'>
-                  {user?.email || user?.phone || ""}
+          {highlightNewB2b && isB2b && !taxId ? (
+            <OrderBanner
+              status="success"
+              icon={Receipt}
+              title="B2B order saved"
+              description={
+                <span>
+                  The GST tax invoice uses its own <b>INV-</b> number, separate
+                  from order <b>{order.orderNumber}</b>.
                 </span>
-              </span>
-            }
-          />
-          <Stat
-            icon={CalendarClock}
-            label='Timing'
-            value={
-              order.deliveredAt ? `Delivered ${timeAgo(order.deliveredAt)}`
-              : order.shippedAt ?
-                `Shipped ${timeAgo(order.shippedAt)}`
-              : `Placed ${timeAgo(order.createdAt)}`
-            }
-            sub={
-              (
+              }
+              endContent={
+                <Button
+                  label="Create GST invoice"
+                  variant="secondary"
+                  size="sm"
+                  href="#documents"
+                  endContent={<Icon icon={ArrowRight as IconType} size="sm" />}
+                />
+              }
+            />
+          ) : null}
+
+          {/* ── Summary strip ───────────────────────────────────────── */}
+          <div
+            className="astryx-stats-strip-5"
+            style={{ gap: "var(--spacing-3, 12px)" }}
+          >
+            <SummaryStat
+              icon={IndianRupee}
+              label="Order value"
+              value={formatPrice(order.total)}
+              sub={paymentMethodLabel(order.paymentMethod)}
+              emphasis
+              index={0}
+            />
+            <SummaryStat
+              icon={Package}
+              label="Items"
+              value={`${qty} pc${qty === 1 ? "" : "s"}`}
+              sub={`${lineCount} line${lineCount === 1 ? "" : "s"}${order.discount > 0 ? ` · −${formatPrice(order.discount)} off` : ""}`}
+              index={1}
+            />
+            <SummaryStat
+              icon={Truck}
+              label="Fulfilment"
+              value={
+                order.offlineMeta?.fulfillment === "offline_handover"
+                  ? "Offline handover"
+                  : order.trackingNumber
+                    ? order.shippingCarrier || "Courier"
+                    : "Not shipped"
+              }
+              sub={
+                order.trackingNumber ? (
+                  <Text type="code" color="secondary" as="span">
+                    {order.trackingNumber}
+                  </Text>
+                ) : order.delhivery?.shipmentCreatedAt ? (
+                  "Delhivery manifest created"
+                ) : (
+                  orderStatusMeta(order.status).label
+                )
+              }
+              index={2}
+            />
+            <SummaryStat
+              icon={UserIcon}
+              label="Customer"
+              value={user?.name || order.shippingAddress?.name || "-"}
+              sub={
+                <HStack gap={1.5} vAlign="center" style={{ minWidth: 0 }}>
+                  <CustomerSegmentBadge segment={customerSegment} />
+                  <span
+                    style={{
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {user?.email || user?.phone || ""}
+                  </span>
+                </HStack>
+              }
+              index={3}
+            />
+            <SummaryStat
+              icon={CalendarClock}
+              label="Timing"
+              value={
+                order.deliveredAt
+                  ? `Delivered ${timeAgo(order.deliveredAt)}`
+                  : order.shippedAt
+                    ? `Shipped ${timeAgo(order.shippedAt)}`
+                    : `Placed ${timeAgo(order.createdAt)}`
+              }
+              sub={
                 typeof order.delhivery?.estimatedTatDays === "number" &&
                 !order.deliveredAt
-              ) ?
-                `ETA ~${order.delhivery.estimatedTatDays} days`
-              : formatDateTime(
-                  order.deliveredAt || order.shippedAt || order.createdAt,
-                )
-            }
-          />
-        </div>
-
-        {/* ── Workspace grid ──────────────────────────────────────── */}
-        <div className='grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] gap-6 items-start'>
-          {/* Main column */}
-          <div className='space-y-6 min-w-0'>
-            <AdminOrderInitiateReturnCard order={order} onUpdated={setOrder} />
-
-            <AdminOrderReturnCard
-              order={order}
-              onUpdated={setOrder}
-              onProcessRefund={() => setRefundModalOpen(true)}
-            />
-
-            <AdminOrderItemsCard
-              order={order}
-              onZoom={setZoomedImage}
-              onLineCostSaved={(idx, saved) =>
-                setOrder((prev) => {
-                  if (!prev) return prev;
-                  const items = [...(prev.items ?? [])];
-                  const line = items[idx];
-                  if (!line) return prev;
-                  items[idx] = { ...line, costAtSale: saved };
-                  return { ...prev, items };
-                })
+                  ? `ETA ~${order.delhivery.estimatedTatDays} days`
+                  : formatDateTime(
+                      order.deliveredAt || order.shippedAt || order.createdAt,
+                    )
               }
+              index={4}
             />
-
-            <AdminOrderCustomGiftCard order={order} />
-
-            {order.offlineMeta?.fulfillment !== "offline_handover" ?
-              <AdminDelhiveryAutomationCard
-                order={order}
-                orderId={id}
-                onRefresh={refreshSilent}
-              />
-            : null}
-
-            <AdminOrderLifecycleTimeline order={order} />
-
-            <AdminOrderActivityLog order={order} />
           </div>
 
-          {/* Sidebar */}
-          <aside className='space-y-6 min-w-0 lg:self-start'>
-            <AdminOrderCustomerCard
-              order={order}
-              customerSegment={customerSegment}
-            />
+          {/* ── Workspace grid ──────────────────────────────────────── */}
+          <div className="astryx-grid-asymmetric-2-1" style={{ alignItems: "start" }}>
+            {/* Main column */}
+            <VStack gap={5} style={{ minWidth: 0 }}>
+              <AdminOrderInitiateReturnCard order={order} onUpdated={setOrder} />
 
-            {guestCheckout ?
-              <AdminGuestCheckoutPanel
-                meta={guestCheckout}
-                onUpdated={refreshSilent}
+              <AdminOrderReturnCard
+                order={order}
+                onUpdated={setOrder}
+                onProcessRefund={() => setRefundModalOpen(true)}
               />
-            : null}
 
-            <AdminOrderPaymentCard
-              order={order}
-              refundCtaVisible={
-                needsRazorpayRefund ||
-                needsCodCancelRefund ||
-                returnReceivedAwaitingRefund
-              }
-              onProcessRefund={() => setRefundModalOpen(true)}
-            />
+              <AdminOrderItemsCard
+                order={order}
+                onZoom={setZoomedImage}
+                onLineCostSaved={(idx, saved) =>
+                  setOrder((prev) => {
+                    if (!prev) return prev;
+                    const items = [...(prev.items ?? [])];
+                    const line = items[idx];
+                    if (!line) return prev;
+                    items[idx] = { ...line, costAtSale: saved };
+                    return { ...prev, items };
+                  })
+                }
+              />
 
-            <AdminOrderTrackingCard
-              order={order}
-              onEdit={() => setTrackingModalOpen(true)}
-            />
+              <AdminOrderCustomGiftCard order={order} />
 
-            <AdminOrderDocumentsCard order={order} onOrderUpdated={setOrder} />
+              {order.offlineMeta?.fulfillment !== "offline_handover" ? (
+                <AdminDelhiveryAutomationCard
+                  order={order}
+                  orderId={id}
+                  onRefresh={refreshSilent}
+                />
+              ) : null}
 
-            <AdminOrderCustomerCommsPanel
-              order={order}
-              customerSegment={customerSegment}
-              onRefresh={refreshSilent}
-            />
+              <AdminOrderLifecycleTimeline order={order} />
 
-            <OrderMarketingAttributionCard
-              attribution={order.marketingAttribution}
-            />
-          </aside>
-        </div>
+              <AdminOrderActivityLog order={order} />
+            </VStack>
+
+            {/* Sidebar */}
+            <aside style={{ minWidth: 0 }}>
+              <VStack gap={5}>
+                <AdminOrderCustomerCard
+                  order={order}
+                  customerSegment={customerSegment}
+                />
+
+                {guestCheckout ? (
+                  <AdminGuestCheckoutPanel
+                    meta={guestCheckout}
+                    onUpdated={refreshSilent}
+                  />
+                ) : null}
+
+                <AdminOrderPaymentCard
+                  order={order}
+                  refundCtaVisible={
+                    needsRazorpayRefund ||
+                    needsCodCancelRefund ||
+                    returnReceivedAwaitingRefund
+                  }
+                  onProcessRefund={() => setRefundModalOpen(true)}
+                />
+
+                <AdminOrderTrackingCard
+                  order={order}
+                  onEdit={() => setTrackingModalOpen(true)}
+                />
+
+                <AdminOrderDocumentsCard order={order} onOrderUpdated={setOrder} />
+
+                <AdminOrderCustomerCommsPanel
+                  order={order}
+                  customerSegment={customerSegment}
+                  onRefresh={refreshSilent}
+                />
+
+                <OrderMarketingAttributionCard
+                  attribution={order.marketingAttribution}
+                />
+              </VStack>
+            </aside>
+          </div>
+        </VStack>
       </div>
 
       {/* ── Overlays ────────────────────────────────────────────────── */}
-      {zoomedImage ?
-        <div
-          className='fixed inset-0 z-[80] flex items-center justify-center bg-navy-900/90 backdrop-blur-sm p-4'
-          onClick={() => setZoomedImage(null)}
-        >
-          <div className='relative max-w-4xl max-h-[90vh] w-full h-full'>
-            <button
-              type='button'
-              onClick={() => setZoomedImage(null)}
-              className='absolute -top-2 -right-2 md:-top-4 md:-right-4 bg-white/10 hover:bg-white/20 text-white rounded-full p-2 backdrop-blur-md transition-colors z-10'
-              aria-label='Close'
-            >
-              <XCircle className='h-6 w-6' />
-            </button>
-            <Image
-              src={zoomedImage}
-              alt='Zoomed product'
-              fill
-              className='object-contain'
+      <Dialog
+        isOpen={Boolean(zoomedImage)}
+        onOpenChange={(open) => {
+          if (!open) setZoomedImage(null);
+        }}
+        purpose="info"
+        width={900}
+        padding={0}
+      >
+        <VStack gap={0}>
+          <div style={{ padding: "var(--spacing-3, 12px) var(--spacing-4, 16px)" }}>
+            <DialogHeader
+              title="Zoomed product"
+              onOpenChange={(open) => {
+                if (!open) setZoomedImage(null);
+              }}
             />
           </div>
-        </div>
-      : null}
+          <Divider />
+          <div
+            style={{
+              position: "relative",
+              width: "100%",
+              height: "70vh",
+              backgroundColor: "var(--color-background-muted)",
+            }}
+          >
+            {zoomedImage ? (
+              <Image
+                src={zoomedImage}
+                alt="Zoomed product"
+                fill
+                style={{ objectFit: "contain" }}
+              />
+            ) : null}
+          </div>
+        </VStack>
+      </Dialog>
 
-      {cancelModalOpen ?
+      {cancelModalOpen ? (
         <AdminCancelOrderModal
           order={order}
           open={cancelModalOpen}
@@ -920,7 +1021,7 @@ export default function AdminOrderDetailsPage() {
           }}
           onConfirm={(reason) => void confirmCancel(reason)}
         />
-      : null}
+      ) : null}
 
       <AdminOrderTrackingModal
         order={order}
@@ -941,130 +1042,113 @@ export default function AdminOrderDetailsPage() {
 
 /* ── local presentational pieces ─────────────────────────────────────── */
 
-function Stat({
-  icon: Icon,
+function SummaryStat({
+  icon: IconComp,
   label,
   value,
   sub,
   emphasis,
+  index,
 }: {
   icon: typeof Package;
   label: string;
   value: React.ReactNode;
   sub?: React.ReactNode;
   emphasis?: boolean;
+  index: number;
 }) {
   return (
-    <div
-      className={cn(
-        "rounded-2xl border px-4 py-3.5 min-w-0 flex items-start gap-3",
-        emphasis ?
-          "border-navy-800 bg-gradient-to-br from-navy-900 to-navy-800 text-white shadow-[0_12px_30px_-16px_rgba(20,25,47,0.6)]"
-        : "border-gray-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]",
-      )}
-    >
-      <span
+    <AstryxAnimatedItem index={index}>
+      <Card
+        padding={4}
         className={cn(
-          "h-9 w-9 rounded-xl flex items-center justify-center shrink-0",
-          emphasis ? "bg-white/10 text-brand-200" : "bg-gray-100 text-gray-600",
+          "astryx-interactive-card",
+          emphasis && "astryx-spotlight-card",
         )}
+        style={{ height: "100%", minWidth: 0 }}
       >
-        <Icon className='h-4 w-4' />
-      </span>
-      <div className='min-w-0 flex-1'>
-        <p
-          className={cn(
-            "text-[10px] font-bold uppercase tracking-[0.14em]",
-            emphasis ? "text-brand-200/90" : "text-gray-400",
-          )}
-        >
-          {label}
-        </p>
-        <p
-          className={cn(
-            "text-base font-bold leading-tight mt-0.5 truncate tabular-nums",
-            emphasis ? "text-white" : "text-gray-900",
-          )}
-        >
-          {value}
-        </p>
-        {sub ?
-          <p
-            className={cn(
-              "text-[11px] mt-0.5 truncate",
-              emphasis ? "text-white/70" : "text-gray-500",
-            )}
+        <HStack gap={3} vAlign="start" style={{ minWidth: 0 }}>
+          <span
+            className="astryx-card-icon"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 34,
+              height: 34,
+              borderRadius: "var(--radius-element, 8px)",
+              backgroundColor: "var(--color-background-muted)",
+              border: "1px solid var(--color-border)",
+              color: emphasis
+                ? "var(--color-text-primary)"
+                : "var(--color-text-secondary)",
+              flexShrink: 0,
+            }}
           >
-            {sub}
-          </p>
-        : null}
-      </div>
-    </div>
+            <Icon icon={IconComp as IconType} size="sm" />
+          </span>
+          <VStack gap={0.5} style={{ minWidth: 0, flex: 1 }}>
+            <Text type="supporting" weight="medium" color="secondary">
+              {label}
+            </Text>
+            <Text
+              type="body"
+              weight="semibold"
+              color="primary"
+              hasTabularNumbers
+              style={{
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {value}
+            </Text>
+            {sub ? (
+              <Text
+                type="supporting"
+                color="secondary"
+                as="div"
+                style={{
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {sub}
+              </Text>
+            ) : null}
+          </VStack>
+        </HStack>
+      </Card>
+    </AstryxAnimatedItem>
   );
 }
 
-const ALERT_TONE = {
-  red: {
-    wrap: "border-red-200 bg-gradient-to-r from-red-50 via-white to-white",
-    icon: "bg-red-100 text-red-700",
-    title: "text-red-950",
-    body: "text-red-900/90",
-  },
-  amber: {
-    wrap: "border-amber-200 bg-gradient-to-r from-amber-50 via-white to-white",
-    icon: "bg-amber-100 text-amber-800",
-    title: "text-amber-950",
-    body: "text-amber-900/90",
-  },
-  emerald: {
-    wrap: "border-emerald-200 bg-gradient-to-r from-emerald-50 via-white to-white",
-    icon: "bg-emerald-100 text-emerald-800",
-    title: "text-emerald-950",
-    body: "text-emerald-900/90",
-  },
-  slate: {
-    wrap: "border-slate-200 bg-gradient-to-r from-slate-50 via-white to-white",
-    icon: "bg-slate-200 text-slate-700",
-    title: "text-slate-900",
-    body: "text-slate-700",
-  },
-} as const;
-
-function Alert({
-  tone,
-  icon: Icon,
+function OrderBanner({
+  status,
+  icon: IconComp,
   title,
-  children,
-  action,
+  description,
+  endContent,
 }: {
-  tone: keyof typeof ALERT_TONE;
+  status: BannerStatus;
   icon: typeof Package;
-  title: string;
-  children: React.ReactNode;
-  action?: React.ReactNode;
+  title: React.ReactNode;
+  description?: React.ReactNode;
+  endContent?: React.ReactNode;
 }) {
-  const t = ALERT_TONE[tone];
   return (
-    <div
-      role='status'
-      className={cn(
-        "rounded-2xl border p-4 shadow-sm flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4",
-        t.wrap,
-      )}
-    >
-      <span
-        className={cn(
-          "h-9 w-9 rounded-xl flex items-center justify-center shrink-0",
-          t.icon,
-        )}
-      >
-        <Icon className='h-[18px] w-[18px]' />
-      </span>
-      <div className='min-w-0 flex-1'>
-        <p className={cn("text-sm font-bold", t.title)}>{title}</p>
-        <p className={cn("text-sm mt-0.5 leading-snug", t.body)}>{children}</p>
-      </div>
-      {action}
-    </div>
+    <AstryxAnimatedItem index={0}>
+      <Banner
+        status={status}
+        container="card"
+        icon={<Icon icon={IconComp as IconType} size="sm" />}
+        title={title}
+        description={description}
+        endContent={endContent}
+        role="status"
+      />
+    </AstryxAnimatedItem>
   );
 }

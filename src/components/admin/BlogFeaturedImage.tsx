@@ -23,7 +23,7 @@ export default function BlogFeaturedImage({ rows, onSetCover }: Props) {
       <div className='flex items-center gap-2 mb-3'>
         <Star className='w-4 h-4 text-amber-600 fill-amber-500' />
         <h4 className='text-sm font-bold text-gray-900'>Featured Image</h4>
-        <span className='text-[10px] text-amber-700 font-medium uppercase tracking-wide'>
+        <span className='text-xs text-amber-700 font-medium'>
           Displays in article header
         </span>
       </div>
@@ -37,7 +37,7 @@ export default function BlogFeaturedImage({ rows, onSetCover }: Props) {
               alt='Featured cover'
               className='w-full h-full object-cover'
             />
-            <span className='absolute top-2 left-2 text-[10px] font-bold uppercase bg-amber-500 text-white px-2 py-0.5 rounded-full'>
+            <span className='absolute top-2 left-2 text-xs font-bold bg-amber-500 text-white px-2 py-0.5 rounded-full'>
               Cover
             </span>
           </div>
@@ -64,7 +64,7 @@ export default function BlogFeaturedImage({ rows, onSetCover }: Props) {
 
       {rows.length > 1 && (
         <div className='mt-4 pt-4 border-t border-amber-100'>
-          <p className='text-[10px] font-bold uppercase text-gray-500 mb-2'>
+          <p className='text-xs font-bold text-gray-500 mb-2'>
             Change featured image
           </p>
           <div className='flex flex-wrap gap-2'>
@@ -76,7 +76,7 @@ export default function BlogFeaturedImage({ rows, onSetCover }: Props) {
                   key={i}
                   type='button'
                   onClick={() => onSetCover(i)}
-                  className={`relative w-14 h-14 rounded-lg overflow-hidden border-2 transition-all ${
+                  className={`relative w-14 h-14 rounded-lg overflow-hidden border-2 transition-colors ${
                     isCover ?
                       "border-amber-500 ring-2 ring-amber-200"
                     : "border-gray-200 hover:border-amber-300 opacity-80 hover:opacity-100"

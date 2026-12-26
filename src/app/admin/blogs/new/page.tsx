@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import BlogForm from "@/components/admin/BlogForm";
+import { AstryxAnimatedItem, AstryxPageFrame } from "@/components/admin/astryx";
 
 export default function NewBlogPage() {
   const sp = useSearchParams();
@@ -12,8 +13,10 @@ export default function NewBlogPage() {
   };
 
   return (
-    <div className="p-6">
-      <BlogForm prefill={prefill} />
-    </div>
+    <AstryxPageFrame>
+      <AstryxAnimatedItem index={0}>
+        <BlogForm prefill={prefill} />
+      </AstryxAnimatedItem>
+    </AstryxPageFrame>
   );
 }

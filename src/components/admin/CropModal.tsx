@@ -115,7 +115,7 @@ export default function CropModal({
       }}
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[94vh]"
+        className="bg-white rounded-2xl shadow-sm w-full max-w-4xl overflow-hidden flex flex-col max-h-[94vh]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between p-4 border-b border-gray-100 shrink-0">
@@ -197,7 +197,7 @@ export default function CropModal({
 
         <div className="p-4 sm:p-5 bg-gray-50 flex flex-col sm:flex-row items-center gap-4 justify-between shrink-0">
           <div className="flex items-center gap-3 w-full max-w-sm">
-            <span className="text-xs font-bold text-gray-500 uppercase tracking-wider shrink-0">
+            <span className="text-xs font-bold text-gray-500 shrink-0">
               Zoom
             </span>
             <input
@@ -232,7 +232,7 @@ export default function CropModal({
               type="button"
               onClick={createCroppedImage}
               disabled={isProcessing}
-              className="px-6 py-2.5 text-sm font-semibold text-white bg-brand-600 rounded-xl hover:bg-brand-700 shadow-lg shadow-brand-500/30 transition-all disabled:opacity-50 w-full sm:w-auto"
+              className="px-6 py-2.5 text-sm font-semibold text-white bg-brand-600 rounded-xl hover:bg-brand-700 shadow-lg shadow-brand-500/30 transition-colors disabled:opacity-50 w-full sm:w-auto"
             >
               {isProcessing ? "Processing…" : "Crop & Save"}
             </button>

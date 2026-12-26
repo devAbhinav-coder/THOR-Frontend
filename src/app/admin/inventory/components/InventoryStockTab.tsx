@@ -10,18 +10,15 @@ import {
   ChevronRight,
   Pencil,
   Percent,
-  X as XIcon,
+  Search,
+  Info,
 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { inventoryApi, operatingExpensesApi } from "@/lib/api";
 import { formatPrice } from "@/lib/utils";
 import { LOW_STOCK_ALERT_EXCLUSIVE_MAX } from "@/lib/inventoryConstants";
 import toast from "react-hot-toast";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { SearchField } from "@/components/ui/SearchField";
 import AdminCategorySubcategoryFilters from "@/components/admin/shared/AdminCategorySubcategoryFilters";
-import { adminStickyToolbarCls } from "@/components/admin/shared/adminStickyToolbarCls";
 import {
   fetchAdminCatalogCategories,
   fetchAdminCatalogSubcategories,
@@ -45,7 +42,6 @@ import {
 } from "@/lib/inventoryMetrics";
 import { downloadCsv } from "@/lib/csvExport";
 import type { RevenuePeriod } from "@/lib/revenuePeriod";
-import { Info } from "lucide-react";
 import {
   formatSellPriceRange,
   variantCatalogMrp,
@@ -56,6 +52,35 @@ import BulkSellingPriceModal from "./BulkSellingPriceModal";
 import ProductSalesBreakdownModal, {
   type ProductSalesBreakdownTarget,
 } from "@/components/admin/inventory/ProductSalesBreakdownModal";
+import { AstryxSection } from "@/components/admin/astryx";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { Divider } from "@astryxdesign/core/Divider";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import {
+  HStack,
+  Layout,
+  LayoutContent,
+  LayoutFooter,
+  VStack,
+} from "@astryxdesign/core/Layout";
+import { Pagination } from "@astryxdesign/core/Pagination";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from "@astryxdesign/core/Table";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
 
 interface Variant {
   sku: string;
@@ -115,24 +140,30 @@ const REASONS = [
   { value: "opening_stock", label: "Opening Stock" },
 ];
 
+const SORT_OPTIONS = [
+  { value: "-sold", label: "Best sellers" },
+  { value: "-updatedAt", label: "Recently updated" },
+  { value: "-stock", label: "Stock high → low" },
+  { value: "stock", label: "Stock low → high" },
+  { value: "name", label: "Name A–Z" },
+  { value: "-name", label: "Name Z–A" },
+  { value: "category", label: "Category" },
+];
+
+const QUICK_FILTERS = [
+  { id: "all", label: "All" },
+  { id: "premium", label: "Premium" },
+  { id: "sold", label: "With sales" },
+  { id: "low", label: "Low stock" },
+  { id: "out", label: "Out of stock" },
+  { id: "missing_cost", label: "Missing cost" },
+] as const;
+
 function StockBadge({ stock }: { stock: number }) {
-  if (stock === 0)
-    return (
-      <span className='text-xs font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700'>
-        Out
-      </span>
-    );
+  if (stock === 0) return <Badge variant="error" label="Out" />;
   if (stock < LOW_STOCK_ALERT_EXCLUSIVE_MAX)
-    return (
-      <span className='text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700'>
-        {stock} low
-      </span>
-    );
-  return (
-    <span className='text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700'>
-      {stock}
-    </span>
-  );
+    return <Badge variant="warning" label={`${stock} low`} />;
+  return <Badge variant="success" label={String(stock)} />;
 }
 
 function AdjustModal({
@@ -190,146 +221,136 @@ function AdjustModal({
       toast.success("Stock & pricing updated");
       onSaved();
       onClose();
-    } catch (e: any) {
-      toast.error(e?.message || "Failed");
+    } catch (e: unknown) {
+      toast.error((e as { message?: string })?.message || "Failed");
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4'>
-      <div className='bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4'>
-        <div className='flex items-center justify-between'>
-          <h3 className='font-bold text-gray-900'>Adjust Stock</h3>
-          <button
-            onClick={onClose}
-            className='p-1 hover:bg-gray-100 rounded-lg'
-          >
-            <XIcon className='h-4 w-4' />
-          </button>
-        </div>
-        <div className='bg-gray-50 rounded-xl p-3 text-sm'>
-          <p className='font-semibold text-gray-900'>{product.name}</p>
-          <p className='text-gray-500 text-xs mt-0.5'>
-            SKU: {variant.sku} · Current stock: {variant.stock}
-          </p>
-        </div>
-        <div className='space-y-4'>
-          <div className='grid grid-cols-2 gap-4'>
-            <div>
-              <label className='text-[10px] font-bold text-gray-400 uppercase mb-1 block'>
-                Stock Delta (+/-)
-              </label>
-              <input
-                type='number'
-                value={delta}
-                onChange={(e) => setDelta(e.target.value)}
-                placeholder='e.g. +10 or -2'
-                className='w-full h-10 px-3 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none bg-gray-50/30'
-              />
-              <p className='text-[10px] text-gray-500 mt-1 leading-snug'>
-                Change amount, not final stock.{" "}
-                {parsedDelta !== 0 ?
-                  <span
-                    className={cn(
-                      "font-semibold",
-                      projectedStock < 0 ?
-                        "text-red-600"
-                      : "text-gray-700",
-                    )}
-                  >
-                    After save: {Math.max(0, projectedStock)} units
-                  </span>
-                : null}
-              </p>
-            </div>
-            <div>
-              <label className='text-[10px] font-bold text-gray-400 uppercase mb-1 block'>
-                Reason
-              </label>
-              <select
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                className='w-full h-10 px-3 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none'
-              >
-                {REASONS.map((r) => (
-                  <option key={r.value} value={r.value}>
-                    {r.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+    <Dialog
+      isOpen
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onClose();
+      }}
+      width={460}
+      purpose="form"
+      padding={0}
+    >
+      <Layout
+        height="auto"
+        defaultHasDividers
+        header={
+          <DialogHeader
+            title="Adjust Stock"
+            onOpenChange={(isOpen) => {
+              if (!isOpen) onClose();
+            }}
+            hasDivider
+          />
+        }
+        content={
+          <LayoutContent>
+            <div style={{ padding: "var(--spacing-5, 20px)" }}>
+              <VStack gap={4}>
+                <Card variant="muted" padding={3}>
+                  <VStack gap={0.5}>
+                    <Text type="body" weight="semibold" color="primary">
+                      {product.name}
+                    </Text>
+                    <Text type="supporting" color="secondary" hasTabularNumbers>
+                      SKU: {variant.sku} · Current stock: {variant.stock}
+                    </Text>
+                  </VStack>
+                </Card>
 
-          <div className='grid grid-cols-2 gap-4'>
-            <div>
-              <label className='text-[10px] font-bold text-gray-400 uppercase mb-1 block text-brand-600'>
-                Unit Cost ₹
-              </label>
-              <input
-                type='number'
-                step='0.01'
-                value={costPrice}
-                onChange={(e) => setCostPrice(e.target.value)}
-                placeholder='0.00'
-                className='w-full h-10 px-3 rounded-xl border border-brand-100 text-sm font-bold text-brand-900 focus:ring-2 focus:ring-brand-500 focus:outline-none bg-brand-50/20'
-              />
-            </div>
-            <div>
-              <label className='text-[10px] font-bold text-gray-400 uppercase mb-1 block text-navy-600'>
-                Selling Price ₹
-              </label>
-              <input
-                type='number'
-                step='0.01'
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                placeholder='0.00'
-                className='w-full h-10 px-3 rounded-xl border border-navy-100 text-sm font-bold text-navy-900 focus:ring-2 focus:ring-navy-500 focus:outline-none bg-navy-50/10'
-              />
-            </div>
-          </div>
+                <Grid columns={2} gap={3}>
+                  <TextInput
+                    label="Stock Delta (+/-)"
+                    value={delta}
+                    onChange={(val) => setDelta(val)}
+                    placeholder="e.g. +10 or -2"
+                    inputMode="numeric"
+                    description={
+                      parsedDelta !== 0
+                        ? `Change amount, not final stock. After save: ${Math.max(0, projectedStock)} units`
+                        : "Change amount, not final stock."
+                    }
+                    status={
+                      parsedDelta !== 0 && projectedStock < 0
+                        ? {
+                            type: "error",
+                            message: `After save: ${projectedStock} units`,
+                          }
+                        : undefined
+                    }
+                  />
+                  <Selector
+                    label="Reason"
+                    options={REASONS}
+                    value={reason}
+                    onChange={(val) => setReason(val)}
+                  />
+                </Grid>
 
-          <div>
-            <label className='text-[10px] font-bold text-gray-400 uppercase mb-1 block'>
-              Adjustment Note
-            </label>
-            <input
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder='e.g. Correcting cost after invoice'
-              className='w-full h-10 px-3 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none'
-            />
-          </div>
-        </div>
-        <div className='flex gap-3 pt-2'>
-          <Button
-            variant='outline'
-            className='flex-1 rounded-xl'
-            onClick={onClose}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant='brand'
-            className='flex-1 rounded-xl'
-            onClick={handle}
-            disabled={saving}
-          >
-            {saving ? "Saving…" : "Apply"}
-          </Button>
-        </div>
-      </div>
-    </div>
+                <Grid columns={2} gap={3}>
+                  <TextInput
+                    label="Unit Cost ₹"
+                    value={costPrice}
+                    onChange={(val) => setCostPrice(val)}
+                    placeholder="0.00"
+                    inputMode="decimal"
+                  />
+                  <TextInput
+                    label="Selling Price ₹"
+                    value={price}
+                    onChange={(val) => setPrice(val)}
+                    placeholder="0.00"
+                    inputMode="decimal"
+                  />
+                </Grid>
+
+                <TextInput
+                  label="Adjustment Note"
+                  value={note}
+                  onChange={(val) => setNote(val)}
+                  placeholder="e.g. Correcting cost after invoice"
+                />
+              </VStack>
+            </div>
+          </LayoutContent>
+        }
+        footer={
+          <LayoutFooter hasDivider>
+            <HStack gap={3} style={{ width: "100%" }}>
+              <Button
+                label="Cancel"
+                variant="secondary"
+                width="100%"
+                onClick={onClose}
+              />
+              <Button
+                label={saving ? "Saving…" : "Apply"}
+                variant="primary"
+                width="100%"
+                isLoading={saving}
+                isDisabled={saving}
+                onClick={() => void handle()}
+              />
+            </HStack>
+          </LayoutFooter>
+        }
+      />
+    </Dialog>
   );
 }
 
-function marginColor(pct: number) {
-  if (pct >= 30) return "text-emerald-600";
-  if (pct >= 15) return "text-blue-600";
-  if (pct > 0) return "text-amber-600";
-  return "text-red-600";
+function marginTextColor(pct: number): string {
+  if (pct >= 30) return "var(--color-text-success)";
+  if (pct >= 15) return "var(--color-text-primary)";
+  if (pct > 0) return "var(--color-text-warning)";
+  return "var(--color-text-error)";
 }
 
 function VariantBreakdownPanel({
@@ -345,41 +366,70 @@ function VariantBreakdownPanel({
   const lifetimeView = product.counterDrift != null;
 
   return (
-    <div className='rounded-xl border border-brand-200/80 bg-white shadow-sm overflow-hidden'>
-      <div className='flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-brand-50/60 border-b border-brand-100'>
-        <p className='text-[11px] font-bold text-brand-800 uppercase tracking-wide'>
-          Variant / SKU details
-        </p>
-        <p className='text-[10px] text-gray-500'>
-          Per-SKU sold · revenue · profit from paid orders · click a Sold
-          number to see which orders
-        </p>
+    <Card padding={0} style={{ overflow: "hidden" }}>
+      <div
+        style={{
+          paddingInline: "var(--spacing-4, 16px)",
+          paddingBlock: "var(--spacing-2, 8px)",
+          backgroundColor: "var(--color-background-muted)",
+        }}
+      >
+        <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+          <Text type="supporting" weight="semibold" color="primary">
+            Variant / SKU details
+          </Text>
+          <Text type="supporting" color="secondary">
+            Per-SKU sold · revenue · profit from paid orders · click a Sold
+            number to see which orders
+          </Text>
+        </HStack>
       </div>
-      <div className='overflow-x-auto'>
-        <table className='w-full text-xs min-w-[520px]'>
-          <thead>
-            <tr className='bg-gray-50 text-[10px] text-gray-500 uppercase tracking-wide'>
-              <th className='text-left px-4 py-2'>Variant</th>
-              <th className='text-left px-4 py-2'>SKU</th>
-              <th className='text-right px-4 py-2'>Stock</th>
-              <th className='text-right px-4 py-2'>Sold</th>
-              <th className='text-right px-4 py-2'>Sell</th>
-              <th className='text-right px-4 py-2'>MRP</th>
-              <th className='text-right px-4 py-2'>Cost</th>
-              {periodView ?
+      <Divider />
+      <div style={{ overflowX: "auto" }}>
+        <Table density="compact" dividers="rows" hasHover>
+          <TableHeader>
+            <TableRow isHeaderRow>
+              <TableHeaderCell>Variant</TableHeaderCell>
+              <TableHeaderCell>SKU</TableHeaderCell>
+              <TableHeaderCell style={{ textAlign: "right" }}>
+                Stock
+              </TableHeaderCell>
+              <TableHeaderCell style={{ textAlign: "right" }}>
+                Sold
+              </TableHeaderCell>
+              <TableHeaderCell style={{ textAlign: "right" }}>
+                Sell
+              </TableHeaderCell>
+              <TableHeaderCell style={{ textAlign: "right" }}>
+                MRP
+              </TableHeaderCell>
+              <TableHeaderCell style={{ textAlign: "right" }}>
+                Cost
+              </TableHeaderCell>
+              {periodView ? (
                 <>
-                  <th className='text-right px-4 py-2'>Revenue</th>
-                  <th className='text-right px-4 py-2'>Profit</th>
+                  <TableHeaderCell style={{ textAlign: "right" }}>
+                    Revenue
+                  </TableHeaderCell>
+                  <TableHeaderCell style={{ textAlign: "right" }}>
+                    Profit
+                  </TableHeaderCell>
                 </>
-              : null}
-              {!periodView ?
-                <th className='text-right px-4 py-2'>Margin</th>
-              : null}
-              <th className='text-right px-4 py-2'>Stock value</th>
-              <th className='text-right px-4 py-2'>Action</th>
-            </tr>
-          </thead>
-          <tbody className='divide-y divide-gray-100'>
+              ) : null}
+              {!periodView ? (
+                <TableHeaderCell style={{ textAlign: "right" }}>
+                  Margin
+                </TableHeaderCell>
+              ) : null}
+              <TableHeaderCell style={{ textAlign: "right" }}>
+                Stock value
+              </TableHeaderCell>
+              <TableHeaderCell style={{ textAlign: "right" }}>
+                Action
+              </TableHeaderCell>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {product.variants.map((v) => {
               const varLabel =
                 [v.size, v.color].filter(Boolean).join(" / ") || "Default";
@@ -387,9 +437,9 @@ function VariantBreakdownPanel({
               const mrp = variantCatalogMrp(v, product);
               const cost = v.costPrice;
               const varMargin =
-                !periodView && cost != null && sell > 0 ?
-                  Math.round(((sell - cost) / sell) * 100)
-                : null;
+                !periodView && cost != null && sell > 0
+                  ? Math.round(((sell - cost) / sell) * 100)
+                  : null;
               const stockValue = (cost ?? 0) * v.stock;
               const sellOverride = variantPriceOverridesBase(v, product.price);
               const skuSold = v.soldCount ?? 0;
@@ -397,105 +447,164 @@ function VariantBreakdownPanel({
               const skuProfit = periodView ? v.periodProfit : undefined;
 
               return (
-                <tr key={v.sku} className='hover:bg-gray-50/80'>
-                  <td className='px-4 py-2.5 font-medium text-gray-800'>
-                    {varLabel}
-                  </td>
-                  <td className='px-4 py-2.5 font-mono text-gray-500 text-[11px]'>
-                    {v.sku}
-                  </td>
-                  <td className='px-4 py-2.5 text-right'>
+                <TableRow key={v.sku} className="astryx-row-interactive">
+                  <TableCell>
+                    <Text type="supporting" weight="medium" color="primary">
+                      {varLabel}
+                    </Text>
+                  </TableCell>
+                  <TableCell>
+                    <Text type="code" color="secondary">
+                      {v.sku}
+                    </Text>
+                  </TableCell>
+                  <TableCell style={{ textAlign: "right" }}>
                     <StockBadge stock={v.stock} />
-                  </td>
-                  <td className='px-4 py-2.5 text-right tabular-nums font-semibold text-navy-800'>
-                    <button
-                      type='button'
+                  </TableCell>
+                  <TableCell style={{ textAlign: "right" }}>
+                    <Button
+                      label={String(skuSold)}
+                      variant={
+                        lifetimeView &&
+                        v.counterSoldCount != null &&
+                        v.counterSoldCount !== skuSold
+                          ? "secondary"
+                          : "ghost"
+                      }
+                      size="sm"
+                      tooltip="Which orders sold this SKU?"
                       onClick={(e) => {
                         e.stopPropagation();
                         onShowSales(v.sku);
                       }}
-                      title='Which orders sold this SKU?'
-                      className={cn(
-                        "px-1.5 py-0.5 rounded-md underline-offset-2 hover:underline hover:bg-navy-50 transition-colors",
-                        lifetimeView &&
-                          v.counterSoldCount != null &&
-                          v.counterSoldCount !== skuSold &&
-                          "ring-1 ring-amber-200",
-                      )}
-                    >
-                      {skuSold}
-                    </button>
-                  </td>
-                  <td className='px-4 py-2.5 text-right font-semibold text-gray-900'>
-                    {formatPrice(sell)}
-                    {sellOverride && (
-                      <p className='text-[9px] font-normal text-brand-600'>
-                        variant price
-                      </p>
+                    />
+                  </TableCell>
+                  <TableCell style={{ textAlign: "right" }}>
+                    <VStack gap={0} hAlign="end">
+                      <Text
+                        type="supporting"
+                        weight="semibold"
+                        color="primary"
+                        hasTabularNumbers
+                      >
+                        {formatPrice(sell)}
+                      </Text>
+                      {sellOverride ? (
+                        <Text type="supporting" color="accent">
+                          variant price
+                        </Text>
+                      ) : null}
+                    </VStack>
+                  </TableCell>
+                  <TableCell style={{ textAlign: "right" }}>
+                    {mrp != null ? (
+                      <Text
+                        type="supporting"
+                        color="disabled"
+                        hasTabularNumbers
+                        style={{ textDecoration: "line-through" }}
+                      >
+                        {formatPrice(mrp)}
+                      </Text>
+                    ) : (
+                      <Text type="supporting" color="disabled">
+                        -
+                      </Text>
                     )}
-                  </td>
-                  <td className='px-4 py-2.5 text-right text-gray-500'>
-                    {mrp != null ?
-                      <span className='line-through'>{formatPrice(mrp)}</span>
-                    : <span className='text-gray-300'>-</span>}
-                  </td>
-                  <td className='px-4 py-2.5 text-right'>
-                    {cost != null ?
-                      <span className='font-semibold text-brand-800'>
+                  </TableCell>
+                  <TableCell style={{ textAlign: "right" }}>
+                    {cost != null ? (
+                      <Text
+                        type="supporting"
+                        weight="semibold"
+                        color="primary"
+                        hasTabularNumbers
+                      >
                         {formatPrice(cost)}
-                      </span>
-                    : <span className='text-amber-600 font-bold text-[10px]'>
-                        Not set
-                      </span>
-                    }
-                  </td>
-                  {periodView ?
+                      </Text>
+                    ) : (
+                      <Badge variant="warning" label="Not set" />
+                    )}
+                  </TableCell>
+                  {periodView ? (
                     <>
-                      <td className='px-4 py-2.5 text-right font-semibold text-brand-800'>
-                        {skuSold > 0 && skuRevenue != null ?
-                          formatPrice(skuRevenue)
-                        : <span className='text-gray-300'>-</span>}
-                      </td>
-                      <td className='px-4 py-2.5 text-right font-semibold text-emerald-700'>
-                        {skuSold > 0 && skuProfit != null ?
-                          formatPrice(skuProfit)
-                        : <span className='text-gray-300'>-</span>}
-                      </td>
+                      <TableCell style={{ textAlign: "right" }}>
+                        <Text
+                          type="supporting"
+                          weight="semibold"
+                          color="primary"
+                          hasTabularNumbers
+                        >
+                          {skuSold > 0 && skuRevenue != null
+                            ? formatPrice(skuRevenue)
+                            : "-"}
+                        </Text>
+                      </TableCell>
+                      <TableCell style={{ textAlign: "right" }}>
+                        <Text
+                          type="supporting"
+                          weight="semibold"
+                          hasTabularNumbers
+                          style={{
+                            color:
+                              skuSold > 0 && skuProfit != null
+                                ? "var(--color-text-success)"
+                                : "var(--color-text-disabled)",
+                          }}
+                        >
+                          {skuSold > 0 && skuProfit != null
+                            ? formatPrice(skuProfit)
+                            : "-"}
+                        </Text>
+                      </TableCell>
                     </>
-                  : null}
-                  {!periodView ?
-                    <td className='px-4 py-2.5 text-right'>
-                      {varMargin != null ?
-                        <span
-                          className={cn("font-bold", marginColor(varMargin))}
+                  ) : null}
+                  {!periodView ? (
+                    <TableCell style={{ textAlign: "right" }}>
+                      {varMargin != null ? (
+                        <Text
+                          type="supporting"
+                          weight="semibold"
+                          hasTabularNumbers
+                          style={{ color: marginTextColor(varMargin) }}
                         >
                           {varMargin}%
-                        </span>
-                      : <span className='text-gray-400'>-</span>}
-                    </td>
-                  : null}
-                  <td className='px-4 py-2.5 text-right text-gray-700'>
-                    {cost != null ? formatPrice(stockValue) : "-"}
-                  </td>
-                  <td className='px-4 py-2.5 text-right'>
-                    <button
-                      type='button'
+                        </Text>
+                      ) : (
+                        <Text type="supporting" color="disabled">
+                          -
+                        </Text>
+                      )}
+                    </TableCell>
+                  ) : null}
+                  <TableCell style={{ textAlign: "right" }}>
+                    <Text
+                      type="supporting"
+                      color="secondary"
+                      hasTabularNumbers
+                    >
+                      {cost != null ? formatPrice(stockValue) : "-"}
+                    </Text>
+                  </TableCell>
+                  <TableCell style={{ textAlign: "right" }}>
+                    <Button
+                      label="Adjust"
+                      variant="ghost"
+                      size="sm"
+                      icon={<Icon icon={Pencil as IconType} size="sm" />}
                       onClick={(e) => {
                         e.stopPropagation();
                         onAdjust(v);
                       }}
-                      className='inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700 hover:bg-brand-50 px-2.5 py-1.5 rounded-lg transition-colors'
-                    >
-                      <Pencil className='h-3 w-3' /> Adjust
-                    </button>
-                  </td>
-                </tr>
+                    />
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -518,9 +627,8 @@ function ProductRow({
   const variantWithCost = product.variants.find(
     (v) => v.costPrice !== undefined && v.costPrice !== null,
   );
-  const fallbackMargin =
-    variantWithCost ?
-      Math.round(
+  const fallbackMargin = variantWithCost
+    ? Math.round(
         (((variantWithCost.price ?? product.price) -
           (variantWithCost.costPrice ?? 0)) /
           (variantWithCost.price ?? product.price)) *
@@ -531,206 +639,282 @@ function ProductRow({
   const turnoverLabel = formatTurnover(product.turnover);
   const rowTips = productRowTooltipLines(product);
   const infoIcon = (
-    <Info className='h-3 w-3 text-gray-300 opacity-0 group-hover:opacity-100 transition-opacity shrink-0' />
+    <span
+      className="opacity-0 group-hover:opacity-100 transition-opacity"
+      style={{
+        color: "var(--color-text-disabled)",
+        display: "inline-flex",
+        flexShrink: 0,
+      }}
+    >
+      <Icon icon={Info as IconType} size="sm" />
+    </span>
   );
 
   const toggle = () => setExpanded((v) => !v);
 
   return (
     <>
-      <tr
-        className={cn(
-          "group hover:bg-gray-50 transition-colors cursor-pointer",
-          expanded && "bg-brand-50/20",
-        )}
+      <TableRow
+        className="group astryx-row-interactive"
         onClick={toggle}
         aria-expanded={expanded}
+        style={{
+          cursor: "pointer",
+          backgroundColor: expanded
+            ? "var(--color-background-muted)"
+            : undefined,
+        }}
       >
-        <td className='px-4 py-3'>
-          <div className='flex items-center gap-3'>
-            <div className='w-9 flex-shrink-0' style={{ aspectRatio: "3/4" }}>
+        <TableCell>
+          <HStack gap={3} vAlign="center">
+            <div
+              style={{
+                width: 36,
+                aspectRatio: "3/4",
+                flexShrink: 0,
+              }}
+            >
               <OrderLineThumbnail
                 image={img}
                 name={product.name}
-                className='h-full w-full rounded-lg'
-                sizes='36px'
+                className="h-full w-full rounded-lg"
+                sizes="36px"
               />
             </div>
-            <div className='min-w-0'>
-              <div className='flex items-center gap-2 flex-wrap'>
-                <p className='text-sm font-semibold text-gray-900 truncate max-w-[220px]'>
+            <VStack gap={0.5} style={{ minWidth: 0 }}>
+              <HStack gap={2} vAlign="center" wrap="wrap">
+                <Text
+                  type="body"
+                  weight="semibold"
+                  color="primary"
+                  maxLines={1}
+                  style={{ maxWidth: 220 }}
+                >
                   {product.name}
-                </p>
-                {isAdminPremiumProduct(product) ?
+                </Text>
+                {isAdminPremiumProduct(product) ? (
                   <AdminPremiumBadge compact />
-                : null}
-              </div>
-              <p className='text-xs text-gray-400'>
+                ) : null}
+              </HStack>
+              <Text type="supporting" color="disabled">
                 {product.category}
                 {product.fabric ? ` · ${product.fabric}` : ""}
-              </p>
-            </div>
-          </div>
-        </td>
-        <td className='px-4 py-3 text-sm text-gray-600'>
-          <button
-            type='button'
-            onClick={(e) => {
-              e.stopPropagation();
-              toggle();
-            }}
-            className='text-left hover:text-brand-700 underline-offset-2 hover:underline'
-          >
-            {product.variants.length} SKU
-            <span className='block text-[10px] text-gray-400 font-normal mt-0.5'>
+              </Text>
+            </VStack>
+          </HStack>
+        </TableCell>
+
+        <TableCell>
+          <VStack gap={0}>
+            <Text type="body" color="secondary" hasTabularNumbers>
+              {product.variants.length} SKU
+            </Text>
+            <Text type="supporting" color="disabled">
               {expanded ? "Hide detail" : "View detail"}
-            </span>
-          </button>
-        </td>
-        <td className='px-4 py-3 text-center'>
+            </Text>
+          </VStack>
+        </TableCell>
+
+        <TableCell style={{ textAlign: "center" }}>
           <StockBadge stock={product.totalStock} />
-        </td>
-        <td className='px-4 py-3 text-center'>
-          <button
-            type='button'
+        </TableCell>
+
+        <TableCell style={{ textAlign: "center" }}>
+          <Button
+            label={String(sold)}
+            variant={hasDrift ? "secondary" : "ghost"}
+            size="sm"
+            tooltip={
+              hasDrift
+                ? `Paid orders: ${sold} · catalog counter: ${product.counterSoldCount} (${drift > 0 ? "+" : ""}${drift}). Click for the order list.`
+                : "Click to see which orders / channels sold this"
+            }
             onClick={(e) => {
               e.stopPropagation();
               onShowSales();
             }}
-            title={
-              hasDrift ?
-                `Paid orders: ${sold} · catalog counter: ${product.counterSoldCount} (${drift > 0 ? "+" : ""}${drift}). Click for the order list.`
-              : "Click to see which orders / channels sold this"
+            endContent={
+              hasDrift ? (
+                <Text type="supporting" color="disabled">
+                  ({product.counterSoldCount})
+                </Text>
+              ) : undefined
             }
-            className={cn(
-              "inline-flex flex-col items-center px-2 py-0.5 rounded-lg transition-colors hover:bg-navy-50",
-              hasDrift && "ring-1 ring-amber-300 bg-amber-50/60",
-            )}
-          >
-            <span className='text-sm font-bold text-navy-900 underline-offset-2 hover:underline'>
-              {sold}
-            </span>
-            <span className='text-[9px] text-gray-400'>
-              {hasDrift ? `counter ${product.counterSoldCount}` : "paid · details"}
-            </span>
-          </button>
-        </td>
-        <td className='px-4 py-3 text-sm font-semibold text-gray-900 whitespace-nowrap'>
-          <div className='text-right'>
-            {formatSellPriceRange(product)}
-            {product.hasVariantPriceSpread && (
-              <p className='text-[9px] text-brand-600 font-normal'>
+          />
+        </TableCell>
+
+        <TableCell style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+          <VStack gap={0} hAlign="end">
+            <Text
+              type="body"
+              weight="semibold"
+              color="primary"
+              hasTabularNumbers
+            >
+              {formatSellPriceRange(product)}
+            </Text>
+            {product.hasVariantPriceSpread ? (
+              <Text type="supporting" color="accent">
                 per SKU prices differ
-              </p>
-            )}
+              </Text>
+            ) : null}
             {product.comparePrice != null &&
-              product.comparePrice > product.price && (
-                <p className='text-[9px] text-gray-400 line-through font-normal'>
-                  MRP {formatPrice(product.comparePrice)}
-                </p>
-              )}
-          </div>
-        </td>
-        <td className='px-4 py-3 text-right text-xs whitespace-nowrap'>
-          {hasSales ?
+            product.comparePrice > product.price ? (
+              <Text
+                type="supporting"
+                color="disabled"
+                hasTabularNumbers
+                style={{ textDecoration: "line-through" }}
+              >
+                MRP {formatPrice(product.comparePrice)}
+              </Text>
+            ) : null}
+          </VStack>
+        </TableCell>
+
+        <TableCell style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+          {hasSales ? (
             <MetricTooltip
               title={`${product.name} - revenue`}
               lines={rowTips.slice(0, 4)}
               note={INVENTORY_METRIC_NOTES.productLevelSales}
-              align='right'
+              align="right"
             >
-              <div className='inline-flex flex-col items-end cursor-help'>
-                <p className='font-bold text-brand-800 inline-flex items-center gap-1'>
-                  {formatPrice(
-                    product.grossRevenue ?? product.estimatedRevenue ?? 0,
-                  )}
+              <VStack gap={0} hAlign="end" style={{ cursor: "help" }}>
+                <HStack gap={1} vAlign="center">
+                  <Text
+                    type="supporting"
+                    weight="semibold"
+                    color="primary"
+                    hasTabularNumbers
+                  >
+                    {formatPrice(
+                      product.grossRevenue ?? product.estimatedRevenue ?? 0,
+                    )}
+                  </Text>
                   {infoIcon}
-                </p>
-                <p className='text-[9px] text-gray-400'>gross revenue</p>
-              </div>
+                </HStack>
+                <Text type="supporting" color="disabled">
+                  gross revenue
+                </Text>
+              </VStack>
             </MetricTooltip>
-          : <span className='text-gray-400'>-</span>}
-        </td>
-        <td className='px-4 py-3 text-right text-xs whitespace-nowrap'>
-          {hasSales ?
+          ) : (
+            <Text type="supporting" color="disabled">
+              -
+            </Text>
+          )}
+        </TableCell>
+
+        <TableCell style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+          {hasSales ? (
             <MetricTooltip
               title={`${product.name} - COGS`}
               lines={rowTips.slice(2, 5)}
               note={INVENTORY_METRIC_NOTES.avgCost}
-              align='right'
+              align="right"
             >
-              <div className='inline-flex flex-col items-end cursor-help'>
-                <p className='font-semibold text-gray-600 inline-flex items-center gap-1'>
-                  {formatPrice(
-                    product.grossCostOfSales ?? product.estimatedCost ?? 0,
-                  )}
+              <VStack gap={0} hAlign="end" style={{ cursor: "help" }}>
+                <HStack gap={1} vAlign="center">
+                  <Text
+                    type="supporting"
+                    weight="semibold"
+                    color="secondary"
+                    hasTabularNumbers
+                  >
+                    {formatPrice(
+                      product.grossCostOfSales ?? product.estimatedCost ?? 0,
+                    )}
+                  </Text>
                   {infoIcon}
-                </p>
-                <p className='text-[9px] text-gray-400'>COGS</p>
-              </div>
+                </HStack>
+                <Text type="supporting" color="disabled">
+                  COGS
+                </Text>
+              </VStack>
             </MetricTooltip>
-          : <span className='text-gray-400'>-</span>}
-        </td>
-        <td className='px-4 py-3 text-right text-xs whitespace-nowrap'>
-          {hasSales ?
+          ) : (
+            <Text type="supporting" color="disabled">
+              -
+            </Text>
+          )}
+        </TableCell>
+
+        <TableCell style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+          {hasSales ? (
             <MetricTooltip
               title={`${product.name} - profit`}
               lines={rowTips}
               note={INVENTORY_METRIC_NOTES.catalogVsOrders}
-              align='right'
+              align="right"
             >
-              <div className='inline-flex flex-col items-end cursor-help'>
-                <p
-                  className={cn(
-                    "font-bold text-sm inline-flex items-center gap-1",
-                    (product.grossProfit ?? product.estimatedProfit ?? 0) >= 0 ?
-                      "text-emerald-600"
-                    : "text-red-600",
-                  )}
-                >
-                  {formatPrice(
-                    product.grossProfit ?? product.estimatedProfit ?? 0,
-                  )}
+              <VStack gap={0} hAlign="end" style={{ cursor: "help" }}>
+                <HStack gap={1} vAlign="center">
+                  <Text
+                    type="body"
+                    weight="semibold"
+                    hasTabularNumbers
+                    style={{
+                      color:
+                        (product.grossProfit ?? product.estimatedProfit ?? 0) >=
+                        0
+                          ? "var(--color-text-success)"
+                          : "var(--color-text-error)",
+                    }}
+                  >
+                    {formatPrice(
+                      product.grossProfit ?? product.estimatedProfit ?? 0,
+                    )}
+                  </Text>
                   {infoIcon}
-                </p>
-                <p className='text-[9px] text-gray-400'>gross profit</p>
-              </div>
+                </HStack>
+                <Text type="supporting" color="disabled">
+                  gross profit
+                </Text>
+              </VStack>
             </MetricTooltip>
-          : <span className='text-gray-400'>-</span>}
-        </td>
-        <td className='px-4 py-3 text-center'>
-          {turnoverLabel === "Sold out" ?
-            <span className='text-[10px] font-bold px-1.5 py-0.5 rounded-md inline-block bg-navy-100 text-navy-700 uppercase tracking-tighter'>
-              Sold out
-            </span>
-          : <MetricTooltip
-              title='Inventory velocity'
+          ) : (
+            <Text type="supporting" color="disabled">
+              -
+            </Text>
+          )}
+        </TableCell>
+
+        <TableCell style={{ textAlign: "center" }}>
+          {turnoverLabel === "Sold out" ? (
+            <Badge variant="neutral" label="Sold out" />
+          ) : (
+            <MetricTooltip
+              title="Inventory velocity"
               lines={[
                 { label: "Sold (paid orders)", value: String(sold) },
                 { label: "In stock", value: String(product.totalStock) },
                 { label: "Turnover", value: turnoverLabel, highlight: true },
               ]}
-              note='Units sold ÷ current stock. Higher = faster moving.'
-              align='center'
+              note="Units sold ÷ current stock. Higher = faster moving."
+              align="center"
             >
-              <span
-                className={cn(
-                  "text-[10px] font-bold px-1.5 py-0.5 rounded-md inline-block uppercase tracking-tighter cursor-help",
-                  (product.turnover ?? 0) >= 2 ?
-                    "bg-emerald-100 text-emerald-700"
-                  : (product.turnover ?? 0) >= 1 ? "bg-blue-100 text-blue-700"
-                  : (product.turnover ?? 0) >= 0.5 ?
-                    "bg-amber-100 text-amber-700"
-                  : "bg-gray-100 text-gray-500",
-                )}
-              >
-                {turnoverLabel}
+              <span style={{ cursor: "help", display: "inline-flex" }}>
+                <Badge
+                  variant={
+                    (product.turnover ?? 0) >= 2
+                      ? "success"
+                      : (product.turnover ?? 0) >= 1
+                        ? "info"
+                        : (product.turnover ?? 0) >= 0.5
+                          ? "warning"
+                          : "neutral"
+                  }
+                  label={turnoverLabel}
+                />
               </span>
             </MetricTooltip>
-          }
-        </td>
-        <td className='px-4 py-3 text-right text-xs'>
-          {marginPct != null ?
+          )}
+        </TableCell>
+
+        <TableCell style={{ textAlign: "right" }}>
+          {marginPct != null ? (
             <MetricTooltip
               title={`${product.name} - margin`}
               lines={[
@@ -740,49 +924,74 @@ function ProductRow({
                 },
                 {
                   label: "Avg cost",
-                  value:
-                    product.avgCost ? formatPrice(product.avgCost) : "Not set",
+                  value: product.avgCost
+                    ? formatPrice(product.avgCost)
+                    : "Not set",
                 },
                 { label: "Margin", value: `${marginPct}%`, highlight: true },
               ]}
-              note='(Sell − avg cost) ÷ sell. Per-variant margins in SKU detail below.'
-              align='right'
+              note="(Sell − avg cost) ÷ sell. Per-variant margins in SKU detail below."
+              align="right"
             >
-              <div className='inline-flex flex-col items-end cursor-help'>
-                <span
-                  className={cn(
-                    "font-bold text-sm inline-flex items-center gap-1",
-                    marginColor(marginPct),
-                  )}
-                >
-                  {marginPct}%{infoIcon}
-                </span>
-                {product.avgCost != null && product.avgCost > 0 && (
-                  <p className='text-[9px] text-gray-400 mt-0.5'>
+              <VStack gap={0} hAlign="end" style={{ cursor: "help" }}>
+                <HStack gap={1} vAlign="center">
+                  <Text
+                    type="body"
+                    weight="semibold"
+                    hasTabularNumbers
+                    style={{ color: marginTextColor(marginPct) }}
+                  >
+                    {marginPct}%
+                  </Text>
+                  {infoIcon}
+                </HStack>
+                {product.avgCost != null && product.avgCost > 0 ? (
+                  <Text type="supporting" color="disabled" hasTabularNumbers>
                     avg cost {formatPrice(product.avgCost)}
-                  </p>
-                )}
-              </div>
+                  </Text>
+                ) : null}
+              </VStack>
             </MetricTooltip>
-          : <span className='text-gray-400'>-</span>}
-        </td>
-        <td className='px-4 py-3 text-right text-gray-400'>
-          {expanded ?
-            <ChevronDown className='h-4 w-4 inline' />
-          : <ChevronRight className='h-4 w-4 inline' />}
-        </td>
-      </tr>
-      {expanded && (
-        <tr className='bg-brand-50/30'>
-          <td colSpan={11} className='px-4 py-3 pl-14'>
+          ) : (
+            <Text type="supporting" color="disabled">
+              -
+            </Text>
+          )}
+        </TableCell>
+
+        <TableCell style={{ textAlign: "right" }}>
+          <span
+            style={{
+              color: "var(--color-text-disabled)",
+              display: "inline-flex",
+            }}
+          >
+            <Icon
+              icon={(expanded ? ChevronDown : ChevronRight) as IconType}
+              size="sm"
+            />
+          </span>
+        </TableCell>
+      </TableRow>
+      {expanded ? (
+        <TableRow
+          style={{ backgroundColor: "var(--color-background-muted)" }}
+        >
+          <TableCell
+            colSpan={11}
+            style={{
+              padding: "var(--spacing-3, 12px) var(--spacing-4, 16px)",
+              paddingLeft: "var(--spacing-10, 40px)",
+            }}
+          >
             <VariantBreakdownPanel
               product={product}
               onAdjust={onAdjust}
               onShowSales={onShowSales}
             />
-          </td>
-        </tr>
-      )}
+          </TableCell>
+        </TableRow>
+      ) : null}
     </>
   );
 }
@@ -886,9 +1095,8 @@ export default function InventoryStockTab() {
           summary:
             (res.data as { summary?: InventoryBusinessSummaryData }).summary ??
             null,
-          operatingCosts:
-            opex ?
-              {
+          operatingCosts: opex
+            ? {
                 yearTotal: opex.yearTotal ?? 0,
                 monthToDateTotal: opex.monthToDateTotal ?? 0,
               }
@@ -978,7 +1186,7 @@ export default function InventoryStockTab() {
   const reorderItems = (summary?.reorderSuggestions ?? []) as ReorderItem[];
 
   return (
-    <div className='space-y-5'>
+    <VStack gap={5}>
       <PeriodToolbar
         period={period}
         year={year}
@@ -994,7 +1202,7 @@ export default function InventoryStockTab() {
         }}
       />
 
-      {summary && (
+      {summary ? (
         <MissingCostBanner
           missingSkus={summary.missingCostSkus ?? 0}
           totalSkus={summary.missingCostTotalSkus ?? 0}
@@ -1002,160 +1210,172 @@ export default function InventoryStockTab() {
           periodOrderLines={summary.periodOrderLines}
           onFilterMissingCost={() => handleFilter("missing_cost")}
         />
-      )}
+      ) : null}
 
-      {summary && (
+      {summary ? (
         <InventoryBusinessSummary
           summary={summary}
           operatingCosts={operatingCosts}
         />
-      )}
+      ) : null}
 
-      {reorderItems.length > 0 && (
+      {reorderItems.length > 0 ? (
         <ReorderSuggestionsPanel items={reorderItems} />
-      )}
+      ) : null}
 
-      {/* Filters */}
-      <div className='bg-white rounded-xl border border-gray-100 shadow-sm'>
+      <AstryxSection padding={0} index={2}>
         <div
-          className={`${adminStickyToolbarCls} rounded-t-xl px-3 sm:px-4 py-3 flex flex-wrap items-center gap-2`}
+          className="astryx-sticky-surface"
+          style={{
+            padding: "var(--spacing-3, 12px) var(--spacing-4, 16px)",
+            backgroundColor: "var(--color-background-surface)",
+          }}
         >
-          <SearchField
-            value={search}
-            onChange={handleSearch}
-            placeholder='Search product, SKU…'
-            size='compact'
-            className='w-full min-w-[10rem] sm:w-[11.5rem] shrink-0'
-            aria-label='Search inventory'
-          />
-          <AdminCategorySubcategoryFilters
-            categories={productCategoryOptions}
-            allSubcategories={catalogSubcategories}
-            categoryValue={categoryFilter}
-            subcategoryValue={subcategoryFilter}
-            onCategoryChange={handleCategoryFilter}
-            onSubcategoryChange={handleSubcategoryFilter}
-          />
-          <select
-            value={sort}
-            onChange={(e) => {
-              setSort(e.target.value);
-              setPage(1);
-            }}
-            className='h-9 px-2.5 rounded-xl border border-gray-200 bg-white text-[11px] font-semibold text-gray-700 shrink-0'
-          >
-            <option value='-sold'>Best sellers</option>
-            <option value='-updatedAt'>Recently updated</option>
-            <option value='-stock'>Stock high → low</option>
-            <option value='stock'>Stock low → high</option>
-            <option value='name'>Name A–Z</option>
-            <option value='-name'>Name Z–A</option>
-            <option value='category'>Category</option>
-          </select>
-          {(
-            [
-              { id: "all", label: "All" },
-              { id: "premium", label: "Premium" },
-              { id: "sold", label: "With sales" },
-              { id: "low", label: "Low stock" },
-              { id: "out", label: "Out of stock" },
-              { id: "missing_cost", label: "Missing cost" },
-            ] as const
-          ).map((f) => (
-            <button
-              key={f.id}
-              type='button'
-              onClick={() => handleFilter(f.id)}
-              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors shrink-0 ${
-                filter === f.id ?
-                  "bg-brand-600 text-white border-brand-600"
-                : "bg-white text-gray-600 border-gray-200 hover:border-brand-200 hover:bg-brand-50/80"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
-          <Button
-            type='button'
-            variant='outline'
-            size='sm'
-            className='rounded-xl h-9 gap-1.5 text-xs shrink-0'
-            onClick={() => setBulkPriceOpen(true)}
-            title='Bulk % change on sell prices by category'
-          >
-            <Percent className='h-3.5 w-3.5' />
-            Bulk price
-          </Button>
-          <Button
-            type='button'
-            variant='outline'
-            size='sm'
-            className='rounded-xl h-9 gap-1.5 text-xs shrink-0'
-            disabled={exporting}
-            onClick={handleExport}
-          >
-            <Download className='h-3.5 w-3.5' />
-            {exporting ? "Export…" : "CSV"}
-          </Button>
-          <button
-            type='button'
-            onClick={() => void refetch()}
-            className='h-9 w-9 rounded-xl border border-gray-200 hover:bg-gray-50 grid place-items-center shrink-0'
-            aria-label='Refresh stock'
-          >
-            <RefreshCw
-              className={`h-4 w-4 text-gray-500 ${isFetching ? "animate-spin" : ""}`}
+          <HStack gap={2} vAlign="center" wrap="wrap">
+            <div style={{ minWidth: 180, flex: "0 1 210px" }}>
+              <TextInput
+                label="Search inventory"
+                isLabelHidden
+                size="sm"
+                type="search"
+                value={search}
+                onChange={handleSearch}
+                placeholder="Search product, SKU…"
+                startIcon={<Icon icon={Search as IconType} size="sm" />}
+                hasClear
+              />
+            </div>
+
+            <AdminCategorySubcategoryFilters
+              categories={productCategoryOptions}
+              allSubcategories={catalogSubcategories}
+              categoryValue={categoryFilter}
+              subcategoryValue={subcategoryFilter}
+              onCategoryChange={handleCategoryFilter}
+              onSubcategoryChange={handleSubcategoryFilter}
             />
-          </button>
+
+            <div style={{ width: 160 }}>
+              <Selector
+                label="Sort inventory"
+                isLabelHidden
+                size="sm"
+                options={SORT_OPTIONS}
+                value={sort}
+                onChange={(val) => {
+                  setSort(val);
+                  setPage(1);
+                }}
+              />
+            </div>
+
+            <HStack gap={1.5} wrap="wrap">
+              {QUICK_FILTERS.map((f) => (
+                <Button
+                  key={f.id}
+                  label={f.label}
+                  size="sm"
+                  variant={filter === f.id ? "primary" : "secondary"}
+                  onClick={() => handleFilter(f.id)}
+                />
+              ))}
+            </HStack>
+
+            <HStack gap={1.5} style={{ marginLeft: "auto" }}>
+              <Button
+                label="Bulk price"
+                variant="secondary"
+                size="sm"
+                tooltip="Bulk % change on sell prices by category"
+                icon={<Icon icon={Percent as IconType} size="sm" />}
+                onClick={() => setBulkPriceOpen(true)}
+              />
+              <Button
+                label={exporting ? "Export…" : "CSV"}
+                variant="secondary"
+                size="sm"
+                isDisabled={exporting}
+                isLoading={exporting}
+                icon={
+                  !exporting ? (
+                    <Icon icon={Download as IconType} size="sm" />
+                  ) : undefined
+                }
+                onClick={() => void handleExport()}
+              />
+              <Button
+                label="Refresh stock"
+                isIconOnly
+                variant="secondary"
+                size="sm"
+                isLoading={isFetching}
+                icon={
+                  !isFetching ? (
+                    <Icon icon={RefreshCw as IconType} size="sm" />
+                  ) : undefined
+                }
+                onClick={() => void refetch()}
+              />
+            </HStack>
+          </HStack>
         </div>
 
-        <div className='overflow-x-auto'>
-          <table className='w-full min-w-[1100px] text-sm table-fixed'>
-            <colgroup>
-              <col className='w-[22%]' />
-              <col className='w-[8%]' />
-              <col className='w-[7%]' />
-              <col className='w-[7%]' />
-              <col className='w-[8%]' />
-              <col className='w-[10%]' />
-              <col className='w-[9%]' />
-              <col className='w-[10%]' />
-              <col className='w-[8%]' />
-              <col className='w-[8%]' />
-              <col className='w-[3%]' />
-            </colgroup>
-            <thead>
-              <tr className='bg-gray-50 text-[10px] text-gray-500 uppercase tracking-wider'>
-                <th className='text-left px-4 py-3'>Product</th>
-                <th className='text-left px-4 py-3'>SKU</th>
-                <th className='text-center px-4 py-3'>Stock</th>
-                <th className='text-center px-4 py-3'>Sold</th>
-                <th className='text-right px-4 py-3'>Sell price</th>
-                <th className='text-right px-4 py-3'>Gross revenue</th>
-                <th className='text-right px-4 py-3'>COGS</th>
-                <th className='text-right px-4 py-3'>Gross profit</th>
-                <th className='text-center px-4 py-3'>Velocity</th>
-                <th className='text-right px-4 py-3'>Margin</th>
-                <th className='px-2 py-3' />
-              </tr>
-            </thead>
-            <tbody className='divide-y divide-gray-50'>
-              {loading ?
+        <Divider />
+
+        <div style={{ overflowX: "auto" }}>
+          <Table density="balanced" dividers="rows" hasHover>
+            <TableHeader>
+              <TableRow isHeaderRow>
+                <TableHeaderCell>Product</TableHeaderCell>
+                <TableHeaderCell>SKU</TableHeaderCell>
+                <TableHeaderCell style={{ textAlign: "center" }}>
+                  Stock
+                </TableHeaderCell>
+                <TableHeaderCell style={{ textAlign: "center" }}>
+                  Sold
+                </TableHeaderCell>
+                <TableHeaderCell style={{ textAlign: "right" }}>
+                  Sell price
+                </TableHeaderCell>
+                <TableHeaderCell style={{ textAlign: "right" }}>
+                  Gross revenue
+                </TableHeaderCell>
+                <TableHeaderCell style={{ textAlign: "right" }}>
+                  COGS
+                </TableHeaderCell>
+                <TableHeaderCell style={{ textAlign: "right" }}>
+                  Gross profit
+                </TableHeaderCell>
+                <TableHeaderCell style={{ textAlign: "center" }}>
+                  Velocity
+                </TableHeaderCell>
+                <TableHeaderCell style={{ textAlign: "right" }}>
+                  Margin
+                </TableHeaderCell>
+                <TableHeaderCell />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
                 [...Array(6)].map((_, i) => (
-                  <tr key={i}>
-                    <td colSpan={11} className='px-4 py-3'>
-                      <div className='h-4 bg-gray-100 rounded animate-pulse' />
-                    </td>
-                  </tr>
+                  <TableRow key={i}>
+                    <TableCell colSpan={11}>
+                      <Skeleton width="100%" height={18} radius={1} index={i} />
+                    </TableCell>
+                  </TableRow>
                 ))
-              : products.length === 0 ?
-                <tr>
-                  <td colSpan={11} className='py-16 text-center'>
-                    <Package className='h-8 w-8 text-gray-300 mx-auto mb-2' />
-                    <p className='text-sm text-gray-500'>No products found</p>
-                  </td>
-                </tr>
-              : products.map((p) => (
+              ) : products.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={11}>
+                    <EmptyState
+                      icon={<Icon icon={Package as IconType} size="lg" />}
+                      title="No products found"
+                      isCompact
+                    />
+                  </TableCell>
+                </TableRow>
+              ) : (
+                products.map((p) => (
                   <ProductRow
                     key={p._id}
                     product={p}
@@ -1169,69 +1389,60 @@ export default function InventoryStockTab() {
                     }
                   />
                 ))
-              }
-            </tbody>
-          </table>
+              )}
+            </TableBody>
+          </Table>
         </div>
 
-        {/* Adjust Modal (Outside table to fix nesting errors) */}
-        {adjustTarget && (
-          <AdjustModal
-            product={adjustTarget.p}
-            variant={adjustTarget.v}
-            onClose={() => setAdjustTarget(null)}
-            onSaved={invalidateStock}
-          />
-        )}
-
-        <BulkSellingPriceModal
-          open={bulkPriceOpen}
-          onClose={() => setBulkPriceOpen(false)}
-          onApplied={invalidateStock}
-          initialCategory={categoryFilter}
-          initialSubcategory={subcategoryFilter}
-        />
-
-        <ProductSalesBreakdownModal
-          target={salesTarget}
-          onClose={() => setSalesTarget(null)}
-          period={period}
-          year={period === "year" ? year : new Date().getFullYear()}
-          month={new Date().getMonth() + 1}
-          onCountersSynced={() => {
-            invalidateStock();
-            void queryClient.invalidateQueries({ queryKey: ["admin-products"] });
-          }}
-        />
-
-        {totalPages > 1 && (
-          <div className='flex items-center justify-between px-4 py-3 border-t border-gray-100'>
-            <p className='text-xs text-gray-500'>
-              Page {page} of {totalPages} · {total} products
-            </p>
-            <div className='flex gap-2'>
-              <Button
-                variant='outline'
-                size='sm'
-                className='rounded-lg'
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                Prev
-              </Button>
-              <Button
-                variant='outline'
-                size='sm'
-                className='rounded-lg'
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Next
-              </Button>
+        {totalPages > 1 ? (
+          <>
+            <Divider />
+            <div style={{ padding: "var(--spacing-3, 12px) var(--spacing-4, 16px)" }}>
+              <HStack hAlign="between" vAlign="center" wrap="wrap" gap={2}>
+                <Text type="supporting" color="secondary" hasTabularNumbers>
+                  Page {page} of {totalPages} · {total} products
+                </Text>
+                <Pagination
+                  page={page}
+                  totalPages={totalPages}
+                  variant="compact"
+                  size="sm"
+                  onChange={setPage}
+                />
+              </HStack>
             </div>
-          </div>
-        )}
-      </div>
-    </div>
+          </>
+        ) : null}
+      </AstryxSection>
+
+      {adjustTarget ? (
+        <AdjustModal
+          product={adjustTarget.p}
+          variant={adjustTarget.v}
+          onClose={() => setAdjustTarget(null)}
+          onSaved={invalidateStock}
+        />
+      ) : null}
+
+      <BulkSellingPriceModal
+        open={bulkPriceOpen}
+        onClose={() => setBulkPriceOpen(false)}
+        onApplied={invalidateStock}
+        initialCategory={categoryFilter}
+        initialSubcategory={subcategoryFilter}
+      />
+
+      <ProductSalesBreakdownModal
+        target={salesTarget}
+        onClose={() => setSalesTarget(null)}
+        period={period}
+        year={period === "year" ? year : new Date().getFullYear()}
+        month={new Date().getMonth() + 1}
+        onCountersSynced={() => {
+          invalidateStock();
+          void queryClient.invalidateQueries({ queryKey: ["admin-products"] });
+        }}
+      />
+    </VStack>
   );
 }

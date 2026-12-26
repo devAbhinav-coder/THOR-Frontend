@@ -13,10 +13,25 @@ import {
   Calendar,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Divider } from "@astryxdesign/core/Divider";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { HStack, Stack, VStack } from "@astryxdesign/core/Layout";
+import { Link as AstryxLink } from "@astryxdesign/core/Link";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
 
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import {
+  AstryxAnimatedItem,
+  AstryxEmptyCard,
+  AstryxFilterBar,
+  AstryxPageFrame,
+  AstryxStatCard,
+} from "@/components/admin/astryx";
 import { formatINRMoney } from "@/lib/invoiceCalc";
 import {
   deleteInvoice,
@@ -140,248 +155,262 @@ export default function AdminInvoicesListPage() {
   );
 
   return (
-    <div className='mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6 xl:p-8'>
-      {/* Premium header */}
-      <div className='relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 p-5 sm:p-6 shadow-xl'>
-        <div className='pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-blue-500/15 blur-3xl' />
-        <div className='pointer-events-none absolute -bottom-8 left-8 h-28 w-28 rounded-full bg-indigo-400/10 blur-2xl' />
-        <div className='relative flex flex-wrap items-center justify-between gap-4'>
-          <div>
-            <p className='text-[10px] font-bold uppercase tracking-widest text-blue-300/80 mb-1'>
-              Admin - Billing
-            </p>
-            <div className='flex items-center gap-3'>
-              <h1 className='text-2xl font-serif font-bold text-white tracking-tight'>
-                GST tax invoices (INV)
-              </h1>
-              <p className='text-sm text-blue-100/90 mt-1 max-w-xl'>
-                B2B billing numbers start with <strong>INV-</strong>. Order
-                receipts use <strong>THOR-</strong> on the order page.
-              </p>
-              <span className='rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white/60 ring-1 ring-white/15'>
-                GST
-              </span>
-            </div>
-            <p className='text-sm text-slate-400 mt-1 hidden sm:block'>
-              Admin-only GST bills for offline wholesale - fabric by meter, kg,
-              pcs, etc.
-            </p>
-          </div>
-          <Link
-            href='/admin/invoices/new'
-            className='shrink-0 inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-900/40 transition'
-          >
-            <Plus className='h-4 w-4' /> New Invoice
-          </Link>
-        </div>
-      </div>
+    <AstryxPageFrame gap={5}>
+      <AdminPageHeader
+        title="GST tax invoices"
+        badge="INV"
+        description="B2B wholesale bills numbered INV-. Order receipts use THOR- on each order page"
+        actions={
+          <Button
+            label="New invoice"
+            variant="primary"
+            icon={<Icon icon={Plus as IconType} size="sm" />}
+            href="/admin/invoices/new"
+            as={Link}
+          />
+        }
+      />
 
-      {/* Hero metrics */}
-      <div className='grid gap-3 sm:grid-cols-3'>
-        <div className='rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-blue-50/50 p-5 shadow-sm'>
-          <p className='text-[11px] font-semibold uppercase tracking-wide text-blue-700'>
-            Saved invoices
-          </p>
-          <p className='mt-1 text-2xl font-extrabold text-blue-900 tabular-nums'>
-            {safeInvoices.length}
-          </p>
-          <p className='mt-1 text-xs text-blue-700/70'>
-            {safeInvoices.length === 0 ?
-              "Start with your first one →"
-            : "Synced across admin devices"}
-          </p>
-        </div>
-        <div className='rounded-2xl border border-gray-100 bg-white p-5 shadow-sm'>
-          <p className='text-[11px] font-semibold uppercase tracking-wide text-gray-500'>
-            This month - count
-          </p>
-          <p className='mt-1 text-2xl font-extrabold text-gray-900 tabular-nums'>
-            {totalThisMonth.count}
-          </p>
-          <p className='mt-1 text-xs text-gray-500'>
-            Invoices dated in{" "}
-            {new Date().toLocaleString("en-IN", {
-              month: "long",
-            })}
-          </p>
-        </div>
-        <div className='rounded-2xl border border-gray-100 bg-white p-5 shadow-sm'>
-          <p className='text-[11px] font-semibold uppercase tracking-wide text-gray-500'>
-            This month - value
-          </p>
-          <p className='mt-1 text-2xl font-extrabold text-gray-900 tabular-nums'>
-            {formatINRMoney(totalThisMonth.sum)}
-          </p>
-          <p className='mt-1 text-xs text-gray-500'>Sum of grand totals</p>
-        </div>
+      {/* Metrics */}
+      <div className="astryx-grid-3">
+        <AstryxStatCard
+          label="Saved invoices"
+          value={String(safeInvoices.length)}
+          sub={
+            safeInvoices.length === 0
+              ? "Create your first invoice"
+              : "Synced across admin devices"
+          }
+          icon={FileText as IconType}
+          index={0}
+        />
+        <AstryxStatCard
+          label="This month count"
+          value={String(totalThisMonth.count)}
+          sub={`Dated in ${new Date().toLocaleString("en-IN", { month: "long" })}`}
+          icon={Calendar as IconType}
+          index={1}
+        />
+        <AstryxStatCard
+          label="This month value"
+          value={formatINRMoney(totalThisMonth.sum)}
+          sub="Sum of grand totals"
+          icon={Receipt as IconType}
+          variant="accent"
+          index={2}
+        />
       </div>
 
       {/* Search */}
-      <div className='relative'>
-        <Search className='pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400' />
-        <input
+      <AstryxFilterBar index={3}>
+        <TextInput
+          label="Search invoices"
+          isLabelHidden
+          type="search"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder='Search by invoice number, buyer, GSTIN, PO…'
-          className='h-11 w-full rounded-xl border border-gray-200 bg-white pl-10 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300'
+          onChange={setQuery}
+          placeholder="Search by invoice number, buyer, GSTIN, PO…"
+          startIcon={<Icon icon={Search as IconType} size="sm" />}
+          width="100%"
         />
-      </div>
+      </AstryxFilterBar>
 
       {/* List */}
-      {!loaded ?
-        <div className='rounded-2xl border border-gray-100 bg-white p-10 text-center text-sm text-gray-500 shadow-sm'>
-          Loading…
-        </div>
-      : filtered.length === 0 ?
-        <EmptyState
-          hasAny={safeInvoices.length > 0}
-          clearQuery={() => setQuery("")}
-        />
-      : <div className='rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden'>
-          <ul className='divide-y divide-gray-100'>
-            {filtered.map((inv) => (
-              <li
-                key={inv.id}
-                className='group flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-5 hover:bg-blue-50/40 transition-colors border-b border-gray-100 last:border-0'
-              >
-                <button
-                  type='button'
-                  onClick={() =>
-                    router.push(
-                      `/admin/invoices/new?id=${encodeURIComponent(inv.id)}`,
-                    )
-                  }
-                  className='flex flex-1 items-start gap-3 text-left'
-                >
-                  <span
-                    className={cn(
-                      "mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
-                      "bg-blue-100 text-blue-700 group-hover:bg-blue-200",
-                    )}
-                  >
-                    <Receipt className='h-5 w-5' />
-                  </span>
-                  <div className='min-w-0 flex-1'>
-                    <div className='flex flex-wrap items-center gap-2'>
-                      <p className='truncate text-sm font-bold text-gray-900'>
-                        {inv.meta.invoiceNumber || "(no number)"}
-                      </p>
-                      <span className='inline-flex items-center rounded-md bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-600'>
-                        {inv.taxMode === "cgst_sgst" ?
-                          "CGST+SGST"
-                        : inv.taxMode === "igst" ?
-                          "IGST"
-                        : "Non-GST"}
-                      </span>
-                      <span className='inline-flex items-center gap-1 text-[11px] text-gray-500'>
-                        <Calendar className='h-3 w-3' />
-                        {fmtDate(inv.meta.invoiceDate)}
-                      </span>
-                    </div>
-                    <p className='mt-0.5 truncate text-xs text-gray-600'>
-                      {inv.buyer.companyName?.trim() ||
-                        inv.buyer.name?.trim() ||
-                        "Walk-in / unnamed buyer"}
-                      {inv.buyer.gstin ? ` • GSTIN ${inv.buyer.gstin}` : ""}
-                    </p>
-                    <p className='mt-0.5 text-[11px] text-gray-400'>
-                      Saved {fmtRelative(inv.updatedAt)} • {inv.itemCount} item
-                      {inv.itemCount === 1 ? "" : "s"}
-                      {inv.orderId && inv.orderNumber ?
-                        <>
-                          {" "}
-                          •{" "}
-                          <Link
-                            href={`/admin/orders/${encodeURIComponent(inv.orderId)}`}
-                            onClick={(e) => e.stopPropagation()}
-                            className='font-semibold text-blue-600 hover:text-blue-800 hover:underline'
-                          >
-                            Order {inv.orderNumber}
-                          </Link>
-                        </>
-                      : null}
-                    </p>
-                  </div>
-                  <div className='shrink-0 text-right'>
-                    <p className='text-sm font-extrabold text-blue-700 tabular-nums'>
-                      {formatINRMoney(inv.grandTotal)}
-                    </p>
-                    <p className='text-[11px] text-gray-500'>Grand total</p>
-                  </div>
-                </button>
-                <div className='flex shrink-0 items-center gap-2 self-end sm:self-auto sm:pl-0'>
+      <AstryxAnimatedItem index={4}>
+        {!loaded ? (
+          <Card padding={6} className="astryx-section-card">
+            <Text type="body" color="secondary" style={{ textAlign: "center" }}>
+              Loading…
+            </Text>
+          </Card>
+        ) : filtered.length === 0 ? (
+          <AstryxEmptyCard
+            icon={<Icon icon={FileText as IconType} size="lg" />}
+            title={safeInvoices.length > 0 ? "No matches" : "No B2B invoices yet"}
+            description={
+              safeInvoices.length > 0
+                ? "Nothing matches that search. Try clearing it or use a different keyword."
+                : "Create a standalone tax bill (meter, kg, pcs, etc.). Nothing from the shop checkout - admin billing only."
+            }
+            actions={
+              <HStack gap={2} wrap="wrap" hAlign="center">
+                {safeInvoices.length > 0 ? (
                   <Button
-                    asChild
-                    variant='outline'
-                    size='sm'
-                    className='rounded-lg border-blue-200 text-blue-700 hover:bg-blue-50'
+                    label="Clear search"
+                    variant="secondary"
+                    onClick={() => setQuery("")}
+                  />
+                ) : null}
+                <Button
+                  label="New GST invoice (INV)"
+                  variant="primary"
+                  icon={<Icon icon={Plus as IconType} size="sm" />}
+                  href="/admin/invoices/new"
+                  as={Link}
+                />
+              </HStack>
+            }
+          />
+        ) : (
+          <Card padding={0} className="astryx-section-card" style={{ overflow: "hidden" }}>
+            <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+              {filtered.map((inv, idx) => (
+                <li key={inv.id} className="astryx-row-interactive">
+                  {idx > 0 ? <Divider /> : null}
+                  <div
+                    style={{
+                      padding: "var(--spacing-4, 16px) var(--spacing-5, 20px)",
+                    }}
                   >
-                    <Link
-                      href={`/admin/invoices/new?id=${encodeURIComponent(inv.id)}`}
+                    <Stack
+                      direction="horizontal"
+                      vAlign="center"
+                      hAlign="between"
+                      gap={4}
+                      wrap="wrap"
                     >
-                      <Pencil className='mr-1 h-3.5 w-3.5' /> Open
-                    </Link>
-                  </Button>
-                  <button
-                    type='button'
-                    onClick={() => handleDelete(inv.id, inv.meta.invoiceNumber)}
-                    className='rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-600 transition-colors'
-                    aria-label={`Delete ${inv.meta.invoiceNumber}`}
-                  >
-                    <Trash2 className='h-4 w-4' />
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      }
-    </div>
-  );
-}
-
-function EmptyState({
-  hasAny,
-  clearQuery,
-}: {
-  hasAny: boolean;
-  clearQuery: () => void;
-}) {
-  return (
-    <div className='rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/30 p-10 text-center'>
-      <div className='mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-blue-700'>
-        <FileText className='h-7 w-7' />
-      </div>
-      <h3 className='mt-4 text-lg font-bold text-gray-900'>
-        {hasAny ? "No matches" : "No B2B invoices yet"}
-      </h3>
-      <p className='mx-auto mt-1 max-w-md text-sm text-gray-600'>
-        {hasAny ?
-          "Nothing matches that search. Try clearing it or use a different keyword."
-        : "Create a standalone tax bill (meter, kg, pcs, etc.). Nothing from the shop checkout - admin billing only."
-        }
-      </p>
-      <div className='mt-5 flex justify-center gap-2'>
-        {hasAny ?
-          <Button
-            type='button'
-            variant='outline'
-            className='rounded-xl'
-            onClick={clearQuery}
-          >
-            Clear search
-          </Button>
-        : null}
-        <Button
-          asChild
-          variant='brand'
-          className='rounded-xl bg-blue-600 hover:bg-blue-700 focus-visible:ring-blue-400'
-        >
-          <Link href='/admin/invoices/new'>
-            <Plus className='mr-1.5 h-4 w-4' /> New GST invoice (INV)
-          </Link>
-        </Button>
-      </div>
-    </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          router.push(
+                            `/admin/invoices/new?id=${encodeURIComponent(inv.id)}`,
+                          )
+                        }
+                        style={{
+                          display: "flex",
+                          flex: "1 1 280px",
+                          alignItems: "flex-start",
+                          gap: "var(--spacing-3, 12px)",
+                          textAlign: "left",
+                          background: "transparent",
+                          border: 0,
+                          padding: 0,
+                          cursor: "pointer",
+                          minWidth: 0,
+                        }}
+                      >
+                        <span
+                          aria-hidden
+                          style={{
+                            marginTop: 2,
+                            display: "inline-flex",
+                            height: 40,
+                            width: 40,
+                            flexShrink: 0,
+                            alignItems: "center",
+                            justifyContent: "center",
+                            borderRadius: "var(--radius-element, 8px)",
+                            backgroundColor: "var(--color-background-muted)",
+                            border: "1px solid var(--color-border)",
+                            color: "var(--color-text-secondary)",
+                          }}
+                        >
+                          <Icon icon={Receipt as IconType} size="sm" />
+                        </span>
+                        <VStack gap={1} style={{ minWidth: 0, flex: 1 }}>
+                          <HStack gap={2} vAlign="center" wrap="wrap">
+                            <Text
+                              type="body"
+                              weight="semibold"
+                              color="primary"
+                              style={{
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {inv.meta.invoiceNumber || "(no number)"}
+                            </Text>
+                            <Badge
+                              variant="neutral"
+                              label={
+                                inv.taxMode === "cgst_sgst"
+                                  ? "CGST+SGST"
+                                  : inv.taxMode === "igst"
+                                    ? "IGST"
+                                    : "Non-GST"
+                              }
+                            />
+                            <HStack gap={1} vAlign="center">
+                              <Icon icon={Calendar as IconType} size="xsm" color="secondary" />
+                              <Text type="supporting" color="secondary">
+                                {fmtDate(inv.meta.invoiceDate)}
+                              </Text>
+                            </HStack>
+                          </HStack>
+                          <Text
+                            type="supporting"
+                            color="secondary"
+                            style={{
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {inv.buyer.companyName?.trim() ||
+                              inv.buyer.name?.trim() ||
+                              "Walk-in / unnamed buyer"}
+                            {inv.buyer.gstin ? ` • GSTIN ${inv.buyer.gstin}` : ""}
+                          </Text>
+                          <Text type="supporting" color="secondary">
+                            Saved {fmtRelative(inv.updatedAt)} • {inv.itemCount} item
+                            {inv.itemCount === 1 ? "" : "s"}
+                            {inv.orderId && inv.orderNumber ? (
+                              <>
+                                {" "}
+                                •{" "}
+                                <AstryxLink
+                                  href={`/admin/orders/${encodeURIComponent(inv.orderId)}`}
+                                  as={Link}
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  Order {inv.orderNumber}
+                                </AstryxLink>
+                              </>
+                            ) : null}
+                          </Text>
+                        </VStack>
+                        <VStack gap={0.5} style={{ flexShrink: 0, textAlign: "right" }}>
+                          <Text
+                            type="body"
+                            weight="semibold"
+                            color="primary"
+                            hasTabularNumbers
+                          >
+                            {formatINRMoney(inv.grandTotal)}
+                          </Text>
+                          <Text type="supporting" color="secondary">
+                            Grand total
+                          </Text>
+                        </VStack>
+                      </button>
+                      <HStack gap={2} vAlign="center" style={{ flexShrink: 0 }}>
+                        <Button
+                          label="Open"
+                          variant="secondary"
+                          size="sm"
+                          icon={<Icon icon={Pencil as IconType} size="sm" />}
+                          href={`/admin/invoices/new?id=${encodeURIComponent(inv.id)}`}
+                          as={Link}
+                        />
+                        <IconButton
+                          label={`Delete ${inv.meta.invoiceNumber}`}
+                          variant="ghost"
+                          size="sm"
+                          icon={<Icon icon={Trash2 as IconType} size="sm" />}
+                          onClick={() =>
+                            handleDelete(inv.id, inv.meta.invoiceNumber)
+                          }
+                        />
+                      </HStack>
+                    </Stack>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+      </AstryxAnimatedItem>
+    </AstryxPageFrame>
   );
 }

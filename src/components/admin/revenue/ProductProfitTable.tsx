@@ -7,19 +7,28 @@ import {
   ChevronDown,
   ChevronRight,
   ExternalLink,
-  AlertTriangle,
 } from "lucide-react";
-import { formatPrice, cn } from "@/lib/utils";
+import { Card } from "@astryxdesign/core/Card";
+import { HStack, VStack, Stack } from "@astryxdesign/core/Layout";
+import { Text } from "@astryxdesign/core/Text";
+import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Button } from "@astryxdesign/core/Button";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Icon, type IconType } from "@astryxdesign/core/Icon";
+import { Center } from "@astryxdesign/core/Center";
+import { formatPrice } from "@/lib/utils";
 import type { ProductProfitRow } from "@/types";
 import AdminPremiumBadge, {
   isAdminPremiumProduct,
 } from "@/components/admin/AdminPremiumBadge";
 
-function marginTone(pct: number) {
-  if (pct >= 40) return "text-emerald-700 bg-emerald-50";
-  if (pct >= 20) return "text-blue-800 bg-blue-50";
-  if (pct > 0) return "text-amber-800 bg-amber-50";
-  return "text-red-700 bg-red-50";
+function marginBadgeVariant(pct: number): BadgeVariant {
+  if (pct >= 40) return "success";
+  if (pct >= 20) return "info";
+  if (pct > 0) return "warning";
+  return "error";
 }
 
 export default function ProductProfitTable({
@@ -34,9 +43,11 @@ export default function ProductProfitTable({
 
   if (!products.length) {
     return (
-      <p className='text-sm text-gray-500 py-10 text-center'>
-        No paid sales yet - profit breakdown appears after orders are paid.
-      </p>
+      <Center style={{ paddingBlock: "var(--spacing-10, 40px)" }}>
+        <Text type="body" color="secondary">
+          No paid sales yet - profit breakdown appears after orders are paid.
+        </Text>
+      </Center>
     );
   }
 
@@ -60,202 +71,338 @@ export default function ProductProfitTable({
     totals.revenue > 0 ? (totals.profit / totals.revenue) * 100 : 0;
 
   return (
-    <div className='space-y-4'>
-      <div className='flex flex-wrap items-center gap-2'>
-        <span className='text-xs text-gray-500 mr-1'>Sort by</span>
-        {(
-          [
-            ["profit", "Profit"],
-            ["revenue", "Revenue"],
-            ["margin", "Margin %"],
-            ["units", "Units"],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type='button'
-            onClick={() => setSortBy(key)}
-            className={cn(
-              "rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
-              sortBy === key ?
-                "bg-brand-500 text-white shadow-sm"
-              : "bg-gray-100 text-gray-600 hover:bg-gray-200",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+    <VStack gap={4}>
+      <HStack gap={2} vAlign="center" wrap="wrap">
+        <Text type="supporting" color="secondary" weight="medium">
+          Sort by
+        </Text>
+        <SegmentedControl
+          value={sortBy}
+          onChange={(val) =>
+            setSortBy(val as "profit" | "revenue" | "margin" | "units")
+          }
+          label="Sort products by"
+          size="sm"
+        >
+          <SegmentedControlItem value="profit" label="Profit" />
+          <SegmentedControlItem value="revenue" label="Revenue" />
+          <SegmentedControlItem value="margin" label="Margin %" />
+          <SegmentedControlItem value="units" label="Units" />
+        </SegmentedControl>
+      </HStack>
 
       {/* Summary row - one glance */}
-      <div className='grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-[1.5rem] bg-gradient-to-br from-navy-900 to-navy-950 text-white p-5 shadow-lg'>
-        <div>
-          <p className='text-[10px] text-white/40 uppercase'>Total sold</p>
-          <p className='text-lg font-bold tabular-nums'>
-            {totals.units.toLocaleString()} u
-          </p>
+      <Card
+        padding={0}
+        style={{
+          overflow: "hidden",
+          backgroundColor: "var(--color-text-primary)",
+          borderColor: "var(--color-text-primary)",
+          color: "var(--color-background-card)",
+        }}
+      >
+        <div className="astryx-stats-strip-4">
+          {[
+            { label: "Total sold", value: `${totals.units.toLocaleString()} u` },
+            { label: "Line revenue", value: formatPrice(totals.revenue) },
+            { label: "Total COGS", value: formatPrice(totals.cogs) },
+            {
+              label: "Gross profit",
+              value: `${formatPrice(totals.profit)} · ${totalMargin.toFixed(1)}%`,
+            },
+          ].map((item, idx) => (
+            <div
+              key={item.label}
+              style={{
+                paddingInline: "var(--spacing-5, 20px)",
+                paddingBlock: "var(--spacing-4, 16px)",
+                borderLeft:
+                  idx > 0 ? "1px solid rgba(255,255,255,0.12)" : undefined,
+              }}
+            >
+              <VStack gap={1}>
+                <Text
+                  type="supporting"
+                  color="inherit"
+                  style={{ opacity: 0.65 }}
+                >
+                  {item.label}
+                </Text>
+                <Text
+                  type="body"
+                  size="lg"
+                  weight="semibold"
+                  color="inherit"
+                  hasTabularNumbers
+                  as="div"
+                >
+                  {item.value}
+                </Text>
+              </VStack>
+            </div>
+          ))}
         </div>
-        <div>
-          <p className='text-[10px] text-white/40 uppercase'>Line revenue</p>
-          <p className='text-lg font-bold tabular-nums'>
-            {formatPrice(totals.revenue)}
-          </p>
-        </div>
-        <div>
-          <p className='text-[10px] text-white/40 uppercase'>Total COGS</p>
-          <p className='text-lg font-bold tabular-nums'>
-            {formatPrice(totals.cogs)}
-          </p>
-        </div>
-        <div>
-          <p className='text-[10px] text-white/40 uppercase'>Gross profit</p>
-          <p className='text-lg font-bold tabular-nums text-brand-300'>
-            {formatPrice(totals.profit)} · {totalMargin.toFixed(1)}%
-          </p>
-        </div>
-      </div>
+      </Card>
 
-      <div className='rounded-[1.5rem] border border-gray-100 overflow-hidden divide-y divide-gray-50 bg-white shadow-sm'>
+      {/* Product rows */}
+      <Card padding={0} style={{ overflow: "hidden" }}>
         {sorted.map((p, idx) => {
           const id = String(p._id);
           const open = expandedId === id;
           const missingCost = p.linesMissingCost > 0;
           return (
-            <div key={id} className='bg-white group'>
+            <div key={id}>
+              {idx > 0 && <Divider />}
               <button
-                type='button'
+                type="button"
                 onClick={() => setExpandedId(open ? null : id)}
-                className='w-full flex items-center gap-3 px-3 sm:px-4 py-3.5 text-left hover:bg-[#FAF9F6] transition-colors'
+                className="astryx-row-interactive"
+                aria-expanded={open}
+                style={{
+                  width: "100%",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "var(--spacing-3, 12px)",
+                  paddingInline: "var(--spacing-4, 16px)",
+                  paddingBlock: "var(--spacing-3, 12px)",
+                  textAlign: "left",
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                }}
               >
-                {open ?
-                  <ChevronDown className='h-4 w-4 text-brand-400 shrink-0' />
-                : <ChevronRight className='h-4 w-4 text-gray-300 group-hover:text-brand-400 transition-colors shrink-0' />
-                }
-                <span className='flex items-center justify-center w-6 h-6 rounded-full bg-brand-50 text-brand-700 text-[11px] font-bold tabular-nums shrink-0'>
+                <span style={{ color: "var(--color-text-secondary)", flexShrink: 0, display: "inline-flex" }}>
+                  <Icon
+                    icon={(open ? ChevronDown : ChevronRight) as IconType}
+                    size="sm"
+                  />
+                </span>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    width: 24,
+                    height: 24,
+                    borderRadius: 9999,
+                    backgroundColor: "var(--color-background-muted)",
+                    border: "1px solid var(--color-border)",
+                    fontSize: "var(--font-size-xs, 12px)",
+                    fontWeight: "var(--font-weight-semibold, 600)",
+                    fontVariantNumeric: "tabular-nums",
+                    color: "var(--color-text-secondary)",
+                    flexShrink: 0,
+                  }}
+                >
                   {idx + 1}
                 </span>
-                <div className='relative h-10 w-10 rounded-xl overflow-hidden bg-gray-100 shrink-0 ring-1 ring-gray-100 shadow-sm group-hover:shadow-md transition-shadow'>
-                  {p.image ?
+                <div
+                  style={{
+                    position: "relative",
+                    width: 40,
+                    height: 40,
+                    borderRadius: "var(--radius-element, 8px)",
+                    overflow: "hidden",
+                    backgroundColor: "var(--color-background-muted)",
+                    border: "1px solid var(--color-border)",
+                    flexShrink: 0,
+                  }}
+                >
+                  {p.image ? (
                     <Image
                       src={p.image}
-                      alt=''
+                      alt=""
                       fill
-                      sizes='40px'
-                      className='object-cover'
+                      sizes="40px"
+                      style={{ objectFit: "cover" }}
                     />
-                  : null}
+                  ) : null}
                 </div>
-                <div className='min-w-0 flex-1'>
-                  <div className='flex items-center gap-1.5 min-w-0'>
-                    <p className='text-sm font-semibold text-gray-900 truncate'>
-                      {p.name}
-                    </p>
-                    {isAdminPremiumProduct(p) ?
-                      <AdminPremiumBadge compact />
-                    : null}
-                  </div>
-                  <p className='text-[11px] text-gray-500 truncate'>
-                    {String(p.category || "").toLowerCase() === "premium" ?
-                      "Premium Edit"
-                    : p.category}
-                  </p>
-                </div>
-                <div className='hidden sm:grid sm:grid-cols-4 gap-3 text-right shrink-0'>
-                  <div>
-                    <p className='text-[10px] text-gray-400'>Sold</p>
-                    <p className='text-xs font-bold tabular-nums'>
-                      {p.unitsSold}
-                    </p>
-                  </div>
-                  <div>
-                    <p className='text-[10px] text-gray-400'>Revenue</p>
-                    <p className='text-xs font-bold tabular-nums'>
-                      {formatPrice(p.revenue)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className='text-[10px] text-gray-400'>Profit</p>
-                    <p className='text-xs font-bold tabular-nums text-brand-700'>
-                      {formatPrice(p.profit)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className='text-[10px] text-gray-400'>Margin</p>
-                    <span
-                      className={cn(
-                        "inline-block text-xs font-bold px-1.5 py-0.5 rounded-md tabular-nums",
-                        marginTone(p.marginPercent),
-                      )}
+                <VStack gap={0.5} style={{ minWidth: 0, flex: 1 }}>
+                  <HStack gap={1.5} vAlign="center" style={{ minWidth: 0 }}>
+                    <Text
+                      type="body"
+                      weight="semibold"
+                      color="primary"
+                      style={{
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
                     >
-                      {p.marginPercent}%
-                    </span>
-                  </div>
-                </div>
-                <div className='sm:hidden text-right shrink-0 min-w-[5.5rem]'>
-                  <p className='text-[10px] text-gray-400 uppercase'>Revenue</p>
-                  <p className='text-xs font-bold text-gray-900 tabular-nums'>
-                    {formatPrice(p.revenue)}
-                  </p>
-                  <p className='text-[10px] text-brand-600 uppercase mt-1'>
-                    Profit
-                  </p>
-                  <p className='text-sm font-bold text-brand-700 tabular-nums'>
-                    {formatPrice(p.profit)}
-                  </p>
-                  <span
-                    className={cn(
-                      "inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded",
-                      marginTone(p.marginPercent),
-                    )}
+                      {p.name}
+                    </Text>
+                    {isAdminPremiumProduct(p) ? (
+                      <AdminPremiumBadge compact />
+                    ) : null}
+                  </HStack>
+                  <Text
+                    type="supporting"
+                    color="secondary"
+                    style={{
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
                   >
-                    {p.marginPercent}%
-                  </span>
+                    {String(p.category || "").toLowerCase() === "premium"
+                      ? "Premium Edit"
+                      : p.category}
+                  </Text>
+                </VStack>
+
+                <div
+                  className="hidden sm:grid"
+                  style={{
+                    gridTemplateColumns: "repeat(4, minmax(68px, auto))",
+                    gap: "var(--spacing-4, 16px)",
+                    textAlign: "right",
+                    flexShrink: 0,
+                    alignItems: "center",
+                  }}
+                >
+                  <VStack gap={0.5} hAlign="end">
+                    <Text type="supporting" color="secondary">
+                      Sold
+                    </Text>
+                    <Text type="supporting" weight="semibold" color="primary" hasTabularNumbers>
+                      {p.unitsSold}
+                    </Text>
+                  </VStack>
+                  <VStack gap={0.5} hAlign="end">
+                    <Text type="supporting" color="secondary">
+                      Revenue
+                    </Text>
+                    <Text type="supporting" weight="semibold" color="primary" hasTabularNumbers>
+                      {formatPrice(p.revenue)}
+                    </Text>
+                  </VStack>
+                  <VStack gap={0.5} hAlign="end">
+                    <Text type="supporting" color="secondary">
+                      Profit
+                    </Text>
+                    <Text
+                      type="supporting"
+                      weight="semibold"
+                      hasTabularNumbers
+                      style={{
+                        color:
+                          p.profit < 0
+                            ? "var(--color-text-error)"
+                            : "var(--color-text-success)",
+                      }}
+                    >
+                      {formatPrice(p.profit)}
+                    </Text>
+                  </VStack>
+                  <VStack gap={0.5} hAlign="end">
+                    <Text type="supporting" color="secondary">
+                      Margin
+                    </Text>
+                    <Badge
+                      variant={marginBadgeVariant(p.marginPercent)}
+                      label={`${p.marginPercent}%`}
+                    />
+                  </VStack>
+                </div>
+
+                <div
+                  className="sm:hidden"
+                  style={{ textAlign: "right", flexShrink: 0, minWidth: 88 }}
+                >
+                  <VStack gap={0.5} hAlign="end">
+                    <Text type="supporting" color="secondary">
+                      Revenue
+                    </Text>
+                    <Text type="supporting" weight="semibold" color="primary" hasTabularNumbers>
+                      {formatPrice(p.revenue)}
+                    </Text>
+                    <Text type="supporting" color="secondary">
+                      Profit
+                    </Text>
+                    <Text
+                      type="body"
+                      weight="semibold"
+                      hasTabularNumbers
+                      style={{
+                        color:
+                          p.profit < 0
+                            ? "var(--color-text-error)"
+                            : "var(--color-text-success)",
+                      }}
+                    >
+                      {formatPrice(p.profit)}
+                    </Text>
+                    <Badge
+                      variant={marginBadgeVariant(p.marginPercent)}
+                      label={`${p.marginPercent}%`}
+                    />
+                  </VStack>
                 </div>
               </button>
 
               {open && (
-                <div className='px-4 pb-4 pt-0 bg-gradient-to-b from-brand-50/20 to-white border-t border-brand-50/50'>
-                  <div className='grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 py-3'>
-                    <Detail label='Units sold' value={String(p.unitsSold)} />
-                    <Detail
-                      label='Line revenue'
-                      value={formatPrice(p.revenue)}
-                    />
-                    <Detail label='COGS' value={formatPrice(p.cogs)} />
-                    <Detail
-                      label='Gross profit'
-                      value={formatPrice(p.profit)}
-                      highlight
-                    />
-                    <Detail
-                      label='Avg sell price'
-                      value={formatPrice(p.avgSellPrice)}
-                    />
-                    <Detail
-                      label='Avg unit cost'
-                      value={formatPrice(p.avgUnitCost)}
-                    />
-                  </div>
-                  {missingCost && (
-                    <p className='flex items-center gap-1.5 text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-2 mb-2'>
-                      <AlertTriangle className='h-3.5 w-3.5 shrink-0' />
-                      {p.linesMissingCost} of {p.orderLines} lines missing cost
-                      - set variant cost in Inventory.
-                    </p>
-                  )}
-                  <Link
-                    href={`/admin/products`}
-                    className='inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline'
-                  >
-                    Manage product <ExternalLink className='h-3 w-3' />
-                  </Link>
+                <div
+                  className="astryx-panel-switch"
+                  style={{
+                    backgroundColor: "var(--color-background-muted)",
+                    paddingInline: "var(--spacing-4, 16px)",
+                    paddingBlock: "var(--spacing-4, 16px)",
+                    borderTop: "1px solid var(--color-border)",
+                  }}
+                >
+                  <VStack gap={3}>
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
+                        gap: "var(--spacing-3, 12px)",
+                      }}
+                    >
+                      <Detail label="Units sold" value={String(p.unitsSold)} />
+                      <Detail label="Line revenue" value={formatPrice(p.revenue)} />
+                      <Detail label="COGS" value={formatPrice(p.cogs)} />
+                      <Detail
+                        label="Gross profit"
+                        value={formatPrice(p.profit)}
+                        highlight
+                      />
+                      <Detail
+                        label="Avg sell price"
+                        value={formatPrice(p.avgSellPrice)}
+                      />
+                      <Detail
+                        label="Avg unit cost"
+                        value={formatPrice(p.avgUnitCost)}
+                      />
+                    </div>
+
+                    {missingCost && (
+                      <Banner
+                        status="warning"
+                        title={`${p.linesMissingCost} of ${p.orderLines} lines missing cost - set variant cost in Inventory.`}
+                        container="card"
+                      />
+                    )}
+
+                    <Stack direction="horizontal" hAlign="start">
+                      <Button
+                        label="Manage product"
+                        variant="ghost"
+                        size="sm"
+                        href="/admin/products"
+                        as={Link}
+                        endContent={<ExternalLink size={13} strokeWidth={1.75} />}
+                      />
+                    </Stack>
+                  </VStack>
                 </div>
               )}
             </div>
           );
         })}
-      </div>
-    </div>
+      </Card>
+    </VStack>
   );
 }
 
@@ -269,18 +416,23 @@ function Detail({
   highlight?: boolean;
 }) {
   return (
-    <div className='rounded-xl border border-brand-100/50 bg-white px-2.5 py-2 shadow-sm hover:shadow-md transition-shadow'>
-      <p className='text-[10px] text-gray-400 uppercase tracking-wide'>
-        {label}
-      </p>
-      <p
-        className={cn(
-          "text-sm font-bold tabular-nums mt-0.5",
-          highlight ? "text-brand-700" : "text-gray-900",
-        )}
-      >
-        {value}
-      </p>
-    </div>
+    <Card padding={3} className="astryx-interactive-card">
+      <VStack gap={0.5}>
+        <Text type="supporting" color="secondary">
+          {label}
+        </Text>
+        <Text
+          type="body"
+          weight="semibold"
+          color="primary"
+          hasTabularNumbers
+          style={
+            highlight ? { color: "var(--color-text-success)" } : undefined
+          }
+        >
+          {value}
+        </Text>
+      </VStack>
+    </Card>
   );
 }

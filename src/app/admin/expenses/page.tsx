@@ -8,18 +8,45 @@ import {
   RefreshCw,
   Trash2,
   Pencil,
-  X,
   ArrowUpRight,
-  Flame,
-  Truck,
-  Package,
-  Megaphone,
-  Wallet,
+  CalendarRange,
 } from "lucide-react";
+import { Card } from "@astryxdesign/core/Card";
+import { HStack, VStack } from "@astryxdesign/core/Layout";
+import { Text } from "@astryxdesign/core/Text";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { NumberInput } from "@astryxdesign/core/NumberInput";
+import { DateInput } from "@astryxdesign/core/DateInput";
+import type { ISODateString } from "@astryxdesign/core/Calendar";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHeaderCell,
+  TableCell,
+} from "@astryxdesign/core/Table";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { Pagination } from "@astryxdesign/core/Pagination";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Center } from "@astryxdesign/core/Center";
+import type { IconType } from "@astryxdesign/core/Icon";
 import { operatingExpensesApi } from "@/lib/api";
 import { formatDate, formatPrice, cn } from "@/lib/utils";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
-import { Button } from "@/components/ui/button";
+import {
+  AstryxPageFrame,
+  AstryxSection,
+  AstryxStatCard,
+  AstryxAnimatedItem,
+} from "@/components/admin/astryx";
 import toast from "react-hot-toast";
 import ExpenseHeatmap, {
   type HeatmapCell,
@@ -57,16 +84,6 @@ interface ExpenseSummary {
   maxHeatmapValue: number;
 }
 
-const CATEGORY_ICONS: Record<
-  string,
-  React.ComponentType<{ className?: string }>
-> = {
-  shipping_outbound: Truck,
-  packing: Package,
-  ads: Megaphone,
-  miscellaneous: Wallet,
-};
-
 function ExpenseFormModal({
   initial,
   onClose,
@@ -79,7 +96,7 @@ function ExpenseFormModal({
   const [form, setForm] = useState({
     category: (initial?.category ?? "miscellaneous") as ExpenseCategoryId,
     title: initial?.title ?? "",
-    amount: initial?.amount ?? "",
+    amount: initial?.amount !== undefined ? String(initial.amount) : "",
     expenseDate:
       initial?.expenseDate?.slice(0, 10) ??
       new Date().toISOString().slice(0, 10),
@@ -119,127 +136,136 @@ function ExpenseFormModal({
     saveMutation.mutate();
   };
 
+  const selectedHint = EXPENSE_CATEGORIES.find(
+    (c) => c.id === form.category,
+  )?.hint;
+
   return (
-    <div className='fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 overflow-y-auto'>
-      <div className='bg-white rounded-2xl shadow-xl w-full max-w-lg my-8'>
-        <div className='flex items-center justify-between px-6 py-4 border-b'>
-          <h3 className='font-bold text-gray-900'>
-            {initial ? "Edit expense" : "Add operating cost"}
-          </h3>
-          <button
-            type='button'
-            onClick={onClose}
-            className='p-1 hover:bg-gray-100 rounded-lg'
-          >
-            <X className='h-4 w-4' />
-          </button>
+    <Dialog
+      isOpen
+      purpose="form"
+      width={520}
+      padding={0}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <VStack gap={0}>
+        <div
+          style={{
+            paddingInline: "var(--spacing-5, 20px)",
+            paddingBlock: "var(--spacing-4, 16px)",
+          }}
+        >
+          <DialogHeader
+            title={initial ? "Edit expense" : "Add operating cost"}
+            onOpenChange={(open) => {
+              if (!open) onClose();
+            }}
+          />
         </div>
-        <div className='p-6 space-y-4'>
-          <div>
-            <label className='text-xs font-semibold text-gray-600 mb-1 block'>
-              Category *
-            </label>
-            <select
+        <Divider />
+        <div style={{ padding: "var(--spacing-5, 20px)" }}>
+          <VStack gap={4}>
+            <Selector
+              label="Category"
+              isRequired
+              description={selectedHint}
               value={form.category}
-              onChange={(e) =>
+              onChange={(val) =>
                 setForm((p) => ({
                   ...p,
-                  category: e.target.value as ExpenseCategoryId,
+                  category: val as ExpenseCategoryId,
                 }))
               }
-              className='w-full h-10 px-3 rounded-xl border border-gray-200 text-sm'
-            >
-              {EXPENSE_CATEGORIES.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-            <p className='text-[10px] text-gray-400 mt-1'>
-              {EXPENSE_CATEGORIES.find((c) => c.id === form.category)?.hint}
-            </p>
-          </div>
-          <div>
-            <label className='text-xs font-semibold text-gray-600 mb-1 block'>
-              Title *
-            </label>
-            <input
+              options={EXPENSE_CATEGORIES.map((c) => ({
+                value: c.id,
+                label: c.label,
+              }))}
+              width="100%"
+            />
+
+            <TextInput
+              label="Title"
+              isRequired
               value={form.title}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, title: e.target.value }))
-              }
-              placeholder='e.g. Delhivery March bill, Meta ads week 2'
-              className='w-full h-10 px-3 rounded-xl border border-gray-200 text-sm'
+              onChange={(val) => setForm((p) => ({ ...p, title: val }))}
+              placeholder="e.g. Delhivery March bill, Meta ads week 2"
+              width="100%"
             />
-          </div>
-          <div className='grid grid-cols-2 gap-3'>
-            <div>
-              <label className='text-xs font-semibold text-gray-600 mb-1 block'>
-                Amount ₹ *
-              </label>
-              <input
-                type='number'
+
+            <div className="astryx-grid-2" style={{ gap: "var(--spacing-3, 12px)" }}>
+              <NumberInput
+                label="Amount ₹"
+                isRequired
+                hasClear
                 min={0}
-                step='0.01'
-                value={form.amount}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, amount: e.target.value }))
+                step={0.01}
+                value={form.amount === "" ? null : Number(form.amount)}
+                onChange={(val) =>
+                  setForm((p) => ({
+                    ...p,
+                    amount: val == null ? "" : String(val),
+                  }))
                 }
-                className='w-full h-10 px-3 rounded-xl border border-gray-200 text-sm font-bold'
+                width="100%"
+              />
+              <DateInput
+                label="Date"
+                isRequired
+                value={(form.expenseDate || undefined) as ISODateString | undefined}
+                onChange={(val) =>
+                  setForm((p) => ({
+                    ...p,
+                    expenseDate: val ?? new Date().toISOString().slice(0, 10),
+                  }))
+                }
+                width="100%"
               />
             </div>
-            <div>
-              <label className='text-xs font-semibold text-gray-600 mb-1 block'>
-                Date *
-              </label>
-              <input
-                type='date'
-                value={form.expenseDate}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, expenseDate: e.target.value }))
-                }
-                className='w-full h-10 px-3 rounded-xl border border-gray-200 text-sm'
-              />
-            </div>
-          </div>
-          <div>
-            <label className='text-xs font-semibold text-gray-600 mb-1 block'>
-              Notes
-            </label>
-            <textarea
+
+            <TextArea
+              label="Notes"
               value={form.notes}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, notes: e.target.value }))
-              }
+              onChange={(val) => setForm((p) => ({ ...p, notes: val }))}
               rows={2}
-              className='w-full px-3 py-2 rounded-xl border border-gray-200 text-sm resize-none'
-              placeholder='Invoice no., paid via UPI, etc.'
+              placeholder="Invoice no., paid via UPI, etc."
+              width="100%"
             />
-          </div>
+          </VStack>
         </div>
-        <div className='flex gap-3 px-6 py-4 border-t'>
-          <Button
-            variant='outline'
-            className='flex-1 rounded-xl'
-            onClick={onClose}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant='brand'
-            className='flex-1 rounded-xl'
-            onClick={save}
-            disabled={saveMutation.isPending}
-          >
-            {saveMutation.isPending ?
-              "Saving…"
-            : initial ?
-              "Update"
-            : "Add expense"}
-          </Button>
+        <Divider />
+        <div
+          style={{
+            paddingInline: "var(--spacing-5, 20px)",
+            paddingBlock: "var(--spacing-4, 16px)",
+            backgroundColor: "var(--color-background-muted)",
+          }}
+        >
+          <HStack gap={3} hAlign="end">
+            <Button
+              label="Cancel"
+              variant="secondary"
+              onClick={onClose}
+              isDisabled={saveMutation.isPending}
+            />
+            <Button
+              label={
+                saveMutation.isPending
+                  ? "Saving…"
+                  : initial
+                    ? "Update"
+                    : "Add expense"
+              }
+              variant="primary"
+              onClick={save}
+              isLoading={saveMutation.isPending}
+              isDisabled={saveMutation.isPending}
+            />
+          </HStack>
         </div>
-      </div>
-    </div>
+      </VStack>
+    </Dialog>
   );
 }
 
@@ -326,300 +352,349 @@ export default function AdminExpensesPage() {
   );
 
   return (
-    <div className='p-4 sm:p-6 xl:p-8 max-w-[1600px] mx-auto space-y-6 min-h-[calc(100dvh-4rem)] bg-[#FAF9F6] pb-12'>
+    <AstryxPageFrame>
       <AdminPageHeader
-        title='Operating costs'
-        badge='Expenses'
-        description='All expenses related to the business.'
+        title="Operating costs"
+        badge="Expenses"
+        description="Shipping, packing, ad spend, and miscellaneous business expenses"
         actions={
           <>
             <Button
-              variant='outline'
-              size='sm'
-              className='rounded-xl'
+              label="Refresh"
+              variant="secondary"
+              size="sm"
+              icon={
+                <RefreshCw
+                  size={14}
+                  strokeWidth={1.75}
+                  className={cn(isRefreshing && "animate-spin")}
+                />
+              }
               onClick={handleRefresh}
-              disabled={loading}
-            >
-              <RefreshCw
-                className={cn("h-4 w-4 mr-1", isRefreshing && "animate-spin")}
-              />{" "}
-              Refresh
-            </Button>
+              isDisabled={loading}
+            />
             <Button
-              variant='brand'
-              size='sm'
-              className='rounded-xl'
+              label="Add cost"
+              variant="primary"
+              size="sm"
+              icon={<Plus size={14} strokeWidth={1.75} />}
               onClick={() => setShowForm(true)}
-            >
-              <Plus className='h-4 w-4 mr-1' /> Add cost
-            </Button>
-            <Link
-              href='/admin/revenue'
-              className='inline-flex items-center gap-1 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-800 hover:border-brand-300'
-            >
-              Revenue <ArrowUpRight className='h-4 w-4 text-brand-600' />
-            </Link>
+            />
+            <Button
+              label="Revenue"
+              variant="secondary"
+              size="sm"
+              href="/admin/revenue"
+              as={Link}
+              endContent={<ArrowUpRight size={14} strokeWidth={1.75} />}
+            />
           </>
         }
       />
 
       {summary && (
         <>
-          <div className='grid grid-cols-2 lg:grid-cols-4 gap-3'>
-            {[
-              {
-                label: `${year} total spend`,
-                value: formatPrice(summary.yearTotal),
-                sub: "All categories",
-              },
-              {
-                label: "This month (MTD)",
-                value: formatPrice(summary.monthToDateTotal),
-                sub: "Current month",
-              },
-              {
-                label: "All-time logged",
-                value: formatPrice(summary.allTimeTotal),
-                sub: "Since you started",
-              },
-              {
-                label: "Top category",
-                value: summary.byCategory[0]?.label ?? "-",
-                sub:
-                  summary.byCategory[0] ?
-                    formatPrice(summary.byCategory[0].total)
-                  : "No data yet",
-              },
-            ].map((c) => (
-              <div
-                key={c.label}
-                className='bg-white rounded-[1.5rem] border border-gray-100 p-5 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1'
-              >
-                <p className='text-[10px] font-bold text-gray-400 uppercase tracking-wide'>
-                  {c.label}
-                </p>
-                <p className='text-xl font-extrabold text-gray-900 mt-1'>
-                  {c.value}
-                </p>
-                <p className='text-[10px] text-gray-400 mt-0.5'>{c.sub}</p>
-              </div>
-            ))}
+          <div className="astryx-grid-4">
+            <AstryxStatCard
+              label={`${year} total spend`}
+              value={formatPrice(summary.yearTotal)}
+              sub="All categories"
+              index={0}
+            />
+            <AstryxStatCard
+              label="This month (MTD)"
+              value={formatPrice(summary.monthToDateTotal)}
+              sub="Current month"
+              index={1}
+            />
+            <AstryxStatCard
+              label="All-time logged"
+              value={formatPrice(summary.allTimeTotal)}
+              sub="Since tracking began"
+              index={2}
+            />
+            <AstryxStatCard
+              label="Top category"
+              value={summary.byCategory[0]?.label ?? "—"}
+              sub={
+                summary.byCategory[0]
+                  ? formatPrice(summary.byCategory[0].total)
+                  : "No data yet"
+              }
+              index={3}
+            />
           </div>
 
-          <div className='bg-white rounded-[1.5rem] border border-gray-200/80 shadow-sm hover:shadow-md transition-shadow duration-300 p-5 sm:p-6'>
-            <div className='flex flex-wrap items-center justify-between gap-3 mb-4'>
-              <div className='flex items-center gap-2'>
-                <Flame className='h-5 w-5 text-orange-500' />
-                <div>
-                  <h2 className='font-bold text-gray-900'>Spend heatmap</h2>
-                  <p className='text-xs text-gray-500'>
-                    Category × month - darker = higher spend
-                  </p>
-                </div>
-              </div>
-              <select
-                value={year}
-                onChange={(e) => setYear(Number(e.target.value))}
-                className='h-9 px-3 rounded-xl border border-gray-200 text-sm font-semibold'
-              >
-                {years.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <AstryxSection
+            title="Spend heatmap"
+            subtitle="Category by month — darker cells indicate higher spend"
+            icon={CalendarRange as IconType}
+            actions={
+              <Selector
+                label="Year"
+                isLabelHidden
+                size="sm"
+                width={96}
+                value={String(year)}
+                onChange={(val) => setYear(Number(val))}
+                options={years.map((y) => ({
+                  value: String(y),
+                  label: String(y),
+                }))}
+              />
+            }
+            index={4}
+          >
             <ExpenseHeatmap
               cells={summary.heatmap}
               year={summary.year}
               maxValue={summary.maxHeatmapValue}
             />
-          </div>
+          </AstryxSection>
 
           {summary.byCategory.length > 0 && (
-            <div className='grid grid-cols-2 sm:grid-cols-4 gap-2'>
-              {summary.byCategory.map((row) => {
-                const Icon = CATEGORY_ICONS[row.category] ?? Wallet;
-                return (
-                  <div
+            <AstryxAnimatedItem index={5}>
+              <div className="astryx-grid-4">
+                {summary.byCategory.map((row) => (
+                  <Card
                     key={row.category}
-                    className='rounded-xl border border-gray-100 bg-white p-3 flex gap-2'
+                    padding={4}
+                    className="astryx-interactive-card"
                   >
-                    <div
-                      className={cn(
-                        "p-2 rounded-lg text-white h-fit",
-                        categoryColor(row.category),
-                      )}
-                    >
-                      <Icon className='h-3.5 w-3.5' />
-                    </div>
-                    <div className='min-w-0'>
-                      <p className='text-[10px] font-bold text-gray-500 uppercase truncate'>
-                        {row.label}
-                      </p>
-                      <p className='text-sm font-bold text-gray-900'>
+                    <VStack gap={2}>
+                      <HStack gap={2} vAlign="center">
+                        <span
+                          className={cn(
+                            "h-2 w-2 shrink-0 rounded-full",
+                            categoryColor(row.category),
+                          )}
+                          aria-hidden
+                        />
+                        <Text
+                          type="supporting"
+                          color="secondary"
+                          weight="medium"
+                          style={{
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {row.label}
+                        </Text>
+                      </HStack>
+                      <Text
+                        type="body"
+                        size="lg"
+                        weight="semibold"
+                        color="primary"
+                        hasTabularNumbers
+                        as="div"
+                      >
                         {formatPrice(row.total)}
-                      </p>
-                      <p className='text-[9px] text-gray-400'>
+                      </Text>
+                      <Text type="supporting" color="secondary" hasTabularNumbers>
                         {row.count} entries
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                      </Text>
+                    </VStack>
+                  </Card>
+                ))}
+              </div>
+            </AstryxAnimatedItem>
           )}
         </>
       )}
 
-      <div className='bg-white rounded-[1.5rem] border border-gray-200/80 shadow-sm hover:shadow-md transition-shadow duration-300 overflow-hidden'>
-        <div className='px-4 py-3 border-b flex flex-wrap items-center gap-3'>
-          <h2 className='font-bold text-gray-900 text-sm'>Expense log</h2>
-          <select
-            value={categoryFilter}
-            onChange={(e) => {
-              setCategoryFilter(e.target.value);
-              setPage(1);
-            }}
-            className='h-9 px-3 rounded-xl border border-gray-200 text-xs ml-auto'
-          >
-            <option value=''>All categories</option>
-            {EXPENSE_CATEGORIES.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-          <Button
-            variant='brand'
-            size='sm'
-            className='rounded-xl h-9'
-            onClick={() => {
-              setPage(1);
-              void refetchList();
-            }}
-          >
-            Apply
-          </Button>
-        </div>
-        <div className='overflow-x-auto'>
-          <table className='w-full text-sm min-w-[640px]'>
-            <thead>
-              <tr className='bg-gray-50 text-[10px] text-gray-500 uppercase'>
-                <th className='text-left px-4 py-3'>Date</th>
-                <th className='text-left px-4 py-3'>Category</th>
-                <th className='text-left px-4 py-3'>Description</th>
-                <th className='text-right px-4 py-3'>Amount</th>
-                <th className='text-left px-4 py-3'>By</th>
-                <th className='text-right px-4 py-3'>Actions</th>
-              </tr>
-            </thead>
-            <tbody className='divide-y divide-gray-50'>
-              {loading ?
-                [...Array(6)].map((_, i) => (
-                  <tr key={i}>
-                    <td colSpan={6} className='px-4 py-3'>
-                      <div className='h-4 bg-gray-100 rounded animate-pulse' />
-                    </td>
-                  </tr>
+      <AstryxSection
+        title="Expense log"
+        contentPadding={0}
+        index={6}
+        actions={
+          <>
+            <Selector
+              label="Filter by category"
+              isLabelHidden
+              size="sm"
+              width={190}
+              value={categoryFilter}
+              onChange={(val) => {
+                setCategoryFilter(val);
+                setPage(1);
+              }}
+              options={[
+                { value: "", label: "All categories" },
+                ...EXPENSE_CATEGORIES.map((c) => ({
+                  value: c.id,
+                  label: c.label,
+                })),
+              ]}
+            />
+            <Button
+              label="Apply"
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setPage(1);
+                void refetchList();
+              }}
+            />
+          </>
+        }
+      >
+        <div style={{ overflowX: "auto" }} data-lenis-prevent>
+          <Table density="balanced" dividers="rows" hasHover>
+            <TableHeader>
+              <TableRow isHeaderRow>
+                <TableHeaderCell>Date</TableHeaderCell>
+                <TableHeaderCell>Category</TableHeaderCell>
+                <TableHeaderCell>Description</TableHeaderCell>
+                <TableHeaderCell style={{ textAlign: "right" }}>
+                  Amount
+                </TableHeaderCell>
+                <TableHeaderCell>By</TableHeaderCell>
+                <TableHeaderCell style={{ textAlign: "right" }}>
+                  Actions
+                </TableHeaderCell>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                Array.from({ length: 6 }).map((_, i) => (
+                  <TableRow key={i}>
+                    <TableCell colSpan={6}>
+                      <Skeleton width="100%" height={18} radius={1} index={i} />
+                    </TableCell>
+                  </TableRow>
                 ))
-              : expenses.length === 0 ?
-                <tr>
-                  <td
-                    colSpan={6}
-                    className='py-12 text-center text-gray-400 text-sm'
-                  >
-                    No expenses yet - add shipping, packing, or ad spend above.
-                  </td>
-                </tr>
-              : expenses.map((e) => (
-                  <tr
-                    key={e._id}
-                    className='hover:bg-brand-50/50 transition-colors duration-200 group'
-                  >
-                    <td className='px-4 py-3 text-xs text-gray-600 whitespace-nowrap'>
-                      {formatDate(e.expenseDate)}
-                    </td>
-                    <td className='px-4 py-3'>
-                      <span className='text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700'>
-                        {categoryLabel(e.category)}
-                      </span>
-                    </td>
-                    <td className='px-4 py-3'>
-                      <p className='font-medium text-gray-900'>{e.title}</p>
-                      {e.notes && (
-                        <p className='text-[10px] text-gray-400 truncate max-w-[240px]'>
-                          {e.notes}
-                        </p>
-                      )}
-                    </td>
-                    <td className='px-4 py-3 text-right font-bold text-red-700'>
-                      {formatPrice(e.amount)}
-                    </td>
-                    <td className='px-4 py-3 text-xs text-gray-500'>
-                      {e.createdBy?.name ?? "Admin"}
-                    </td>
-                    <td className='px-4 py-3 text-right'>
-                      <div className='flex justify-end gap-1'>
-                        <button
-                          type='button'
+              ) : expenses.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6}>
+                    <Center style={{ paddingBlock: "var(--spacing-8, 32px)" }}>
+                      <EmptyState
+                        title="No expenses yet — add shipping, packing, or ad spend above"
+                        isCompact
+                      />
+                    </Center>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                expenses.map((e) => (
+                  <TableRow key={e._id} className="astryx-row-interactive">
+                    <TableCell style={{ whiteSpace: "nowrap" }}>
+                      <Text type="supporting" color="secondary" hasTabularNumbers>
+                        {formatDate(e.expenseDate)}
+                      </Text>
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant="neutral"
+                        label={categoryLabel(e.category)}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <VStack gap={0.5}>
+                        <Text type="body" weight="medium" color="primary">
+                          {e.title}
+                        </Text>
+                        {e.notes && (
+                          <Text
+                            type="supporting"
+                            color="secondary"
+                            style={{
+                              maxWidth: 260,
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {e.notes}
+                          </Text>
+                        )}
+                      </VStack>
+                    </TableCell>
+                    <TableCell style={{ textAlign: "right" }}>
+                      <Text
+                        type="body"
+                        weight="medium"
+                        hasTabularNumbers
+                        style={{ color: "var(--color-text-error)" }}
+                      >
+                        {formatPrice(e.amount)}
+                      </Text>
+                    </TableCell>
+                    <TableCell>
+                      <Text type="supporting" color="secondary">
+                        {e.createdBy?.name ?? "Admin"}
+                      </Text>
+                    </TableCell>
+                    <TableCell style={{ textAlign: "right" }}>
+                      <HStack gap={1} hAlign="end">
+                        <IconButton
+                          label={`Edit ${e.title}`}
+                          variant="ghost"
+                          size="sm"
+                          icon={<Pencil size={14} strokeWidth={1.75} />}
                           onClick={() => setEditExpense(e)}
-                          className='p-2 rounded-lg hover:bg-white bg-transparent text-gray-400 hover:text-navy-700 hover:shadow-sm transition-all opacity-0 group-hover:opacity-100'
-                        >
-                          <Pencil className='h-4 w-4' />
-                        </button>
-                        <button
-                          type='button'
+                        />
+                        <IconButton
+                          label={`Remove ${e.title}`}
+                          variant="ghost"
+                          size="sm"
+                          icon={<Trash2 size={14} strokeWidth={1.75} />}
                           onClick={() => handleVoid(e)}
-                          className='p-2 rounded-lg hover:bg-white bg-transparent text-gray-400 hover:text-red-600 hover:shadow-sm transition-all opacity-0 group-hover:opacity-100'
-                        >
-                          <Trash2 className='h-4 w-4' />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                        />
+                      </HStack>
+                    </TableCell>
+                  </TableRow>
                 ))
-              }
-            </tbody>
-          </table>
+              )}
+            </TableBody>
+          </Table>
         </div>
-        {totalPages > 1 && (
-          <div className='flex justify-between px-4 py-3 border-t'>
-            <p className='text-xs text-gray-500'>
-              Page {page} / {totalPages}
-            </p>
-            <div className='flex gap-2'>
-              <Button
-                variant='outline'
-                size='sm'
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                Prev
-              </Button>
-              <Button
-                variant='outline'
-                size='sm'
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Next
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
 
-      <p className='text-xs text-gray-500 text-center pb-4'>
-        Changes are recorded in{" "}
-        <Link
-          href='/admin/security/audit'
-          className='text-brand-600 font-semibold hover:underline'
-        >
-          Security audit
-        </Link>{" "}
-        (operating_expense.* events) - not mixed with inventory stock log.
-      </p>
+        {totalPages > 1 && (
+          <>
+            <Divider />
+            <div
+              style={{
+                paddingInline: "var(--spacing-5, 20px)",
+                paddingBlock: "var(--spacing-3, 12px)",
+              }}
+            >
+              <HStack hAlign="between" vAlign="center">
+                <Text type="supporting" color="secondary" hasTabularNumbers>
+                  Page {page} of {totalPages}
+                </Text>
+                <Pagination
+                  page={page}
+                  totalPages={totalPages}
+                  onChange={setPage}
+                  variant="compact"
+                  size="sm"
+                />
+              </HStack>
+            </div>
+          </>
+        )}
+      </AstryxSection>
+
+      <Center style={{ paddingBottom: "var(--spacing-4, 16px)" }}>
+        <Text type="supporting" color="secondary">
+          Changes are recorded in{" "}
+          <Link
+            href="/admin/security/audit"
+            style={{
+              color: "var(--color-text-primary)",
+              fontWeight: "var(--font-weight-medium, 500)",
+              textDecoration: "underline",
+              textUnderlineOffset: 3,
+            }}
+          >
+            Security audit
+          </Link>{" "}
+          and kept separate from inventory stock logs
+        </Text>
+      </Center>
 
       {showForm && (
         <ExpenseFormModal
@@ -637,6 +712,6 @@ export default function AdminExpensesPage() {
           onSaved={invalidateExpenses}
         />
       )}
-    </div>
+    </AstryxPageFrame>
   );
 }

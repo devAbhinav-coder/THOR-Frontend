@@ -42,7 +42,7 @@ export default function AdminCopyButton({
       aria-label={iconOnly ? label : undefined}
       title={label}
       className={cn(
-        "inline-flex items-center gap-1 rounded-md text-[11px] font-semibold transition-colors",
+        "inline-flex items-center gap-1 rounded-md text-xs font-semibold transition-colors",
         iconOnly ?
           "h-6 w-6 justify-center text-gray-400 hover:text-gray-800 hover:bg-gray-100"
         : "px-1.5 py-0.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100",

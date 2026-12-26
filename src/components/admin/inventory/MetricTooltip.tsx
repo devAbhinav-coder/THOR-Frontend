@@ -71,7 +71,7 @@ export default function MetricTooltip({
       <div
         role="tooltip"
         className={cn(
-          'fixed z-[9999] w-[min(18rem,calc(100vw-1rem))] rounded-xl border border-gray-200 bg-white shadow-2xl p-3 pointer-events-auto',
+          'fixed z-[9999] w-[min(18rem,calc(100vw-1rem))] rounded-xl border border-gray-200 bg-white shadow-sm p-3 pointer-events-auto',
         )}
         style={{
           top: placement === 'bottom' ? coords.top : undefined,
@@ -81,13 +81,13 @@ export default function MetricTooltip({
         onMouseEnter={show}
         onMouseLeave={hide}
       >
-        <p className="text-[10px] font-bold text-brand-700 uppercase tracking-wide flex items-center gap-1">
+        <p className="text-xs font-bold text-brand-700 flex items-center gap-1">
           <Info className="h-3 w-3 shrink-0" />
           {title}
         </p>
         <dl className="mt-2 space-y-1.5">
           {lines.map((line) => (
-            <div key={line.label} className="flex items-start justify-between gap-3 text-[11px]">
+            <div key={line.label} className="flex items-start justify-between gap-3 text-xs">
               <dt className="text-gray-500 shrink-0">{line.label}</dt>
               <dd
                 className={cn(
@@ -101,7 +101,7 @@ export default function MetricTooltip({
           ))}
         </dl>
         {note && (
-          <p className="mt-2 pt-2 border-t border-gray-100 text-[10px] text-gray-500 leading-snug">
+          <p className="mt-2 pt-2 border-t border-gray-100 text-xs text-gray-500 leading-snug">
             {note}
           </p>
         )}
@@ -142,7 +142,7 @@ export function MetricLabelWithHint({
         {label}
         {tooltip}
       </span>
-      {hint && <span className="text-[9px] text-gray-400 font-normal mt-0.5">{hint}</span>}
+      {hint && <span className="text-xs text-gray-400 font-normal mt-0.5">{hint}</span>}
     </span>
   );
 }

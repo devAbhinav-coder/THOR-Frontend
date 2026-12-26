@@ -20,16 +20,16 @@ export default function AdAttributionDetailTable({
     <div className='rounded-lg border border-gray-100 bg-white p-2.5 overflow-hidden'>
       <div className='flex items-center gap-1.5 mb-2'>
         <Megaphone className='h-3.5 w-3.5 text-brand-600' />
-        <h4 className='text-[10px] font-bold uppercase tracking-wide text-gray-500'>
+        <h4 className='text-xs font-bold text-gray-500'>
           Ad attribution detail
         </h4>
       </div>
-      <p className='text-[10px] text-gray-500 mb-2 leading-relaxed'>
+      <p className='text-xs text-gray-500 mb-2 leading-relaxed'>
         Sessions with matching UTM or Meta click id; orders with the same
         attribution at checkout. Last 30 days.
       </p>
       <div className='overflow-x-auto max-h-[280px] overflow-y-auto'>
-        <table className='w-full text-[10px]'>
+        <table className='w-full text-xs'>
           <thead className='sticky top-0 bg-white'>
             <tr className='text-gray-400 border-b border-gray-100'>
               <th className='text-left py-1 pr-2 font-semibold'>Source</th>

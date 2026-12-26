@@ -106,7 +106,7 @@ export default function BlogAdminPreview({
 
           <div className="absolute bottom-3 left-4 right-4">
 
-            <p className="text-[10px] text-[#ffdea5] uppercase tracking-widest mb-1">
+            <p className="text-xs text-[#ffdea5] mb-1">
 
               {categoryLabel(category)}
 
@@ -140,7 +140,7 @@ export default function BlogAdminPreview({
 
           <div>
 
-            <p className="text-[10px] text-account-secondary uppercase tracking-widest">
+            <p className="text-xs text-account-secondary">
 
               {categoryLabel(category)}
 
@@ -158,7 +158,7 @@ export default function BlogAdminPreview({
 
 
 
-        <p className="text-xs text-account-on-surface-variant/70 uppercase">
+        <p className="text-xs text-account-on-surface-variant/70">
 
           {formatReadingTime(readingTimeMin)}
 
@@ -213,7 +213,7 @@ export default function BlogAdminPreview({
 
                 key={t}
 
-                className="text-[9px] uppercase bg-account-surface-container-high px-2 py-0.5"
+                className="text-xs bg-account-surface-container-high px-2 py-0.5"
 
               >
 
@@ -233,7 +233,7 @@ export default function BlogAdminPreview({
 
           <div className="pt-3 border-t border-gray-100">
 
-            <p className="text-[10px] font-bold uppercase text-gray-500 mb-2">
+            <p className="text-xs font-bold text-gray-500 mb-2">
 
               All images ({images.length})
 
@@ -279,9 +279,9 @@ export default function BlogAdminPreview({
 
         <div>
 
-          <span className="text-xs font-bold uppercase tracking-widest block">Live Preview</span>
+          <span className="text-xs font-bold block">Live Preview</span>
 
-          <span className="text-[10px] text-white/55">
+          <span className="text-xs text-white/55">
 
             {mode === "desktop" ? "Desktop article page" : "Mobile article page"}
 
@@ -297,7 +297,7 @@ export default function BlogAdminPreview({
 
             onClick={() => setMode("desktop")}
 
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide transition-colors ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold   transition-colors ${
 
               mode === "desktop" ?
 
@@ -323,7 +323,7 @@ export default function BlogAdminPreview({
 
             onClick={() => setMode("mobile")}
 
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide transition-colors ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold   transition-colors ${
 
               mode === "mobile" ?
 
@@ -353,7 +353,7 @@ export default function BlogAdminPreview({
 
         <div className="p-4 bg-gray-100 flex justify-center">
 
-          <div className="w-full max-w-[390px] rounded-[2rem] border-[6px] border-gray-800 bg-[#fcfbf7] shadow-xl overflow-hidden max-h-[70vh] overflow-y-auto">
+          <div className="w-full max-w-[390px] rounded-xl border-[6px] border-gray-800 bg-[#fcfbf7] shadow-sm overflow-hidden max-h-[70vh] overflow-y-auto">
 
             <div className="h-6 bg-gray-800 flex items-center justify-center">
 

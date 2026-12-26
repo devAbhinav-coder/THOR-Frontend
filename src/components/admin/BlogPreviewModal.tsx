@@ -56,11 +56,11 @@ export default function BlogPreviewModal({
   return (
     <AdminFullScreenOverlay
       open={open}
-      className="bg-[#0a0c10]/98 backdrop-blur-md"
+      className="bg-[#0a0c10]/98"
     >
       <header className="flex items-center justify-between gap-4 px-4 sm:px-6 py-4 border-b border-white/10 shrink-0 bg-[#0a0c10]">
         <div>
-          <h2 className="text-sm font-bold uppercase tracking-widest text-white">
+          <h2 className="text-sm font-bold text-white">
             Live Preview
           </h2>
           <p className="text-xs text-white/50 mt-0.5 truncate max-w-[240px] sm:max-w-none">
@@ -75,7 +75,7 @@ export default function BlogPreviewModal({
                 key={id}
                 type="button"
                 onClick={() => setViewport(id)}
-                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-[10px] font-bold uppercase tracking-wide transition-colors ${
+                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-bold   transition-colors ${
                   viewport === id ?
                     "bg-white text-gray-900"
                   : "bg-white/10 text-white/80 hover:bg-white/20"
@@ -101,8 +101,8 @@ export default function BlogPreviewModal({
         <div
           className={`w-full h-full ${active.width} flex flex-col max-h-full ${
             viewport === "mobile" ?
-              "rounded-[2rem] border-[8px] border-gray-800 shadow-2xl bg-gray-800"
-            : "rounded-2xl shadow-2xl overflow-hidden"
+              "rounded-xl border-[8px] border-gray-800 shadow-sm bg-gray-800"
+            : "rounded-2xl shadow-sm overflow-hidden"
           }`}
         >
           {viewport === "mobile" && (
