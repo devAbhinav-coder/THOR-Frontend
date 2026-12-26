@@ -7,6 +7,12 @@ import { Order } from "@/types";
 import { formatPrice, formatDate, formatDateTime, cn } from "@/lib/utils";
 import { formatLifecycleStatus } from "@/lib/orderLifecycleLabels";
 import {
+  getActiveDeliveryPhase,
+  isOrderInNdr,
+  isOrderInRto,
+  isOrderLostOrDamaged,
+} from "@/lib/orderLifecycle";
+import {
   getOrderStatusLabel,
   getOrderStatusBadgeClass,
   getPrimaryProductName,
@@ -21,8 +27,20 @@ type Props = {
 };
 
 export default function OrderHistoryCard({ order, onCancelClick }: Props) {
+  const activePhase = getActiveDeliveryPhase(order);
+  const inRto = isOrderInRto(order);
+  const inNdr = isOrderInNdr(order);
+  const lostOrDamaged = isOrderLostOrDamaged(order);
+  const badgeStatus =
+    lostOrDamaged ?
+      activePhase === "damaged" ? "shipment_damaged" : "shipment_lost"
+    : inRto ? activePhase
+    : inNdr ? "delivery_failed"
+    : activePhase === "out_for_delivery" && order.status === "shipped" ?
+      "out_for_delivery"
+    : order.status;
   const isDelivered = order.status === "delivered";
-  const isShipped = order.status === "shipped";
+  const isShipped = order.status === "shipped" && !inRto && !lostOrDamaged;
   const isCancellable = CANCELLABLE_ORDER_STATUSES.includes(
     order.status as (typeof CANCELLABLE_ORDER_STATUSES)[number],
   );
@@ -53,10 +71,10 @@ export default function OrderHistoryCard({ order, onCancelClick }: Props) {
             <span
               className={cn(
                 "px-3 py-1 text-[11px] font-semibold uppercase tracking-widest",
-                getOrderStatusBadgeClass(order.status),
+                getOrderStatusBadgeClass(badgeStatus),
               )}
             >
-              {getOrderStatusLabel(order.status)}
+              {getOrderStatusLabel(badgeStatus)}
             </span>
           </div>
         </div>

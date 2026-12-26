@@ -2,6 +2,7 @@
 
 import type { LucideIcon } from "lucide-react";
 import {
+  AlertTriangle,
   ArrowRight,
   Check,
   ChevronDown,
@@ -10,7 +11,9 @@ import {
   Info,
   Package,
   PackageCheck,
+  PackageX,
   Radar,
+  RefreshCw,
   RotateCcw,
   Truck,
   Undo2,
@@ -45,10 +48,28 @@ const FULFILMENT_ICONS: Record<string, LucideIcon> = {
   confirmed: Check,
   processing: Package,
   shipped: Truck,
+  out_for_delivery: Truck,
+  delivery_failed: AlertTriangle,
+  rto_initiated: RotateCcw,
+  rto_in_transit: RotateCcw,
+  rto_received: PackageX,
+  shipment_lost: PackageX,
+  shipment_damaged: PackageX,
+  redispatched: RefreshCw,
   delivered: PackageCheck,
   cancelled: X,
   refunded: Undo2,
 };
+
+const FAILED_HISTORY_STATUSES = new Set([
+  "cancelled",
+  "rto_initiated",
+  "rto_in_transit",
+  "rto_received",
+  "delivery_failed",
+  "shipment_lost",
+  "shipment_damaged",
+]);
 
 const RETURN_ICONS: Record<ReturnJourneyStep["key"], LucideIcon> = {
   requested: RotateCcw,
@@ -269,7 +290,7 @@ export default function AdminOrderLifecycleTimeline({ order }: { order: Order })
   const fulfilmentSteps: Step[] = fulfilmentEvents.map((e, i) => {
     let state: StepState =
       e.state === "upcoming" ? "upcoming"
-      : e.status === "cancelled" ? "failed"
+      : FAILED_HISTORY_STATUSES.has(e.status) ? "failed"
       : "done";
     if (
       isOpenFulfilment &&

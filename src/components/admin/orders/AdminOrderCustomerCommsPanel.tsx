@@ -24,6 +24,12 @@ const TEMPLATE_OPTIONS = [
   { id: "processing_awb", label: "Processing + AWB assigned" },
   { id: "tracking_updated", label: "Tracking updated (manual courier)" },
   { id: "shipped", label: "Shipped / on the way" },
+  { id: "out_for_delivery", label: "Out for delivery" },
+  { id: "delivery_failed", label: "Delivery attempt failed (NDR)" },
+  { id: "rto_initiated", label: "RTO initiated (returning to studio)" },
+  { id: "rto_received", label: "RTO received (returned to studio)" },
+  { id: "shipment_lost", label: "Parcel lost / damaged in transit" },
+  { id: "redispatched", label: "Order re-dispatched" },
   { id: "first_purchase_welcome", label: "First order welcome" },
   { id: "confirmed", label: "Order confirmed" },
   { id: "cancelled", label: "Cancelled" },
@@ -75,6 +81,7 @@ export default function AdminOrderCustomerCommsPanel({
   const [customSubject, setCustomSubject] = useState("");
   const [customBody, setCustomBody] = useState("");
   const [sendInApp, setSendInApp] = useState(true);
+  const [sendWhatsApp, setSendWhatsApp] = useState(true);
   const [sending, setSending] = useState(false);
   const [resendOpen, setResendOpen] = useState(false);
 
@@ -120,6 +127,7 @@ export default function AdminOrderCustomerCommsPanel({
         subject: template === "custom" ? customSubject : undefined,
         htmlBody: template === "custom" ? customBody : undefined,
         sendInApp,
+        sendWhatsApp: template !== "custom" ? sendWhatsApp : false,
       });
       await onRefresh();
       toast.success("Customer notification queued");
@@ -433,6 +441,17 @@ export default function AdminOrderCustomerCommsPanel({
               />
               Also send in-app notification
             </label>
+            {template !== "custom" ? (
+              <label className='flex items-center gap-2 text-xs text-gray-600'>
+                <input
+                  type='checkbox'
+                  className='accent-brand-600'
+                  checked={sendWhatsApp}
+                  onChange={(e) => setSendWhatsApp(e.target.checked)}
+                />
+                Also send WhatsApp update (when configured)
+              </label>
+            ) : null}
             <Button
               type='button'
               size='sm'

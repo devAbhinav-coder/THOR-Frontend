@@ -442,6 +442,67 @@ export interface MarketingAttribution {
   capturedAt?: string;
 }
 
+export type ShipmentLifecyclePhase =
+  | "none"
+  | "manifested"
+  | "in_transit"
+  | "out_for_delivery"
+  | "ndr"
+  | "rto_initiated"
+  | "rto_in_transit"
+  | "rto_received"
+  | "lost"
+  | "damaged"
+  | "delivered";
+
+export interface ShipmentLifecycle {
+  phase: ShipmentLifecyclePhase;
+  courierStatusType?: string;
+  courierStatus?: string;
+  reason?: string;
+  attempts?: number;
+  detectedAt?: string;
+  lastUpdatedAt?: string;
+  resolvedAt?: string;
+  resolution?:
+    | "none"
+    | "cancelled"
+    | "refunded"
+    | "redispatched"
+    | "recovered_delivered"
+    | "written_off";
+  rtoCondition?: "resellable" | "damaged";
+  rtoRestocked?: boolean;
+  rtoReceivedAt?: string;
+  rtoAdminNote?: string;
+  previousShipments?: {
+    carrier?: string;
+    awb?: string;
+    trackingUrl?: string;
+    shippedAt?: string;
+    phase?: string;
+    reason?: string;
+    archivedAt?: string;
+  }[];
+}
+
+export interface DeliveryStatusClientDto {
+  phase: ShipmentLifecyclePhase;
+  label?: string;
+  reason?: string;
+  attempts?: number;
+  isRto?: boolean;
+  isException?: boolean;
+  resolution?: string;
+  updatedAt?: string;
+  estimatedTatDays?: number;
+  scans?: {
+    status?: string;
+    time?: string;
+    location?: string;
+  }[];
+}
+
 export interface Order {
   _id: string;
   orderNumber: string;
@@ -488,6 +549,10 @@ export interface Order {
   /** List API: last statusHistory entry (full history only on detail). */
   latestStatus?: string;
   latestStatusAt?: string;
+  /** Admin-only structured shipment lifecycle (RTO / NDR / Lost / Previous AWBs). */
+  shipmentLifecycle?: ShipmentLifecycle;
+  /** Customer-safe sanitized delivery/RTO status DTO from backend serializer. */
+  deliveryStatus?: DeliveryStatusClientDto;
   /** Delhivery automation metadata from backend */
   delhivery?: {
     provider?: string;
@@ -497,6 +562,7 @@ export interface Order {
     lastTrackSyncAt?: string;
     lastTrackSummary?: string;
     lastPackageStatus?: string;
+    lastPackageStatusType?: string;
     estimatedTatDays?: number | null;
     package?: {
       shippingMode?: string;
@@ -510,11 +576,16 @@ export interface Order {
     };
     trackScansSnapshot?: {
       status?: string;
+      statusType?: string;
       time?: string;
       location?: string;
       detail?: string;
+      instructions?: string;
     }[];
     rtoDetected?: boolean;
+    rtoReceivedAt?: string;
+    rtoResolvedAt?: string;
+    rtoResolution?: string;
     autoShippedFromDelhiveryAt?: string;
   };
   customerCommunications?: {

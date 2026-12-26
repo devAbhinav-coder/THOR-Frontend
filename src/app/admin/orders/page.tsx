@@ -53,6 +53,12 @@ import toast from "react-hot-toast";
 import { adminApi } from "@/lib/api";
 import { Order, OrderStatus, DashboardAnalytics } from "@/types";
 import { formatPrice, formatDate, cn } from "@/lib/utils";
+import {
+  getActiveDeliveryPhase,
+  isOrderInNdr,
+  isOrderInRto,
+  isOrderLostOrDamaged,
+} from "@/lib/orderLifecycle";
 import { orderChannelBadge, type OrderChannelFilter } from "@/lib/orderChannel";
 import {
   countMissingManualLineCosts,
@@ -402,6 +408,9 @@ export default function AdminOrdersPage() {
 
   const statusOptions = [
     { value: "", label: "All Statuses" },
+    { value: "rto", label: "RTO (Returning / Returned)" },
+    { value: "ndr", label: "NDR / Delivery Failed" },
+    { value: "exception", label: "All Courier Exceptions" },
     ...ORDER_STATUSES.map((s) => ({
       value: s,
       label: STATUS_META[s]?.label || s,
@@ -833,10 +842,42 @@ export default function AdminOrdersPage() {
                                 />
                               </TableCell>
                               <TableCell>
-                                <AstryxStatusBadge
-                                  status={order.status}
-                                  label={order.status}
-                                />
+                                <HStack gap={1.5} vAlign="center" wrap="wrap">
+                                  <AstryxStatusBadge
+                                    status={order.status}
+                                    label={order.status}
+                                  />
+                                  {isOrderInRto(order) ? (
+                                    <Badge
+                                      variant="error"
+                                      label={
+                                        getActiveDeliveryPhase(order) === "rto_received" ?
+                                          "RTO received"
+                                        : "RTO"
+                                      }
+                                    />
+                                  ) : isOrderInNdr(order) ? (
+                                    <Badge
+                                      variant="warning"
+                                      label={`NDR #${order.shipmentLifecycle?.attempts || 1}`}
+                                    />
+                                  ) : isOrderLostOrDamaged(order) ? (
+                                    <Badge
+                                      variant="error"
+                                      label={
+                                        getActiveDeliveryPhase(order) === "damaged" ?
+                                          "Damaged"
+                                        : "Lost"
+                                      }
+                                    />
+                                  ) : null}
+                                  {order.returnStatus && order.returnStatus !== "none" ? (
+                                    <Badge
+                                      variant="warning"
+                                      label={`Return: ${order.returnStatus.replace(/_/g, " ")}`}
+                                    />
+                                  ) : null}
+                                </HStack>
                               </TableCell>
                               <TableCell
                                 style={{ textAlign: "right" }}
@@ -952,7 +993,26 @@ export default function AdminOrdersPage() {
                                       : "-"}
                                   </Text>
                                 </VStack>
-                                <AstryxStatusBadge status={order.status} label={order.status} />
+                                <HStack gap={1} vAlign="center" wrap="wrap" hAlign="end">
+                                  <AstryxStatusBadge status={order.status} label={order.status} />
+                                  {isOrderInRto(order) ? (
+                                    <Badge
+                                      variant="error"
+                                      label={
+                                        getActiveDeliveryPhase(order) === "rto_received" ?
+                                          "RTO received"
+                                        : "RTO"
+                                      }
+                                    />
+                                  ) : isOrderInNdr(order) ? (
+                                    <Badge
+                                      variant="warning"
+                                      label={`NDR #${order.shipmentLifecycle?.attempts || 1}`}
+                                    />
+                                  ) : isOrderLostOrDamaged(order) ? (
+                                    <Badge variant="error" label="Lost/Dmg" />
+                                  ) : null}
+                                </HStack>
                               </HStack>
                             </div>
                             <Divider />
@@ -1120,7 +1180,26 @@ export default function AdminOrdersPage() {
                                       <Badge variant="warning" label="COGS missing" />
                                     ) : null}
                                   </HStack>
+                                  <HStack gap={1} vAlign="center" wrap="wrap" hAlign="end">
                                   <AstryxStatusBadge status={order.status} label={order.status} />
+                                  {isOrderInRto(order) ? (
+                                    <Badge
+                                      variant="error"
+                                      label={
+                                        getActiveDeliveryPhase(order) === "rto_received" ?
+                                          "RTO received"
+                                        : "RTO"
+                                      }
+                                    />
+                                  ) : isOrderInNdr(order) ? (
+                                    <Badge
+                                      variant="warning"
+                                      label={`NDR #${order.shipmentLifecycle?.attempts || 1}`}
+                                    />
+                                  ) : isOrderLostOrDamaged(order) ? (
+                                    <Badge variant="error" label="Lost/Dmg" />
+                                  ) : null}
+                                </HStack>
                                 </HStack>
                                 <Text type="supporting" color="secondary">
                                   {typeof order.user === "object"

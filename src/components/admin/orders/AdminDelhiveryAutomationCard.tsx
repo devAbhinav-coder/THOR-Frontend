@@ -415,8 +415,35 @@ export default function AdminDelhiveryAutomationCard({
     return null;
   }
 
+  const activePhase =
+    order.shipmentLifecycle?.phase && order.shipmentLifecycle.phase !== "none" ?
+      order.shipmentLifecycle.phase
+    : d?.rtoDetected ? "rto_initiated"
+    : "";
+  const isRtoHeader =
+    activePhase === "rto_initiated" ||
+    activePhase === "rto_in_transit" ||
+    activePhase === "rto_received";
+  const isNdrHeader = activePhase === "ndr";
+  const isLostHeader = activePhase === "lost" || activePhase === "damaged";
+
   const headerChip =
-    postShip && isDelhiveryOrder && hasAwb ?
+    isRtoHeader ?
+      <span className='inline-flex items-center gap-1.5 rounded-full bg-red-50 text-red-800 ring-1 ring-inset ring-red-200 px-2.5 py-1 text-xs font-semibold'>
+        <span className='h-1.5 w-1.5 rounded-full bg-red-500' />
+        {activePhase === "rto_received" ? "RTO received" : "RTO returning"}
+      </span>
+    : isLostHeader ?
+      <span className='inline-flex items-center gap-1.5 rounded-full bg-red-50 text-red-800 ring-1 ring-inset ring-red-200 px-2.5 py-1 text-xs font-semibold'>
+        <span className='h-1.5 w-1.5 rounded-full bg-red-500' />
+        {activePhase === "damaged" ? "Damaged" : "Lost"}
+      </span>
+    : isNdrHeader ?
+      <span className='inline-flex items-center gap-1.5 rounded-full bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200 px-2.5 py-1 text-xs font-semibold'>
+        <span className='h-1.5 w-1.5 rounded-full bg-amber-500' />
+        NDR · attempt #{order.shipmentLifecycle?.attempts || 1}
+      </span>
+    : postShip && isDelhiveryOrder && hasAwb ?
       <span className='inline-flex items-center gap-1.5 rounded-full bg-indigo-50 text-indigo-800 ring-1 ring-inset ring-indigo-100 px-2.5 py-1 text-xs font-semibold'>
         <span className='h-1.5 w-1.5 rounded-full bg-indigo-500' />
         {d?.lastPackageStatus || "In transit"}

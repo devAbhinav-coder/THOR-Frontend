@@ -42,7 +42,14 @@ import { Text } from "@astryxdesign/core/Text";
 import { adminApi } from "@/lib/api";
 import type { Order, OrderStatus } from "@/types";
 import { cn, formatDateTime, formatPrice } from "@/lib/utils";
-import { getOrderCancellationInfo } from "@/lib/orderLifecycle";
+import {
+  getActiveDeliveryPhase,
+  getOrderCancellationInfo,
+  isOrderInNdr,
+  isOrderInRto,
+  isOrderLostOrDamaged,
+} from "@/lib/orderLifecycle";
+import AdminOrderRtoCard from "@/components/admin/orders/AdminOrderRtoCard";
 import { getMaxRefundableInr } from "@/lib/orderRefundPolicy";
 import { AdminAiExplainButton } from "@/components/admin/ai";
 import OrderReviewInvitePanel from "@/components/admin/OrderReviewInvitePanel";
@@ -239,6 +246,15 @@ export default function AdminOrderDetailsPage() {
     const qty = items.reduce((s, it) => s + (it.quantity || 0), 0);
     const user = getOrderUser(order);
     const next = primaryNextStatus(order.status);
+    const activePhase = getActiveDeliveryPhase(order);
+    const inRto = isOrderInRto(order);
+    const inNdr = isOrderInNdr(order);
+    const lostOrDamaged = isOrderLostOrDamaged(order);
+    const needsRtoRefund =
+      (inRto || lostOrDamaged) &&
+      order.paymentStatus === "paid" &&
+      order.status !== "refunded" &&
+      !(order.refundData?.amount && order.refundData.amount > 0);
     const returnReceivedAwaitingRefund =
       order.returnStatus === "received" && order.status !== "refunded";
     return {
@@ -251,6 +267,11 @@ export default function AdminOrderDetailsPage() {
       qty,
       user,
       next,
+      activePhase,
+      inRto,
+      inNdr,
+      lostOrDamaged,
+      needsRtoRefund,
       returnReceivedAwaitingRefund,
       maxRefundable: getMaxRefundableInr(order),
       channel: channelBadge(order),
@@ -271,7 +292,14 @@ export default function AdminOrderDetailsPage() {
       return;
     }
     const natural = NEXT_STATUS_MAP[order.status]?.includes(status);
-    if (!natural) {
+    let confirmOverrideRto = false;
+    if (status === "delivered" && isOrderInRto(order)) {
+      const ok = window.confirm(
+        "WARNING: Delhivery has marked this order as RTO (returning to origin).\n\nOnly mark Delivered if the courier truly recovered and delivered the parcel to the customer.\n\nOverride RTO and mark Delivered?",
+      );
+      if (!ok) return;
+      confirmOverrideRto = true;
+    } else if (!natural) {
       const ok = window.confirm(
         `Move this order from "${orderStatusMeta(order.status).label}" to "${ORDER_STATUS_META[status].label}"?\n\nThis is not a normal forward step. The customer may receive a status email.`,
       );
@@ -279,7 +307,10 @@ export default function AdminOrderDetailsPage() {
     }
     setUpdating(true);
     try {
-      await adminApi.updateOrderStatus(order._id, { status });
+      await adminApi.updateOrderStatus(order._id, {
+        status,
+        ...(confirmOverrideRto ? { confirmOverrideRto: true } : {}),
+      });
       toast.success(`Status updated to ${ORDER_STATUS_META[status].label}`);
       const res = await adminApi.getOrderDetails(order._id);
       setOrder(res.data.order);
@@ -382,6 +413,11 @@ export default function AdminOrderDetailsPage() {
     qty,
     user,
     next,
+    activePhase,
+    inRto,
+    inNdr,
+    lostOrDamaged,
+    needsRtoRefund,
     returnReceivedAwaitingRefund,
     maxRefundable,
     channel,
@@ -510,6 +546,28 @@ export default function AdminOrderDetailsPage() {
                       {order.orderNumber}
                     </Heading>
                     <OrderStatusBadge status={order.status} />
+                    {inRto ? (
+                      <Badge
+                        variant="error"
+                        icon={<Icon icon={AlertTriangle as IconType} size="xsm" />}
+                        label={
+                          activePhase === "rto_received" ? "RTO received"
+                          : activePhase === "rto_in_transit" ? "RTO returning"
+                          : "RTO initiated"
+                        }
+                      />
+                    ) : inNdr ? (
+                      <Badge
+                        variant="warning"
+                        icon={<Icon icon={AlertTriangle as IconType} size="xsm" />}
+                        label={`NDR · attempt #${order.shipmentLifecycle?.attempts || 1}`}
+                      />
+                    ) : lostOrDamaged ? (
+                      <Badge
+                        variant="error"
+                        label={activePhase === "damaged" ? "Damaged in transit" : "Lost in transit"}
+                      />
+                    ) : null}
                     <PaymentStatusBadge
                       status={order.paymentStatus}
                       order={order}
@@ -582,7 +640,26 @@ export default function AdminOrderDetailsPage() {
                   disabled={updating}
                   width="w-64"
                 />
-                {next ? (
+                {inRto || lostOrDamaged ? (
+                  <Button
+                    label={
+                      needsRtoRefund ? `Refund ${formatPrice(maxRefundable)}`
+                      : "Manage RTO"
+                    }
+                    variant={needsRtoRefund ? "destructive" : "primary"}
+                    size="sm"
+                    endContent={<Icon icon={ArrowRight as IconType} size="sm" />}
+                    onClick={() => {
+                      if (needsRtoRefund) {
+                        setRefundModalOpen(true);
+                      } else {
+                        document
+                          .getElementById("rto")
+                          ?.scrollIntoView({ behavior: "smooth" });
+                      }
+                    }}
+                  />
+                ) : next ? (
                   <Button
                     label={next.label}
                     variant="primary"
@@ -765,12 +842,53 @@ export default function AdminOrderDetailsPage() {
             />
           ) : null}
 
-          {order.delhivery?.rtoDetected && order.status !== "delivered" ? (
+          {inRto || lostOrDamaged ? (
             <OrderBanner
               status="error"
               icon={AlertTriangle}
-              title="RTO detected by Delhivery"
-              description="The parcel is returning to origin. Check the courier status and contact the customer before re-dispatch."
+              title={
+                lostOrDamaged ?
+                  activePhase === "damaged" ?
+                    "Parcel damaged in transit"
+                  : "Parcel lost in transit"
+                : activePhase === "rto_received" ?
+                  "RTO parcel returned to studio — inspection & closure needed"
+                : "RTO detected by Delhivery — parcel returning to origin"
+              }
+              description={
+                order.shipmentLifecycle?.reason ||
+                (order.paymentMethod === "razorpay" || order.paymentStatus === "paid" ?
+                  "This is a prepaid order. Once received back, inspect stock and process refund or re-dispatch."
+                : "The parcel is returning to origin. Do NOT mark delivered — inspect on receipt, then close or re-dispatch.")
+              }
+              endContent={
+                <Button
+                  label="Manage RTO"
+                  variant="secondary"
+                  size="sm"
+                  href="#rto"
+                  endContent={<Icon icon={ArrowRight as IconType} size="sm" />}
+                />
+              }
+            />
+          ) : inNdr ? (
+            <OrderBanner
+              status="warning"
+              icon={AlertTriangle}
+              title={`Delivery attempt failed (NDR #${order.shipmentLifecycle?.attempts || 1})`}
+              description={
+                order.shipmentLifecycle?.reason ||
+                "Contact the customer right away to confirm address & availability before the parcel turns into RTO."
+              }
+              endContent={
+                <Button
+                  label="View details"
+                  variant="secondary"
+                  size="sm"
+                  href="#rto"
+                  endContent={<Icon icon={ArrowRight as IconType} size="sm" />}
+                />
+              }
             />
           ) : null}
 
@@ -864,19 +982,32 @@ export default function AdminOrderDetailsPage() {
               icon={CalendarClock}
               label="Timing"
               value={
-                order.deliveredAt
-                  ? `Delivered ${timeAgo(order.deliveredAt)}`
-                  : order.shippedAt
-                    ? `Shipped ${timeAgo(order.shippedAt)}`
-                    : `Placed ${timeAgo(order.createdAt)}`
+                order.deliveredAt ? `Delivered ${timeAgo(order.deliveredAt)}`
+                : lostOrDamaged ?
+                  activePhase === "damaged" ? "Damaged in transit" : "Lost in transit"
+                : activePhase === "rto_received" ?
+                  "Returned to studio"
+                : inRto ?
+                  "Returning to origin"
+                : inNdr ?
+                  `NDR attempt #${order.shipmentLifecycle?.attempts || 1}`
+                : order.shippedAt ?
+                  `Shipped ${timeAgo(order.shippedAt)}`
+                : `Placed ${timeAgo(order.createdAt)}`
               }
               sub={
-                typeof order.delhivery?.estimatedTatDays === "number" &&
-                !order.deliveredAt
-                  ? `ETA ~${order.delhivery.estimatedTatDays} days`
-                  : formatDateTime(
-                      order.deliveredAt || order.shippedAt || order.createdAt,
-                    )
+                inRto || lostOrDamaged ?
+                  order.shipmentLifecycle?.lastUpdatedAt ?
+                    `Updated ${timeAgo(order.shipmentLifecycle.lastUpdatedAt)}`
+                  : "ETA suspended (RTO)"
+                : inNdr ?
+                  "Action needed before RTO"
+                : typeof order.delhivery?.estimatedTatDays === "number" &&
+                  !order.deliveredAt ?
+                    `ETA ~${order.delhivery.estimatedTatDays} days`
+                : formatDateTime(
+                    order.deliveredAt || order.shippedAt || order.createdAt,
+                  )
               }
               index={4}
             />
@@ -886,6 +1017,14 @@ export default function AdminOrderDetailsPage() {
           <div className="astryx-grid-asymmetric-2-1" style={{ alignItems: "start" }}>
             {/* Main column */}
             <VStack gap={5} style={{ minWidth: 0 }}>
+              <AdminOrderRtoCard
+                order={order}
+                onUpdated={setOrder}
+                onRefresh={refreshSilent}
+                onProcessRefund={() => setRefundModalOpen(true)}
+                onCancelOrder={() => setCancelModalOpen(true)}
+              />
+
               <AdminOrderInitiateReturnCard order={order} onUpdated={setOrder} />
 
               <AdminOrderReturnCard

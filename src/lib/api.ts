@@ -1356,6 +1356,7 @@ export const adminApi = {
       shippingCarrier?: string;
       trackingNumber?: string;
       trackingUrl?: string;
+      confirmOverrideRto?: boolean;
     },
   ) =>
     unwrapAxios(
@@ -1386,12 +1387,45 @@ export const adminApi = {
       subject?: string;
       htmlBody?: string;
       sendInApp?: boolean;
+      sendWhatsApp?: boolean;
     },
   ) =>
     unwrapAxios(
       "admin.orderEmailResend",
       api.post(`/admin/orders/${id}/customer-email/resend`, payload),
       schemas.successData,
+    ),
+  markOrderRtoReceived: (
+    id: string,
+    payload: {
+      condition: "resellable" | "damaged";
+      note?: string;
+      closeOrder?: boolean;
+      notifyCustomer?: boolean;
+    },
+  ) =>
+    unwrapAxios(
+      "admin.orderRtoReceive",
+      api.post(`/admin/orders/${id}/rto/receive`, payload),
+      schemas.adminOrderDetail,
+    ),
+  redispatchOrder: (
+    id: string,
+    payload: { note?: string; notifyCustomer?: boolean },
+  ) =>
+    unwrapAxios(
+      "admin.orderRedispatch",
+      api.post(`/admin/orders/${id}/rto/redispatch`, payload),
+      schemas.adminOrderDetail,
+    ),
+  markOrderShipmentLost: (
+    id: string,
+    payload: { kind: "lost" | "damaged"; note?: string; notifyCustomer?: boolean },
+  ) =>
+    unwrapAxios(
+      "admin.orderShipmentLost",
+      api.post(`/admin/orders/${id}/shipment/lost`, payload),
+      schemas.adminOrderDetail,
     ),
   forceMarkOrderShipped: (
     id: string,

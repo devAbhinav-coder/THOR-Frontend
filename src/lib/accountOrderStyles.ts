@@ -10,7 +10,6 @@ export const ACTIVE_ORDER_STATUSES = [
 export const CANCELLABLE_ORDER_STATUSES = [
   "pending",
   "confirmed",
-  "processing",
 ] as const;
 
 export function getOrderStatusLabel(status: string): string {
@@ -19,6 +18,14 @@ export function getOrderStatusLabel(status: string): string {
     confirmed: "Confirmed",
     processing: "Processing",
     shipped: "In Transit",
+    out_for_delivery: "Out for Delivery",
+    delivery_failed: "Delivery Attempt Failed",
+    rto_initiated: "Returning to Studio",
+    rto_in_transit: "Returning to Studio",
+    rto_received: "Returned to Studio",
+    shipment_lost: "Lost in Transit",
+    shipment_damaged: "Damaged in Transit",
+    redispatched: "Re-dispatched",
     delivered: "Delivered",
     cancelled: "Cancelled",
     refunded: "Refunded",
@@ -29,6 +36,8 @@ export function getOrderStatusLabel(status: string): string {
 export function getOrderStatusBadgeClass(status: string): string {
   switch (status) {
     case "shipped":
+    case "out_for_delivery":
+    case "redispatched":
       return "bg-account-secondary-container text-account-on-secondary-container";
     case "delivered":
       return "bg-account-outline-variant/50 text-account-primary backdrop-blur-sm";
@@ -36,6 +45,13 @@ export function getOrderStatusBadgeClass(status: string): string {
     case "pending":
     case "confirmed":
       return "bg-account-primary text-white";
+    case "delivery_failed":
+      return "bg-amber-100 text-amber-900";
+    case "rto_initiated":
+    case "rto_in_transit":
+    case "rto_received":
+    case "shipment_lost":
+    case "shipment_damaged":
     case "cancelled":
     case "refunded":
       return "bg-red-100 text-red-800";

@@ -3,6 +3,10 @@ import { formatDate } from "@/lib/utils";
 import {
   buildOrderLifecycleTimeline,
   buildSyntheticFulfillmentUpToCurrent,
+  getActiveDeliveryPhase,
+  isOrderInNdr,
+  isOrderInRto,
+  isOrderLostOrDamaged,
   OrderLifecycleEvent,
 } from "@/lib/orderLifecycle";
 
@@ -12,13 +16,32 @@ export function getExpectedDeliveryLabel(order: Order): string | null {
   if (order.status === "cancelled" || order.status === "refunded") {
     return null;
   }
+  if (isOrderLostOrDamaged(order)) {
+    const phase = getActiveDeliveryPhase(order);
+    return phase === "damaged" ?
+        "Parcel reported damaged in transit"
+      : "Parcel reported lost in transit";
+  }
+  if (isOrderInRto(order)) {
+    const phase = getActiveDeliveryPhase(order);
+    return phase === "rto_received" ?
+        "Returned to our studio"
+      : "Returning to our studio (RTO)";
+  }
+  if (isOrderInNdr(order)) {
+    return "Delivery attempt unsuccessful — please contact us to confirm delivery";
+  }
+  if (getActiveDeliveryPhase(order) === "out_for_delivery") {
+    return "Out for delivery today";
+  }
   if (order.status === "delivered" && order.deliveredAt) {
     return `Delivered on ${formatDate(order.deliveredAt)}`;
   }
   if (order.deliveredAt) {
     return `Expected delivery on ${formatDate(order.deliveredAt)}`;
   }
-  const tat = order.delhivery?.estimatedTatDays;
+  const tat =
+    order.deliveryStatus?.estimatedTatDays ?? order.delhivery?.estimatedTatDays;
   const base = order.shippedAt || order.createdAt;
   if (tat != null && base && ["shipped", "processing", "confirmed"].includes(order.status)) {
     const d = new Date(base);

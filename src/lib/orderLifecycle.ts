@@ -14,6 +14,14 @@ const STATUS_LABELS: Record<string, string> = {
   confirmed: "Order confirmed",
   processing: "Processing at atelier",
   shipped: "Order shipped",
+  out_for_delivery: "Out for delivery",
+  delivery_failed: "Delivery attempt failed",
+  rto_initiated: "RTO initiated (returning to studio)",
+  rto_in_transit: "Returning to studio",
+  rto_received: "Returned to studio (RTO)",
+  shipment_lost: "Parcel lost in transit",
+  shipment_damaged: "Parcel damaged in transit",
+  redispatched: "Order re-dispatched",
   delivered: "Delivered",
   cancelled: "Order cancelled",
   refunded: "Refund processed",
@@ -24,6 +32,41 @@ const STATUS_LABELS: Record<string, string> = {
   return_received: "Return received",
   returned: "Return completed",
 };
+
+const RTO_PHASES = new Set(["rto_initiated", "rto_in_transit", "rto_received"]);
+
+export function getActiveDeliveryPhase(
+  order: Pick<Order, "shipmentLifecycle" | "deliveryStatus" | "delhivery">,
+): string {
+  const sl = order.shipmentLifecycle?.phase;
+  if (sl && sl !== "none") return sl;
+  const ds = order.deliveryStatus?.phase;
+  if (ds && ds !== "none") return ds;
+  if (order.delhivery?.rtoDetected) return "rto_initiated";
+  return "none";
+}
+
+export function isOrderInRto(
+  order: Pick<Order, "shipmentLifecycle" | "deliveryStatus" | "delhivery" | "status">,
+): boolean {
+  if (order.status === "delivered") return false;
+  const phase = getActiveDeliveryPhase(order);
+  return RTO_PHASES.has(phase) || Boolean(order.deliveryStatus?.isRto);
+}
+
+export function isOrderInNdr(
+  order: Pick<Order, "shipmentLifecycle" | "deliveryStatus" | "delhivery" | "status">,
+): boolean {
+  if (order.status !== "shipped") return false;
+  return getActiveDeliveryPhase(order) === "ndr";
+}
+
+export function isOrderLostOrDamaged(
+  order: Pick<Order, "shipmentLifecycle" | "deliveryStatus" | "delhivery">,
+): boolean {
+  const phase = getActiveDeliveryPhase(order);
+  return phase === "lost" || phase === "damaged";
+}
 
 export function isPostDeliveryStatus(status: string): boolean {
   return status.startsWith("return_") || status === "refunded";
@@ -55,7 +98,7 @@ type HistoryEntry = {
   status: string;
   timestamp: string;
   note?: string;
-  actor?: OrderCancelInitiatedBy;
+  actor?: OrderCancelInitiatedBy | "system";
 };
 
 function sortHistory(order: Pick<Order, "statusHistory">): HistoryEntry[] {
@@ -225,7 +268,8 @@ export function buildOrderLifecycleTimeline(order: Order): OrderLifecycleEvent[]
 
   const historyEvents = historyToLifecycleEvents(history, status);
 
-  const scans = order.delhivery?.trackScansSnapshot ?? [];
+  const scans =
+    order.delhivery?.trackScansSnapshot ?? order.deliveryStatus?.scans ?? [];
   const useCourierScans =
     scans.length > 0 &&
     !terminal &&

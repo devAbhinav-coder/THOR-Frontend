@@ -18,7 +18,13 @@ import {
 } from "./orderDetailHelpers";
 import OrderTrackingTimeline from "./OrderTrackingTimeline";
 import { InlineStars, OrderReviewForm } from "./OrderItemReviewBlock";
-import { getOrderCancellationInfo } from "@/lib/orderLifecycle";
+import {
+  getActiveDeliveryPhase,
+  getOrderCancellationInfo,
+  isOrderInNdr,
+  isOrderInRto,
+  isOrderLostOrDamaged,
+} from "@/lib/orderLifecycle";
 import { isOrderInvoiceAvailable } from "@/lib/orderInvoiceHelpers";
 import { getPaymentDisplay } from "@/lib/orderPaymentDisplay";
 
@@ -95,9 +101,24 @@ export default function OrderDetailLuxuryContent({
 }: Props) {
   const trackingEvents = buildTrackingTimeline(order);
   const expectedDelivery = getExpectedDeliveryLabel(order);
+  const activePhase = getActiveDeliveryPhase(order);
+  const inRto = isOrderInRto(order);
+  const inNdr = isOrderInNdr(order);
+  const lostOrDamaged = isOrderLostOrDamaged(order);
+  const isPrepaid =
+    order.paymentMethod === "razorpay" || order.paymentStatus === "paid";
+  const displayBadgeStatus =
+    lostOrDamaged ?
+      activePhase === "damaged" ? "shipment_damaged" : "shipment_lost"
+    : inRto ? activePhase
+    : inNdr ? "delivery_failed"
+    : activePhase === "out_for_delivery" && order.status === "shipped" ?
+      "out_for_delivery"
+    : order.status;
   const hasReturn = Boolean(order.returnStatus && order.returnStatus !== "none");
   const showTracking =
-    (!isCancelledOrRefunded || hasReturn) && trackingEvents.length > 0;
+    (!isCancelledOrRefunded || hasReturn || inRto || lostOrDamaged) &&
+    trackingEvents.length > 0;
   const showClosedNotice = isCancelledOrRefunded && !hasReturn;
   const cancellationInfo =
     order.status === "cancelled" ? getOrderCancellationInfo(order) : undefined;
@@ -143,10 +164,10 @@ export default function OrderDetailLuxuryContent({
               <span
                 className={cn(
                   "px-3 py-1 text-[11px] font-semibold uppercase tracking-widest",
-                  getOrderStatusBadgeClass(order.status),
+                  getOrderStatusBadgeClass(displayBadgeStatus),
                 )}
               >
-                {getOrderStatusLabel(order.status)}
+                {getOrderStatusLabel(displayBadgeStatus)}
               </span>
               {expectedDelivery && (
                 <span className='text-sm text-account-on-surface-variant italic'>
@@ -209,6 +230,85 @@ export default function OrderDetailLuxuryContent({
       </header>
 
       {returnBanner}
+
+      {inRto && !showClosedNotice && (
+        <div className='bg-red-50 border border-red-200 p-4 flex gap-3 text-sm text-red-900'>
+          <AlertCircle className='h-5 w-5 shrink-0 mt-0.5 text-red-700' />
+          <div>
+            <p className='font-semibold'>
+              {activePhase === "rto_received" ?
+                "Your order has returned to our studio"
+              : "Your parcel is returning to our studio"}
+            </p>
+            {order.deliveryStatus?.reason && (
+              <p className='mt-1 text-red-900/90'>
+                Reason: {order.deliveryStatus.reason}
+              </p>
+            )}
+            <p className='mt-1.5 text-red-900/90'>
+              {isPrepaid ?
+                order.paymentStatus === "refunded" ?
+                  "Your refund has already been processed."
+                : "Since you paid online, our team will contact you to arrange a full refund or a fresh re-dispatch once the parcel is received."
+              : "Since this was a Cash on Delivery order, no payment has been collected."}
+            </p>
+            <p className='mt-2'>
+              <a
+                href={`mailto:${SUPPORT_EMAIL}?subject=Order%20${encodeURIComponent(order.orderNumber)}%20-%20Re-dispatch`}
+                className='underline font-semibold'
+              >
+                Contact concierge to re-dispatch or get help
+              </a>
+            </p>
+          </div>
+        </div>
+      )}
+
+      {lostOrDamaged && !showClosedNotice && (
+        <div className='bg-red-50 border border-red-200 p-4 flex gap-3 text-sm text-red-900'>
+          <AlertCircle className='h-5 w-5 shrink-0 mt-0.5 text-red-700' />
+          <div>
+            <p className='font-semibold'>
+              {activePhase === "damaged" ?
+                "We're sorry — your parcel was damaged in transit"
+              : "We're sorry — your parcel was lost in transit"}
+            </p>
+            <p className='mt-1.5 text-red-900/90'>
+              {isPrepaid ?
+                "Our team is arranging a full refund to your original payment method. Reach out if you'd prefer a replacement."
+              : "No payment was collected for this Cash on Delivery order. Please contact us if you'd like us to re-dispatch a fresh piece."}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {inNdr && !showClosedNotice && (
+        <div className='bg-amber-50 border border-amber-200 p-4 flex gap-3 text-sm text-amber-950'>
+          <AlertCircle className='h-5 w-5 shrink-0 mt-0.5 text-amber-700' />
+          <div>
+            <p className='font-semibold'>
+              Delivery attempt unsuccessful
+              {order.deliveryStatus?.attempts && order.deliveryStatus.attempts > 1 ?
+                ` (Attempt #${order.deliveryStatus.attempts})`
+              : ""}
+            </p>
+            {order.deliveryStatus?.reason && (
+              <p className='mt-1 text-amber-900'>{order.deliveryStatus.reason}</p>
+            )}
+            <p className='mt-1.5 text-amber-900'>
+              Please keep your phone reachable so the courier can re-attempt delivery before the parcel returns to our studio.
+            </p>
+            <p className='mt-2'>
+              <a
+                href={`mailto:${SUPPORT_EMAIL}?subject=Delivery%20Help%20-%20Order%20${encodeURIComponent(order.orderNumber)}`}
+                className='underline font-semibold'
+              >
+                Confirm address / contact concierge
+              </a>
+            </p>
+          </div>
+        </div>
+      )}
 
       {showClosedNotice && (
         <div className='bg-red-50 border border-red-200 p-4 flex gap-3 text-sm text-red-800'>
